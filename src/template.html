@@ -93,6 +93,19 @@ th:first-child,td:first-child{text-align:left}
 .lpo .vd.uc{background:var(--soft);color:var(--muted)}
 .lpo h3{font-size:15px;margin:18px 0 8px}
 .earn-tabs button{font-size:15px;padding:8px 4px}
+.rt-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:10px}
+.rt-amt{width:150px}
+.rt-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.rt-row[aria-expanded="true"]{border-color:var(--ink)}
+.rt-no{font-weight:800;color:var(--muted);font-size:15px;text-align:center}
+.rt-r{text-align:right;font-size:22px;font-weight:800;color:var(--up);letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.rt-r small{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:2px}
+.rt-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.rt-tags span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted)}
+.rt-more{grid-column:1/-1;font-size:13.5px;line-height:1.6;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;cursor:auto}
+.rt-more table{border-collapse:collapse;margin:4px 0 8px}
+.rt-more td{padding:2px 12px 2px 0}
+.rt-more pre{white-space:pre-wrap;font:inherit;margin:2px 0 8px;color:var(--muted)}
 .earn-ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
 .earn-amt{width:150px}
 .earn-opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:10px 0 12px}
@@ -608,7 +621,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <span class="tk time" id="tkTime">연결 중…</span>
 </div></div>
 
-<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
+<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
 <div class="wrap" id="syncPanel" hidden style="padding-block:12px 0">
   <section class="card">
     <div class="head"><h2>기기 연동 (컴퓨터 ↔ 폰)</h2><p class="hint" id="syncState"></p></div>
@@ -1035,6 +1048,20 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
       </section>
     </main>
   </div>
+</div>
+
+<div class="wrap" id="tab-rate" hidden>
+  <section class="card">
+    <div class="head"><h2>파킹통장 금리 비교</h2><p class="hint" id="rtAt"></p></div>
+    <div class="rt-ctl">
+      <label class="field rt-amt"><span>넣어 둘 금액 (만원)</span><input type="number" id="rtAmt" min="1" step="100" inputmode="numeric"></label>
+      <div class="presets" id="rtPre"><button type="button" data-v="100">100만</button><button type="button" data-v="1000">1천만</button><button type="button" data-v="5000">5천만</button><button type="button" data-v="10000">1억</button></div>
+      <div class="field"><span>정렬</span><div class="seg" id="rtSort"><button type="button" data-v="eff" aria-pressed="true">내 금액 기준</button><button type="button" data-v="hi" aria-pressed="false">최고금리</button></div></div>
+    </div>
+    <div class="earn-opts"><label class="earn-chk"><input type="checkbox" id="rtBiz">법인·모임 통장 포함</label><label class="earn-chk"><input type="checkbox" id="rtCond" checked>우대조건 다 채운다고 보기</label></div>
+    <div id="rtRows" class="er-list"></div>
+    <p class="hint" id="rtNote" style="margin-top:12px"></p>
+  </section>
 </div>
 
 <div class="wrap" id="tab-earn" hidden>
@@ -1968,6 +1995,7 @@ function show(name){
   if (name === 'market' && window.marketShow) window.marketShow();
   if (name === 'cap' && window.capShow) requestAnimationFrame(window.capShow);
   if (name === 'etf' && window.etfShow) requestAnimationFrame(window.etfShow);
+  if (name === 'rate' && window.rateShow) window.rateShow();
 }
 let first = location.hash.slice(1);
 if (first.startsWith('setup=')) first = 'ipo';
@@ -4085,5 +4113,78 @@ $('earnTabs').addEventListener('click', e => { const b = e.target.closest('butto
 $('earnLink').addEventListener('click', load);
 if (!$('tab-earn').hidden) load();
 window.addEventListener('hashchange', () => { if (location.hash === '#earn') { setAmt(); render(); load(); } });
+})();
+
+// ---- 금리 비교 ---- rate.json(저축은행중앙회 입출금자유예금 공시)으로 내 금액 실효금리 순위
+(function(){
+const $ = id => document.getElementById(id);
+let D = null, amt = 1000, sort = 'eff', open = null;
+try { amt = +localStorage.getItem('rt-amt') || 1000; } catch(e){}
+const won = v => v >= 1e8 ? (v/1e8).toFixed(v % 1e8 ? 1 : 0).replace(/\.0$/,'') + '억' : v >= 1e4 ? Math.round(v/1e4).toLocaleString() + '만' : v.toLocaleString();
+const esc = t => String(t || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 구간표가 있으면 구간별로, 우대조건(최고금리-구간 최고)은 최고금리 적용 금액까지만 더한다. 없으면 한도까지 최고, 넘는 돈은 기본금리
+function eff(x, A, cond){
+  if (A <= 0) return 0;
+  if (x.t && x.t.length){
+    let rest = A, low = 0, sum = 0, top = 0;
+    for (const [cap, r] of x.t){ top = Math.max(top, r); const hi = cap == null ? Infinity : cap; const take = Math.max(0, Math.min(rest, hi - low)); sum += take * r; rest -= take; low = hi; if (rest <= 0) break; }
+    const bonus = cond ? Math.max(0, x.hi - top) : 0;
+    if (bonus) sum += Math.min(A, x.cap || A) * bonus;
+    return sum / A;
+  }
+  if (!cond) return x.lo;
+  const cap = x.cap || A;
+  return (Math.min(A, cap) * x.hi + Math.max(0, A - cap) * x.lo) / A;
+}
+const VIA = {1:'영업점',2:'인터넷',3:'앱',4:'모집인',5:'전화',9:'기타'};
+function render(){
+  if (!D) return;
+  const A = amt * 1e4, cond = $('rtCond').checked, biz = $('rtBiz').checked;
+  let L = D.park.filter(x => biz || !x.biz).map(x => Object.assign({}, x, {e: eff(x, A, cond)}));
+  L.sort((a, b) => sort === 'hi' ? b.hi - a.hi || b.e - a.e : b.e - a.e || b.hi - a.hi);
+  L = L.slice(0, 40);
+  $('rtRows').innerHTML = L.map((x, i) => {
+    const key = x.bank + x.n, isOpen = open === key;
+    const yr = A * x.e / 100, mon = yr * (1 - 0.154) / 12;
+    const tags = [x.cap ? '최고금리 ' + won(x.cap) + '원까지' : '', x.t.length ? '구간별 금리' : '', x.sw ? '우대조건 있음' : '', (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')].filter(Boolean);
+    let more = '';
+    if (isOpen){
+      const tb = x.t.length ? '<table>' + x.t.map(([c, r], j) => '<tr><td>' + (j ? won(x.t[j-1][0]) + '원 초과 ' : '') + (c == null ? '' : won(c) + '원 이하') + '</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '';
+      more = '<div class="rt-more" onclick="event.stopPropagation()">' + tb
+        + (x.sw ? '<b>우대조건</b><pre>' + esc(x.sw) + '</pre>' : '')
+        + (x.note && x.note !== '없음' ? '<b>공시 내용</b><pre>' + esc(x.note) + '</pre>' : '')
+        + '<b>가입 대상</b><pre>' + esc(x.tgt || '-') + '</pre>'
+        + '기본금리 ' + x.lo + '% · 최고금리 ' + x.hi + '% · 공시 ' + (x.d ? x.d.slice(0,4) + '-' + x.d.slice(4,6) + '-' + x.d.slice(6) : '-')
+        + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '') + '</div>';
+    }
+    return '<div class="rt-row" data-k="' + esc(key) + '" aria-expanded="' + isOpen + '"><div class="rt-no">' + (i+1) + '</div>'
+      + '<div style="min-width:0"><div class="er-name">' + esc(x.n) + '<em>' + esc(x.bank) + '</em></div>'
+      + '<div class="er-sub">세후 월 ' + Math.round(mon).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원</div>'
+      + '<div class="rt-tags">' + tags.map(t => '<span>' + t + '</span>').join('') + '</div></div>'
+      + '<div class="rt-r">' + x.e.toFixed(2) + '%<small>최고 ' + x.hi + '%</small></div>' + more + '</div>';
+  }).join('') || '<p class="hint">조건에 맞는 상품이 없어요.</p>';
+  const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
+  $('rtAt').textContent = '저축은행 ' + D.park.length + '개 · ' + at + ' 수집';
+  $('rtNote').innerHTML = '출처: 저축은행중앙회 소비자포털 입출금자유예금 공시(공식). 금리는 세전 연이율, 이자는 15.4% 세금을 뗀 단순 계산이에요. '
+    + '구간별 금리는 공시 글에서 읽었고, 못 읽은 상품은 \'최고금리 적용 금액까지 최고금리, 넘는 돈은 기본금리\'로 계산해요. 가입 전 상품 페이지에서 꼭 다시 확인하세요. '
+    + '시중·인터넷은행 파킹통장, CMA, 달러 RP는 공식 비교 공시가 없어 아직 빠져 있어요.';
+}
+async function load(){
+  if (D) return render();
+  $('rtRows').innerHTML = '<p class="hint">불러오는 중…</p>';
+  try { const r = await fetch('rate.json?t=' + Math.floor(Date.now() / 600000)); D = await r.json(); if (!D.park) throw 0; }
+  catch(e){ $('rtRows').innerHTML = '<p class="hint">금리 자료를 불러오지 못했어요.</p>'; D = null; return; }
+  render();
+}
+function setAmt(v){ amt = Math.max(1, Math.round(v) || 1000); $('rtAmt').value = amt; try { localStorage.setItem('rt-amt', amt); } catch(e){}
+  for (const b of $('rtPre').children) b.setAttribute('aria-pressed', +b.dataset.v === amt); }
+$('rtAmt').addEventListener('input', e => { setAmt(+e.target.value); render(); });
+$('rtPre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setAmt(+b.dataset.v); render(); });
+$('rtSort').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sort = b.dataset.v; for (const c of $('rtSort').children) c.setAttribute('aria-pressed', c === b); render(); });
+$('rtBiz').addEventListener('change', render); $('rtCond').addEventListener('change', render);
+$('rtRows').addEventListener('click', e => { const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a')) return; open = open === r.dataset.k ? null : r.dataset.k; render(); });
+setAmt(amt);
+window.rateShow = load;
+if (!$('tab-rate').hidden) load();
 })();
 </script>
