@@ -125,6 +125,19 @@ def main(path):
     now = int(time.time())
     for k, v in got.items():
         for x in v: x["at"] = now      # 이번에 새로 받은 값(남겨 둔 지난 값과 구별)
+    # 해외(GitHub)에서 막힌 회사는 맥미니가 한국 회선으로 받아 올린 kr.json(3시간 이내)으로 채운다
+    kr_age = None
+    try:
+        kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json")))
+        kr_age = now - kr.get("t", 0)
+        if kr_age < 3 * 3600:
+            for k in ("bank", "cma", "rp", "ev"):
+                key = "bank" if k == "bank" else "co"
+                have = {x.get(key) for x in got.get(k, [])}
+                add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if x.get(key) not in have]
+                if add: got.setdefault(k, []).extend(add)
+    except Exception as e:
+        print(f"kr.json 못 읽음: {e}", file=sys.stderr)
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
     for k in ("park", "bank", "cma", "rp", "ev"):
         v = got.get(k, [])
@@ -139,6 +152,12 @@ def main(path):
     if len(res) == 1: sys.exit(1)
     json.dump(res, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     record_sources(os.path.join(os.path.dirname(os.path.abspath(path)), "status.json"), got, fails, old, KIND)
+    # 운영 탭: 맥미니 국내 수집이 살아 있는지
+    sp = importlib.util.spec_from_file_location("st", os.path.join(here, "st.py")); st = importlib.util.module_from_spec(sp); sp.loader.exec_module(st)
+    spath = os.path.join(os.path.dirname(os.path.abspath(path)), "status.json"); d = st.load(spath); jobs = d.setdefault("jobs", {})
+    ok = kr_age is not None and kr_age < 3 * 3600
+    jobs["맥미니 국내 수집"] = st.mark(jobs.get("맥미니 국내 수집"), ok, "" if ok else ("kr.json 없음" if kr_age is None else f"{kr_age // 3600}시간째 안 올라옴(맥미니 꺼짐?)"))
+    st.save(spath, d)
     p = res.get("park", [])
     print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])), "이벤트", len(res.get("ev", [])))
 

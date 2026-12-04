@@ -1096,7 +1096,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 <div class="wrap" id="tab-ops" hidden>
   <section class="kpis" id="opsKpi"></section>
   <section class="card" style="margin-top:14px"><div class="head"><h2>수집 상태</h2><p class="hint" id="opsAt"></p></div><div id="opsSrc"></div>
-    <p class="hint" style="margin-top:8px">GitHub(미국 서버)가 매시간 각 금융사 공식 페이지를 읽은 결과예요. 실패한 곳은 지난번 값을 그대로 보여 줘요. 같은 곳이 3번 연속 실패하면 텔레그램으로 알려요(점검·영업시간 외는 안 셈).</p></section>
+    <p class="hint" style="margin-top:8px">GitHub(미국 서버)가 매시간 각 금융사 공식 페이지를 읽은 결과예요. 미국에서 막히는 곳은 맥미니(한국 회선)가 매시 5분에 받은 값으로 채워요. 실패한 곳은 지난번 값을 그대로 보여 줘요. 같은 곳이 3번 연속 실패하면 텔레그램으로 알려요(점검·영업시간 외는 안 셈).</p></section>
   <section class="card" style="margin-top:14px"><div class="head"><h2>빌드 단계</h2></div><div id="opsJobs"></div></section>
   <section class="card" style="margin-top:14px"><div class="head"><h2>최근 빌드</h2><p class="hint">GitHub Actions</p></div><div id="opsRuns"></div></section>
   <section class="card" style="margin-top:14px"><div class="head"><h2>업데이트 내역</h2><p class="hint">자동 갱신 커밋은 빼고</p></div><div id="opsLog"></div></section>
@@ -4395,7 +4395,7 @@ async function show(){
         + ' <span class="hint">' + (r.event === 'schedule' ? '자동' : r.event === 'workflow_dispatch' ? '워커·수동' : r.event) + '</span></td><td class="n">' + kst(s0) + (run ? ' 진행 중' : ' · ' + Math.max(1, Math.round((e0 - s0) / 60)) + '분') + '</td></tr>';
     }).join('') + '</table>' : '<p class="hint">GitHub 기록을 못 불러왔어요(시간당 조회 한도일 수 있어요).</p>';
     if (cm && cm.map) {
-      const L = cm.filter(c => !/^데이터 자동 갱신|^Merge /.test(c.commit.message)).slice(0, 30), by = {};
+      const L = cm.filter(c => !/^데이터 자동 갱신|^Merge |^맥미니 국내 수집/.test(c.commit.message)).slice(0, 30), by = {};
       for (const c of L) { const d = new Date(Date.parse(c.commit.author.date) + 9 * 3600e3).toISOString().slice(0, 10); (by[d] = by[d] || []).push(c.commit.message.split('\n')[0]); }
       $('opsLog').innerHTML = '<div class="ops-log">' + Object.entries(by).map(([d, a]) => '<h3>' + d + '</h3><ul>' + a.map(m => '<li>' + esc(m) + '</li>').join('') + '</ul>').join('') + '</div>';
     } else $('opsLog').innerHTML = '<p class="hint">커밋 기록을 못 불러왔어요.</p>';
