@@ -4,6 +4,8 @@
 set -e
 S="$(cd "$(dirname "$0")" && pwd)"; R="$(dirname "$S")"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cd "$T"
+# 운영 탭용: 단계 하나를 돌리고 성공·실패를 status.json에 남긴다(실패해도 빌드는 계속)
+run(){ n="$1"; shift; c=0; "$@" 2> "$T/err.txt" || c=$?; cat "$T/err.txt" >&2; python3 -I "$S/st.py" "$R/status.json" job "$n" "$c" "$T/err.txt" || true; return 0; }
 # 38커뮤니케이션은 해외 서버(GitHub)를 막아서 Cloudflare 중계로 받는다
 [ -n "$GITHUB_ACTIONS" ] && export FUND_BASE="https://sunset-fx.ghlckd01.workers.dev/f38/"
 END=$(TZ=Asia/Seoul python3 -c "import datetime;print(datetime.date.today()-datetime.timedelta(1))")
@@ -11,8 +13,9 @@ python3 -I "$S/fetch.py" raw.json
 python3 -I "$S/build.py" raw.json kimp.json "$END"
 python3 -I "$S/fetch_h.py" rawh.json
 python3 -I "$S/build_h.py" rawh.json kimp.json all.json
-python3 -I "$S/dart_fc.py" || echo "DART 수요예측 확인 실패"
+run "DART 수요예측" python3 -I "$S/dart_fc.py"
 python3 -I "$S/ipo.py" ipo.json
+: > "$T/err.txt"; for n in "김프 시세" "공모주(38)"; do python3 -I "$S/st.py" "$R/status.json" job "$n" 0 "$T/err.txt" || true; done
 # 미국 ETF 백테스터용 2004년 이전 원/달러(FRED DEXKOUS). 실패하면 빈 배열
 curl -s -m 60 "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXKOUS" > fred.csv || true
 python3 -I -c "
@@ -24,13 +27,13 @@ python3 -I -c "import sys;t=open(sys.argv[1]).read();d=open(sys.argv[2]).read();
 { printf '<!doctype html>\n<html lang="ko">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#7f6bb8"></head>\n<body style="margin:0">\n'; cat page.html; printf '\n</body>\n</html>\n'; } > "$R/index.html"
 python3 -I "$S/cal.py" ipo.json > "$R/cal.json"
 # 새 수요예측 결과를 바로 반영해 예상 시초·균등을 다시 계산(DART 실적 수집 없이 모델만)
-DART_KEY= python3 -I "$S/dart_eq.py" || echo "예측 갱신 실패"
+DART_KEY= run "공모주 예측 모델" python3 -I "$S/dart_eq.py"
 # 시가총액 Top10(미국·한국). 실패하면 기존 mcap.json을 그대로 둔다
-python3 -I "$S/mcap.py" "$R/mcap.json" || echo "시총 수집 실패"
+run "시총 Top10" python3 -I "$S/mcap.py" "$R/mcap.json"
 # 거래소 예치 상품. 실패해도 페이지 빌드는 막지 않는다
-python3 -I "$S/earn.py" "$R/earn.json" || echo "예치 수집 실패"
+run "거래소 예치" python3 -I "$S/earn.py" "$R/earn.json"
 # 금리 비교(저축은행 파킹통장 공시). 실패하면 기존 rate.json을 둔다
-python3 -I "$S/rate.py" "$R/rate.json" || echo "금리 수집 실패"
+run "금리·이벤트" python3 -I "$S/rate.py" "$R/rate.json"
 # update.yml의 커밋 단계에 함께 들어가도록 미리 올려 둔다
-[ -n "$GITHUB_ACTIONS" ] && git -C "$R" add earn.json rate.json || true
+[ -n "$GITHUB_ACTIONS" ] && git -C "$R" add earn.json rate.json status.json || true
 echo "빌드 완료: $END까지"

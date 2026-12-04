@@ -11,7 +11,10 @@ def post(u, body, t=40):
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, data=data, headers=UA), timeout=t) as r:
-                return json.loads(r.read())
+                body, final = r.read(), r.geturl()
+            if "503" in final or body[:1] not in (b"{", b"["):
+                raise RuntimeError("저축은행중앙회 점검 중(공시 대신 안내 페이지)")
+            return json.loads(body)
         except Exception as e:
             err = e; time.sleep(3)
     raise err
@@ -98,14 +101,30 @@ def main(path):
             srcs.append((k, m.collect))
         except Exception as e:
             print(f"{fn} 불러오기 실패: {e}", file=sys.stderr)
-    got = {}
+    got, fails = {}, {}
+    import io, contextlib
+    KIND = {"park": "저축은행 파킹통장", "bank": "은행 파킹통장", "cma": "CMA", "rp": "달러 RP", "ev": "증권사 이벤트"}
     for k, f in srcs:
+        buf = io.StringIO()
         try:
-            v = f()
-            if not v: raise ValueError("0개")
-            got.setdefault(k, []).extend(v)
+            with contextlib.redirect_stderr(buf):
+                v = f()
+            if not v and k != "ev": raise ValueError("0개")
+            got.setdefault(k, []).extend(v or [])
         except Exception as e:
-            print(f"{k} 수집 실패: {e}", file=sys.stderr)
+            print(f"[{k}] 전체 실패: {e}", file=buf)
+        sys.stderr.write(buf.getvalue())
+        # 수집기들이 남긴 '[모듈] 회사 건너뜀: 이유' 줄에서 회사별 실패를 모은다
+        for line in buf.getvalue().splitlines():
+            m = re.match(r"\[(\w+)\]\s*(.+?)(?:\s+(?:건너뜀|skip))?\s*:\s*(.*)$", line.strip())
+            if not m: continue
+            nm = m.group(2).split()[0] if m.group(2) else m.group(1)
+            nm = CO.get(nm.lower(), nm)
+            if k == "park" or "전체 실패" in line: nm = KIND[k]
+            fails[(k, nm)] = m.group(3)
+    now = int(time.time())
+    for k, v in got.items():
+        for x in v: x["at"] = now      # 이번에 새로 받은 값(남겨 둔 지난 값과 구별)
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
     for k in ("park", "bank", "cma", "rp", "ev"):
         v = got.get(k, [])
@@ -119,8 +138,39 @@ def main(path):
         if v: res[k] = v
     if len(res) == 1: sys.exit(1)
     json.dump(res, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+    record_sources(os.path.join(os.path.dirname(os.path.abspath(path)), "status.json"), got, fails, old, KIND)
     p = res.get("park", [])
     print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])), "이벤트", len(res.get("ev", [])))
+
+CO = {"kb": "KB증권", "kis": "한국투자증권", "samsung": "삼성증권", "daishin": "대신증권", "mirae": "미래에셋증권",
+      "shinhan": "신한투자증권", "hanwha": "한화투자증권", "hana": "하나증권", "yuanta": "유안타증권", "woori": "우리투자증권",
+      "meritz": "메리츠증권", "kiwoom": "키움증권", "nh": "NH투자증권"}
+MAINT = re.compile(r"점검|운영시간 외|영업시간 외|비영업일")
+
+def record_sources(spath, got, fails, old, KIND):
+    """status.json의 src: 분야별·회사별 성공(받은 개수)·실패(이유)와 연속 실패 횟수"""
+    import importlib.util, os
+    sp = importlib.util.spec_from_file_location("st", os.path.join(os.path.dirname(os.path.abspath(__file__)), "st.py"))
+    st = importlib.util.module_from_spec(sp); sp.loader.exec_module(st)
+    d = st.load(spath); prev = d.get("src", {}); src = {}
+    for k in KIND:
+        key = "bank" if k == "bank" else "co"
+        cnt = {}
+        for x in got.get(k, []):
+            nm = KIND[k] if k == "park" else x.get(key, "?")
+            cnt[nm] = cnt.get(nm, 0) + 1
+        names = set(cnt) | {n for (kk, n) in fails if kk == k}
+        # 지난번엔 받았는데 이번엔 아무 말 없이 빠진 곳(이벤트는 진행 중인 게 없을 수 있어 제외)
+        if k != "ev": names |= {n.split("|", 1)[1] for n in prev if n.startswith(k + "|")}
+        for nm in names:
+            id_ = k + "|" + nm
+            if nm in cnt: src[id_] = st.mark(prev.get(id_), True, n=cnt[nm])
+            else:
+                err = fails.get((k, nm), "이번 수집에서 빠짐")
+                src[id_] = st.mark(prev.get(id_), False, err, maint=bool(MAINT.search(err)))
+            src[id_]["kind"] = KIND[k]; src[id_]["name"] = nm
+    d["src"] = src
+    st.save(spath, d)
 
 if __name__ == "__main__":
     main(sys.argv[1])

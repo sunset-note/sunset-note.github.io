@@ -98,6 +98,13 @@ th:first-child,td:first-child{text-align:left}
 .rt-evf select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .rt-dday{font-size:13px;font-weight:700;color:var(--up);white-space:nowrap}
 .rt-amt{display:inline-block;font-size:12.5px;font-weight:700;color:var(--panel);background:var(--up);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.ops-t{width:100%;border-collapse:collapse;font-size:14px}
+.ops-t td,.ops-t th{text-align:left;font-family:var(--font);white-space:normal;padding:6px 8px 6px 0;vertical-align:top}
+.ops-t td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ops-ok{color:var(--down);font-weight:700}.ops-x{color:var(--up);font-weight:700}.ops-m{color:var(--muted);font-weight:700}
+.ops-err{font-size:12.5px;color:var(--muted);word-break:break-all}
+.ops-g{font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 2px}
+.ops-log li{margin:2px 0;font-size:14px}.ops-log h3{font-size:14px;margin:12px 0 4px;color:var(--muted)}
 .rt-ck{align-items:center;margin:6px 0 2px}
 .rt-ck .hint{margin-right:4px}
 .rt-split{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:6px}
@@ -640,7 +647,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <span class="tk time" id="tkTime">연결 중…</span>
 </div></div>
 
-<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
+<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><a href="#ops" data-tab="ops" id="opsLink" hidden>운영</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
 <div class="wrap" id="syncPanel" hidden style="padding-block:12px 0">
   <section class="card">
     <div class="head"><h2>기기 연동 (컴퓨터 ↔ 폰)</h2><p class="hint" id="syncState"></p></div>
@@ -1084,6 +1091,15 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div id="rtRows" class="er-list"></div>
     <p class="hint" id="rtNote" style="margin-top:12px"></p>
   </section>
+</div>
+
+<div class="wrap" id="tab-ops" hidden>
+  <section class="kpis" id="opsKpi"></section>
+  <section class="card" style="margin-top:14px"><div class="head"><h2>수집 상태</h2><p class="hint" id="opsAt"></p></div><div id="opsSrc"></div>
+    <p class="hint" style="margin-top:8px">GitHub(미국 서버)가 매시간 각 금융사 공식 페이지를 읽은 결과예요. 실패한 곳은 지난번 값을 그대로 보여 줘요. 같은 곳이 3번 연속 실패하면 텔레그램으로 알려요(점검·영업시간 외는 안 셈).</p></section>
+  <section class="card" style="margin-top:14px"><div class="head"><h2>빌드 단계</h2></div><div id="opsJobs"></div></section>
+  <section class="card" style="margin-top:14px"><div class="head"><h2>최근 빌드</h2><p class="hint">GitHub Actions</p></div><div id="opsRuns"></div></section>
+  <section class="card" style="margin-top:14px"><div class="head"><h2>업데이트 내역</h2><p class="hint">자동 갱신 커밋은 빼고</p></div><div id="opsLog"></div></section>
 </div>
 
 <div class="wrap" id="tab-earn" hidden>
@@ -2018,6 +2034,7 @@ function show(name){
   if (name === 'cap' && window.capShow) requestAnimationFrame(window.capShow);
   if (name === 'etf' && window.etfShow) requestAnimationFrame(window.etfShow);
   if (name === 'rate' && window.rateShow) window.rateShow();
+  if (name === 'ops' && window.opsShow) window.opsShow();
 }
 let first = location.hash.slice(1);
 if (first.startsWith('setup=')) first = 'ipo';
@@ -4211,6 +4228,8 @@ function split(A, biz){
 const VIA = {1:'영업점',2:'인터넷',3:'앱',4:'모집인',5:'전화',9:'기타'};
 const date8 = d => d && d.length === 8 ? d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6) : (d || '');
 const tagNames = x => [...tags(x)].map(k => CK.find(c => c[0] === k)[1]);
+// 이번 수집에서 못 받아 지난 값을 보여 주는 경우(at: 그 값을 받은 시각)
+const stale = x => { if (!D || !D.t) return ''; const a = x.at || 0, h = (D.t - a) / 3600; return !a ? '⚠ 이전 수집 값' : h > 6 ? '⚠ ' + (h < 48 ? Math.round(h) + '시간' : Math.round(h / 24) + '일') + ' 전 값' : ''; };
 function splitBox(A, biz){
   const L = split(A, biz); if (!L.length) return '';
   const tot = L.reduce((s, c) => s + c.int, 0);
@@ -4233,7 +4252,7 @@ function parkRows(A, biz){
   L.sort((a, b) => sort === 'hi' ? b.hi - a.hi || b.e - a.e : b.e - a.e || b.hi - a.hi);
   return L.slice(0, 40).map((x, i) => {
     const yr = A * x.e / 100, ok = condOK(x), tn = tagNames(x);
-    const tg = [x.k === 'bank' ? '은행' : '저축은행', x.cap ? '최고금리 ' + won(x.cap) + '원까지' : ''].concat(tn.map(t => (ok ? '' : '✕ ') + t), (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')).filter(Boolean);
+    const tg = [stale(x), x.k === 'bank' ? '은행' : '저축은행', x.cap ? '최고금리 ' + won(x.cap) + '원까지' : ''].concat(tn.map(t => (ok ? '' : '✕ ') + t), (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')).filter(Boolean);
     const tb = x.t.length ? '<table>' + x.t.map(([c, r], j) => '<tr><td>' + (j ? won(x.t[j-1][0]) + '원 초과 ' : '') + (c == null ? '' : won(c) + '원 이하') + '</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '';
     const more = tb + (x.sw ? '<b>우대조건</b><pre>' + esc(x.sw) + '</pre>' : '') + (x.note && x.note !== '없음' ? '<b>공시 내용</b><pre>' + esc(x.note) + '</pre>' : '')
       + '<b>가입 대상</b><pre>' + esc(x.tgt || '-') + '</pre>기본금리 ' + x.lo + '% · 최고금리 ' + x.hi + '% · 기준 ' + (date8(x.d) || '-')
@@ -4245,7 +4264,7 @@ function parkRows(A, biz){
 function cmaRows(A){
   const L = (D.cma || []).map(x => Object.assign(x, {e: cmaRate(x)})).sort((a, b) => b.e - a.e);
   return L.map((x, i) => { const yr = A * x.e / 100, ok = condOK(x);
-    const tg = [x.type, x.prot ? '예금자보호' : '예금자보호 X'].concat(tagNames(x).map(t => (ok ? '' : '✕ ') + t)).filter(Boolean);
+    const tg = [stale(x), x.type, x.prot ? '예금자보호' : '예금자보호 X'].concat(tagNames(x).map(t => (ok ? '' : '✕ ') + t)).filter(Boolean);
     const more = (x.cond ? '<b>조건</b><pre>' + esc(x.cond) + '</pre>' : '') + '기본 ' + (x.base || x.r) + '% · 최고 ' + x.r + '% · 기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
     return row(i, x.co + x.n, esc(x.n) + '<em>' + esc(x.co) + '</em>', '세후 월 ' + Math.round(yr * 0.846 / 12).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원' + (x.d ? ' · ' + date8(x.d) + ' 기준' : ''),
       tg, x.e.toFixed(2) + '%', x.base && x.base !== x.r ? (ok ? '기본 ' + x.base + '%' : '최고 ' + x.r + '% (우대 제외)') : '', more); }).join('');
@@ -4255,7 +4274,7 @@ function rpRows(U){
   return L.map((x, i) => { const best = Math.max(x.r, ...(x.terms || []).map(t => t[1])), d30 = U * x.r / 100 * 30 / 365 * 0.846;
     const more = ((x.terms || []).length ? '<table><tr><td>수시형</td><td><b>' + x.r + '%</b></td></tr>' + x.terms.map(([d, r]) => '<tr><td>' + d + '일</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '') + (x.note ? '<pre>' + esc(x.note) + '</pre>' : '') + (x.min ? '최소 ' + esc(x.min) + ' · ' : '') + '기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">공식 페이지 ↗</a>' : '');
     return row(i, x.co + x.n, esc(x.n) + '<em>' + esc(x.co) + '</em>', '$' + U.toLocaleString() + ' 30일 세후 $' + d30.toFixed(2) + (x.d ? ' · ' + date8(x.d) + ' 기준' : ''),
-      ['예금자보호 X'].concat(best > x.r ? ['기간형 최고 ' + best + '%'] : []), x.r + '%', '수시형', more); }).join('');
+      [stale(x), '예금자보호 X'].filter(Boolean).concat(best > x.r ? ['기간형 최고 ' + best + '%'] : []), x.r + '%', '수시형', more); }).join('');
 }
 function opts(){
   $('rtCk').innerHTML = '<span class="hint">내가 채울 수 있는 우대조건</span>' + CK.map(([k, n]) => '<button type="button" data-k="' + k + '" aria-pressed="' + allow.has(k) + '">' + n + '</button>').join('');
@@ -4329,5 +4348,60 @@ $('rtRows').addEventListener('click', e => { const r = e.target.closest('.rt-row
 setAmt(amt); opts();
 window.rateShow = load;
 if (!$('tab-rate').hidden) load();
+})();
+
+// ---- 운영 ---- 주인 기기에만: status.json(수집·빌드 단계), GitHub 빌드 기록·커밋, 워커 /health
+(function(){
+const $ = id => document.getElementById(id);
+if (!(window.isOwnDevice && window.isOwnDevice())) { if (!$('tab-ops').hidden) location.hash = 'today'; return; }
+$('opsLink').hidden = false;
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago = s => { if (!s) return '없음'; const m = Math.round((Date.now() / 1000 - s) / 60); return m < 60 ? m + '분 전' : m < 48 * 60 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
+const kst = s => new Date(s * 1000 + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/');
+const GH = 'https://api.github.com/repos/sunset-note/sunset-note.github.io';
+const kpi = (l, v, sub) => '<div class="kpi"><div class="k">' + l + '</div><div class="v">' + v + '</div><div class="hint">' + (sub || '') + '</div></div>';
+async function j(u){ const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+let busy = false;
+async function show(){
+  if (busy) return; busy = true;
+  try {
+    const [st, h, runs, cm] = await Promise.all([
+      j('status.json?t=' + Date.now()).catch(() => ({})),
+      j('https://sunset-fx.ghlckd01.workers.dev/health').catch(() => null),
+      j(GH + '/actions/runs?per_page=12').catch(() => null),
+      j(GH + '/commits?per_page=60').catch(() => null)]);
+    const src = Object.values(st.src || {}), jobs = Object.entries(st.jobs || {});
+    const okN = src.filter(x => x.ok).length, maintN = src.filter(x => !x.ok && x.maint).length, bad = src.filter(x => !x.ok && !x.maint);
+    const lastRun = runs && runs.workflow_runs ? runs.workflow_runs.find(r => r.name === 'update') : null;
+    $('opsKpi').innerHTML = kpi('수집 정상', okN + ' / ' + src.length, maintN ? '점검·영업시간 외 ' + maintN : '')
+      + kpi('실패 중', bad.length, bad.filter(x => x.streak >= 3).length + '곳은 3번 넘게 연속')
+      + kpi('마지막 빌드', st.t ? ago(st.t) : '?', lastRun ? (lastRun.conclusion === 'success' ? '성공' : lastRun.status === 'completed' ? '실패: ' + lastRun.conclusion : '진행 중') : '')
+      + kpi('워커 알림', h ? (h.kimp ? ago(h.kimp / 1000) : '기록 없음') : '응답 없음', h ? '김프 확인 상태 저장 기준' : '');
+    $('opsAt').textContent = st.t ? kst(st.t) + ' 기준' : '아직 기록 없음';
+    const kinds = [...new Set(src.map(x => x.kind))];
+    $('opsSrc').innerHTML = kinds.map(k => {
+      const L = src.filter(x => x.kind === k).sort((a, b) => (a.ok - b.ok) || b.streak - a.streak || a.name.localeCompare(b.name));
+      return '<div class="ops-g">' + esc(k) + ' · ' + L.filter(x => x.ok).length + '/' + L.length + '</div><table class="ops-t">' + L.map(x =>
+        '<tr><td style="width:22px">' + (x.ok ? '<span class="ops-ok">✓</span>' : x.maint ? '<span class="ops-m">–</span>' : '<span class="ops-x">✕</span>') + '</td><td>' + esc(x.name)
+        + (x.ok ? '' : '<div class="ops-err">' + esc(x.err || '') + (x.streak ? ' · 연속 ' + x.streak + '번' : '') + '</div>') + '</td>'
+        + '<td class="n">' + (x.ok ? (x.n || 0) + '개' : '마지막 성공 ' + ago(x.last_ok)) + '</td></tr>').join('') + '</table>';
+    }).join('') || '<p class="hint">다음 빌드부터 기록돼요.</p>';
+    $('opsJobs').innerHTML = jobs.length ? '<table class="ops-t">' + jobs.map(([n, x]) => '<tr><td style="width:22px">' + (x.ok ? '<span class="ops-ok">✓</span>' : '<span class="ops-x">✕</span>') + '</td><td>' + esc(n)
+      + (x.ok ? '' : '<div class="ops-err">' + esc(x.err || '') + '</div>') + '</td><td class="n">' + ago(x.at) + '</td></tr>').join('') + '</table>' : '<p class="hint">다음 빌드부터 기록돼요.</p>';
+    $('opsRuns').innerHTML = runs && runs.workflow_runs ? '<table class="ops-t">' + runs.workflow_runs.slice(0, 10).map(r => {
+      const s0 = Date.parse(r.run_started_at || r.created_at) / 1000, e0 = Date.parse(r.updated_at) / 1000;
+      const ok = r.conclusion === 'success', run = r.status !== 'completed';
+      return '<tr><td style="width:22px">' + (run ? '<span class="ops-m">…</span>' : ok ? '<span class="ops-ok">✓</span>' : '<span class="ops-x">✕</span>') + '</td><td>' + esc(r.name === 'update' ? '사이트 빌드' : r.name === 'pages build and deployment' ? '페이지 배포' : r.name)
+        + ' <span class="hint">' + (r.event === 'schedule' ? '자동' : r.event === 'workflow_dispatch' ? '워커·수동' : r.event) + '</span></td><td class="n">' + kst(s0) + (run ? ' 진행 중' : ' · ' + Math.max(1, Math.round((e0 - s0) / 60)) + '분') + '</td></tr>';
+    }).join('') + '</table>' : '<p class="hint">GitHub 기록을 못 불러왔어요(시간당 조회 한도일 수 있어요).</p>';
+    if (cm && cm.map) {
+      const L = cm.filter(c => !/^데이터 자동 갱신|^Merge /.test(c.commit.message)).slice(0, 30), by = {};
+      for (const c of L) { const d = new Date(Date.parse(c.commit.author.date) + 9 * 3600e3).toISOString().slice(0, 10); (by[d] = by[d] || []).push(c.commit.message.split('\n')[0]); }
+      $('opsLog').innerHTML = '<div class="ops-log">' + Object.entries(by).map(([d, a]) => '<h3>' + d + '</h3><ul>' + a.map(m => '<li>' + esc(m) + '</li>').join('') + '</ul>').join('') + '</div>';
+    } else $('opsLog').innerHTML = '<p class="hint">커밋 기록을 못 불러왔어요.</p>';
+  } finally { busy = false; }
+}
+window.opsShow = show;
+if (!$('tab-ops').hidden) show();
 })();
 </script>

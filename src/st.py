@@ -1,0 +1,40 @@
+# 운영 탭용 수집 상태(status.json) 기록 도우미.
+#   python3 -I st.py status.json job <이름> <종료코드> <오류로그파일>   : 빌드 단계 하나의 성공·실패
+#   (rate.py는 같은 파일의 "src"에 금융사별 상태를 직접 쓴다: record_sources)
+# 연속 실패 횟수(streak)와 마지막 성공 시각(last_ok)을 이어서 센다. 비밀값은 넣지 않는다.
+import json, os, sys, time
+
+def load(path):
+    try: return json.load(open(path))
+    except Exception: return {}
+
+def save(path, d):
+    d["t"] = int(time.time())
+    tmp = path + ".tmp"
+    json.dump(d, open(tmp, "w"), ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)
+
+def mark(prev, ok, err="", n=None, maint=False):
+    """이전 기록(prev)에 이번 결과를 이어 붙인 새 기록"""
+    now = int(time.time())
+    r = {"ok": ok, "at": now, "last_ok": now if ok else (prev or {}).get("last_ok", 0)}
+    # 점검·영업시간 외처럼 예정된 실패는 연속 실패로 세지 않는다
+    r["streak"] = 0 if ok else ((prev or {}).get("streak", 0) + (0 if maint else 1))
+    if n is not None: r["n"] = n
+    if err: r["err"] = err[:200]
+    if maint: r["maint"] = True
+    return r
+
+def job(path, name, code, logf):
+    d = load(path); jobs = d.setdefault("jobs", {})
+    err = ""
+    try:
+        lines = [l.strip() for l in open(logf, encoding="utf-8", errors="ignore") if l.strip()]
+        err = lines[-1] if lines else ""
+    except Exception: pass
+    ok = str(code) == "0"
+    jobs[name] = mark(jobs.get(name), ok, "" if ok else err)
+    save(path, d)
+
+if __name__ == "__main__":
+    if sys.argv[2] == "job": job(sys.argv[1], sys.argv[3], sys.argv[4], sys.argv[5])
