@@ -93,6 +93,11 @@ th:first-child,td:first-child{text-align:left}
 .lpo .vd.uc{background:var(--soft);color:var(--muted)}
 .lpo h3{font-size:15px;margin:18px 0 8px}
 .earn-tabs button{font-size:15px;padding:8px 4px}
+#tab-rate [hidden]{display:none!important}
+.rt-evf{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:12px}
+.rt-evf select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.rt-dday{font-size:13px;font-weight:700;color:var(--up);white-space:nowrap}
+.rt-amt{display:inline-block;font-size:12.5px;font-weight:700;color:var(--panel);background:var(--up);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .rt-ck{align-items:center;margin:6px 0 2px}
 .rt-ck .hint{margin-right:4px}
 .rt-split{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:6px}
@@ -1067,7 +1072,8 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 <div class="wrap" id="tab-rate" hidden>
   <section class="card">
     <div class="head"><h2>금리 비교</h2><p class="hint" id="rtAt"></p></div>
-    <div class="seg earn-tabs" id="rtView" style="margin-bottom:12px"><button type="button" data-v="park" aria-pressed="true">파킹통장</button><button type="button" data-v="cma" aria-pressed="false">CMA</button><button type="button" data-v="rp" aria-pressed="false">달러 RP</button></div>
+    <div class="seg earn-tabs" id="rtView" style="margin-bottom:12px"><button type="button" data-v="park" aria-pressed="true">파킹통장</button><button type="button" data-v="cma" aria-pressed="false">CMA</button><button type="button" data-v="rp" aria-pressed="false">달러 RP</button><button type="button" data-v="ev" aria-pressed="false">증권사 이벤트</button></div>
+    <div class="rt-evf" id="rtEvF" hidden><label class="field"><span>증권사</span><select id="rtEvCo"><option value="">전체</option></select></label><div class="field"><span>분야</span><div class="presets" id="rtEvCat"></div></div><div class="field"><span>대상</span><div class="seg" id="rtEvTgt"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="신규" aria-pressed="false">신규</button><button type="button" data-v="기존" aria-pressed="false">기존</button></div></div><label class="earn-chk"><input type="checkbox" id="rtEvAmt">혜택 금액 적힌 것만</label></div>
     <div class="rt-ctl">
       <label class="field rt-amt"><span id="rtAmtL">넣어 둘 금액 (만원)</span><input type="number" id="rtAmt" min="1" step="100" inputmode="numeric"></label>
       <div class="presets" id="rtPre"><button type="button" data-v="100">100만</button><button type="button" data-v="1000">1천만</button><button type="button" data-v="5000">5천만</button><button type="button" data-v="10000">1억</button></div>
@@ -4134,7 +4140,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#earn') { s
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
 const $ = id => document.getElementById(id);
-let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 5;
+let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 5, evCat = '', evTgt = '';
 // 우대조건 종류: 상품 설명 글에서 낱말로 찾는다. 사용자가 할 수 있다고 고른 것만 채운다고 본다
 const CK = [
   ['first', '첫 거래·신규', /첫\s?거래|신규\s?고객|최초\s?(가입|거래)|가입\s?이력이?\s?(전혀\s?)?없|처음\s?거래/],
@@ -4255,21 +4261,44 @@ function opts(){
   $('rtCk').innerHTML = '<span class="hint">내가 채울 수 있는 우대조건</span>' + CK.map(([k, n]) => '<button type="button" data-k="' + k + '" aria-pressed="' + allow.has(k) + '">' + n + '</button>').join('');
   $('rtTgt').checked = hideTgt;
 }
+const EVC = ['계좌개설','국내주식','해외주식','연금·ISA','금융상품','이전·입고','파생','기타'];
+function evRows(){
+  const today = new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
+  const co = $('rtEvCo').value, onlyAmt = $('rtEvAmt').checked;
+  let L = (D.ev || []).filter(x => (!x.end || x.end >= today) && (!co || x.co === co) && (!evCat || x.cat === evCat) && (!evTgt || x.tgt === evTgt || !x.tgt) && (!onlyAmt || x.amt > 0));
+  L.sort((a, b) => (a.end || '9') < (b.end || '9') ? -1 : (a.end || '9') > (b.end || '9') ? 1 : (b.amt || 0) - (a.amt || 0));
+  return L.slice(0, 120).map((x, i) => {
+    const dd = x.end ? Math.round((new Date(x.end) - new Date(today)) / 864e5) : null;
+    const tg = [x.cat, x.tgt, x.how, x.apply ? '신청 필요' : ''].filter(Boolean);
+    const per = (x.start ? x.start.slice(5).replace('-', '.') : '') + ' ~ ' + (x.end ? x.end.slice(5).replace('-', '.') : '');
+    const more = (x.ben ? '<b>받는 혜택</b><pre>' + esc(x.ben) + '</pre>' : '<pre>혜택은 공식 페이지에서 확인하세요(이미지로만 안내된 이벤트).</pre>') + '기간 ' + per + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">공식 이벤트 페이지 ↗</a>' : '');
+    return row(i, x.co + x.title, esc(x.title) + (x.amt ? '<span class="rt-amt">최대 ' + won(x.amt) + '원</span>' : ''), esc(x.co) + ' · ' + per + (x.ben ? ' · ' + esc(x.ben.slice(0, 60)) + (x.ben.length > 60 ? '…' : '') : ''),
+      tg, dd == null ? '' : '<span class="rt-dday">' + (dd <= 0 ? '오늘 마감' : 'D-' + dd) + '</span>', '', more);
+  }).join('');
+}
+function evOpts(){
+  const cos = [...new Set((D.ev || []).map(x => x.co))].sort(), cur = $('rtEvCo').value;
+  $('rtEvCo').innerHTML = '<option value="">전체 (' + cos.length + '곳)</option>' + cos.map(c => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  $('rtEvCat').innerHTML = ['', ...EVC].map(c => '<button type="button" data-v="' + c + '" aria-pressed="' + (c === evCat) + '">' + (c || '전체') + '</button>').join('');
+}
 function render(){
   if (!D) return;
   const biz = $('rtBiz').checked, A = amt * 1e4;
   $('rtAmtL').textContent = view === 'rp' ? '넣어 둘 달러 ($)' : '넣어 둘 금액 (만원)';
   if (document.activeElement !== $('rtAmt')) $('rtAmt').value = view === 'rp' ? usd : amt;
-  $('rtPre').hidden = view === 'rp'; $('rtSortBox').hidden = view !== 'park'; $('rtOpts').hidden = view === 'rp'; $('rtCk').hidden = view === 'rp';
+  const ev = view === 'ev';
+  document.querySelector('#tab-rate .rt-ctl').hidden = ev; $('rtEvF').hidden = !ev; if (ev) evOpts();
+  $('rtPre').hidden = view === 'rp'; $('rtSortBox').hidden = view !== 'park'; $('rtOpts').hidden = view === 'rp' || ev; $('rtCk').hidden = view === 'rp' || ev;
   $('rtBiz').parentNode.hidden = $('rtTgt').parentNode.hidden = view !== 'park';
   for (const b of $('rtView').children) b.setAttribute('aria-pressed', b.dataset.v === view);
-  const h = view === 'park' ? splitBox(A, biz) + parkRows(A, biz) : view === 'cma' ? cmaRows(A) : rpRows(usd);
+  const h = view === 'park' ? splitBox(A, biz) + parkRows(A, biz) : view === 'cma' ? cmaRows(A) : view === 'ev' ? evRows() : rpRows(usd);
   $('rtRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
-  $('rtAt').textContent = '저축은행 ' + (D.park || []).length + ' · 은행 ' + (D.bank || []).length + ' · CMA ' + (D.cma || []).length + ' · 달러 RP ' + (D.rp || []).length + ' · ' + at + ' 수집';
+  $('rtAt').textContent = '저축은행 ' + (D.park || []).length + ' · 은행 ' + (D.bank || []).length + ' · CMA ' + (D.cma || []).length + ' · 달러 RP ' + (D.rp || []).length + ' · 이벤트 ' + (D.ev || []).length + ' · ' + at + ' 수집';
   $('rtNote').innerHTML = {
     park: '출처: 저축은행중앙회 입출금자유예금 공시와 각 은행 공식 상품 페이지. 금리는 세전 연이율, 이자는 15.4% 세금을 뗀 단순 계산이에요. 우대조건 종류는 상품 설명 글의 낱말로 나눈 거라 틀릴 수 있어요. 구간 금리를 못 읽은 상품은 \'최고금리 적용 금액까지 최고금리, 넘는 돈은 기본금리\'로 계산해요. 가입 전 상품 페이지에서 꼭 다시 확인하세요.',
     cma: '출처: 각 증권사 공식 CMA 안내 페이지. 증권사마다 기준일이 달라요. 종금형 말고는 예금자보호가 안 돼요.',
+    ev: '출처: 각 증권사 공식 이벤트 게시판. 마감 가까운 순이에요. 혜택 요약은 공식 문구를 줄인 것이고, 이미지로만 안내된 이벤트는 공식 페이지에서 확인해야 해요. \'최대 금액\'은 조건을 다 채웠을 때 기준이에요.',
     rp: '출처: 각 증권사 공식 외화RP 페이지. 예금자보호가 안 되고, 원화로 따지면 환율 변동과 환전 비용이 이자보다 클 수 있어요.'}[view];
 }
 async function load(){
@@ -4292,6 +4321,9 @@ $('rtView').addEventListener('click', e => { const b = e.target.closest('button'
 $('rtCk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; allow.has(k) ? allow.delete(k) : allow.add(k); save(); opts(); render(); });
 $('rtTgt').addEventListener('change', e => { hideTgt = e.target.checked; save(); render(); });
 $('rtBiz').addEventListener('change', render);
+$('rtEvCo').addEventListener('change', render); $('rtEvAmt').addEventListener('change', render);
+$('rtEvCat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; evCat = b.dataset.v; render(); });
+$('rtEvTgt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; evTgt = b.dataset.v; for (const c of $('rtEvTgt').children) c.setAttribute('aria-pressed', c === b); render(); });
 $('rtRows').addEventListener('change', e => { if (e.target.id === 'rtN'){ nAcc = +e.target.value; render(); } });
 $('rtRows').addEventListener('click', e => { const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a') || e.target.closest('.rt-more')) return; open = open === r.dataset.k ? null : r.dataset.k; render(); });
 setAmt(amt); opts();

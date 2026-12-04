@@ -89,7 +89,8 @@ def main(path):
     # 은행 파킹통장·CMA·달러 RP는 각 금융사 공식 페이지를 읽는 별도 파일(python -I라 경로로 불러온다)
     import importlib.util, os
     here = os.path.dirname(os.path.abspath(__file__))
-    for k, fn in (("bank", "rate_bank.py"), ("cma", "rate_cma.py"), ("rp", "rate_rp.py")):
+    for k, fn in (("bank", "rate_bank.py"), ("cma", "rate_cma.py"), ("rp", "rate_rp.py"),
+                  ("ev", "ev_a.py"), ("ev", "ev_b.py"), ("ev", "ev_c.py")):
         p = os.path.join(here, fn)
         if not os.path.exists(p): continue
         try:
@@ -97,23 +98,29 @@ def main(path):
             srcs.append((k, m.collect))
         except Exception as e:
             print(f"{fn} 불러오기 실패: {e}", file=sys.stderr)
+    got = {}
     for k, f in srcs:
         try:
             v = f()
             if not v: raise ValueError("0개")
-            res[k] = v
-            # 이번에 빠진 회사(사이트 일시 오류)는 지난 값을 남겨 둔다
-            if k != "park" and k in old:
-                key = "bank" if k == "bank" else "co"
-                have = {x.get(key) for x in v}
-                res[k] += [x for x in old[k] if x.get(key) not in have]
+            got.setdefault(k, []).extend(v)
         except Exception as e:
             print(f"{k} 수집 실패: {e}", file=sys.stderr)
-            if k in old: res[k] = old[k]
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
+    for k in ("park", "bank", "cma", "rp", "ev"):
+        v = got.get(k, [])
+        # 이번에 빠진 회사(사이트 일시 오류·점검)는 지난 값을 남겨 둔다. 이벤트는 끝난 것 빼고
+        if k != "park" and k in old:
+            key = "bank" if k == "bank" else "co"
+            have = {x.get(key) for x in v}
+            v = v + [x for x in old[k] if x.get(key) not in have and (k != "ev" or (x.get("end") or "9") >= today)]
+        elif k == "park" and not v:
+            v = old.get("park", [])
+        if v: res[k] = v
     if len(res) == 1: sys.exit(1)
     json.dump(res, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     p = res.get("park", [])
-    print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])))
+    print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])), "이벤트", len(res.get("ev", [])))
 
 if __name__ == "__main__":
     main(sys.argv[1])

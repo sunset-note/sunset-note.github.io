@@ -17,6 +17,11 @@ TIMEOUT = 25
 LO, HI = 0.5, 8.0  # 상식 범위(연 %)
 
 
+import ssl
+# 오래된 TLS 재협상을 쓰는 서버(우리투자증권)도 열리게: OpenSSL 3 기본값이 막는 호환 옵션만 켠다
+_CTX = ssl.create_default_context()
+_CTX.options |= getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)
+
 def _get(url, data=None, headers=None, enc=None, want_url=False):
     """GET(또는 data 있으면 POST). 재시도 1회. 문자열(또는 (문자열, 최종URL)) 반환."""
     h = {"User-Agent": UA}
@@ -28,7 +33,7 @@ def _get(url, data=None, headers=None, enc=None, want_url=False):
     for i in range(2):
         try:
             req = urllib.request.Request(url, data=body, headers=h)
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            with urllib.request.urlopen(req, timeout=TIMEOUT, context=_CTX) as r:
                 raw, final = r.read(), r.geturl()
                 cs = r.headers.get_content_charset()
             txt = _decode(raw, enc or cs)
