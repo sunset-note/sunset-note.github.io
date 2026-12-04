@@ -93,6 +93,20 @@ th:first-child,td:first-child{text-align:left}
 .lpo .vd.uc{background:var(--soft);color:var(--muted)}
 .lpo h3{font-size:15px;margin:18px 0 8px}
 .earn-tabs button{font-size:15px;padding:8px 4px}
+.rt-ck{align-items:center;margin:6px 0 2px}
+.rt-ck .hint{margin-right:4px}
+.rt-split{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:6px}
+.rt-split .chk-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rt-split select{font:inherit;padding:1px 4px;width:auto;min-width:0;display:inline-block;margin:0 2px}
+.rt-split .chk-head .hint{display:inline-flex;align-items:center;white-space:nowrap;margin:0}
+.rt-st{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:14px;table-layout:fixed}
+.rt-st td:nth-child(2){width:78px}
+.rt-st td:nth-child(3){width:54px}
+.rt-st td:first-child{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-family:var(--font)}
+.rt-st td{padding:5px 0;border-bottom:1px solid var(--line)}
+.rt-st td+td{text-align:right;white-space:nowrap;padding-left:10px}
+.rt-sum{margin:8px 0 4px;font-size:14.5px}
+.rt-np{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px}
 .rt-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:10px}
 .rt-amt{width:150px}
 .rt-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
@@ -104,7 +118,7 @@ th:first-child,td:first-child{text-align:left}
 .rt-tags span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted)}
 .rt-more{grid-column:1/-1;font-size:13.5px;line-height:1.6;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;cursor:auto}
 .rt-more table{border-collapse:collapse;margin:4px 0 8px}
-.rt-more td{padding:2px 12px 2px 0}
+.rt-more td{padding:2px 12px 2px 0;text-align:left;font-family:var(--font)}
 .rt-more pre{white-space:pre-wrap;font:inherit;margin:2px 0 8px;color:var(--muted)}
 .earn-ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
 .earn-amt{width:150px}
@@ -1052,13 +1066,15 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 
 <div class="wrap" id="tab-rate" hidden>
   <section class="card">
-    <div class="head"><h2>파킹통장 금리 비교</h2><p class="hint" id="rtAt"></p></div>
+    <div class="head"><h2>금리 비교</h2><p class="hint" id="rtAt"></p></div>
+    <div class="seg earn-tabs" id="rtView" style="margin-bottom:12px"><button type="button" data-v="park" aria-pressed="true">파킹통장</button><button type="button" data-v="cma" aria-pressed="false">CMA</button><button type="button" data-v="rp" aria-pressed="false">달러 RP</button></div>
     <div class="rt-ctl">
-      <label class="field rt-amt"><span>넣어 둘 금액 (만원)</span><input type="number" id="rtAmt" min="1" step="100" inputmode="numeric"></label>
+      <label class="field rt-amt"><span id="rtAmtL">넣어 둘 금액 (만원)</span><input type="number" id="rtAmt" min="1" step="100" inputmode="numeric"></label>
       <div class="presets" id="rtPre"><button type="button" data-v="100">100만</button><button type="button" data-v="1000">1천만</button><button type="button" data-v="5000">5천만</button><button type="button" data-v="10000">1억</button></div>
-      <div class="field"><span>정렬</span><div class="seg" id="rtSort"><button type="button" data-v="eff" aria-pressed="true">내 금액 기준</button><button type="button" data-v="hi" aria-pressed="false">최고금리</button></div></div>
+      <div class="field" id="rtSortBox"><span>정렬</span><div class="seg" id="rtSort"><button type="button" data-v="eff" aria-pressed="true">내 금액 기준</button><button type="button" data-v="hi" aria-pressed="false">최고금리</button></div></div>
     </div>
-    <div class="earn-opts"><label class="earn-chk"><input type="checkbox" id="rtBiz">법인·모임 통장 포함</label><label class="earn-chk"><input type="checkbox" id="rtCond" checked>우대조건 다 채운다고 보기</label></div>
+    <div class="presets rt-ck" id="rtCk"></div>
+    <div class="earn-opts" id="rtOpts"><label class="earn-chk"><input type="checkbox" id="rtTgt" checked>청년·군인 등 대상 제한 상품 숨기기</label><label class="earn-chk"><input type="checkbox" id="rtBiz">법인·모임 통장 포함</label></div>
     <div id="rtRows" class="er-list"></div>
     <p class="hint" id="rtNote" style="margin-top:12px"></p>
   </section>
@@ -4115,59 +4131,145 @@ if (!$('tab-earn').hidden) load();
 window.addEventListener('hashchange', () => { if (location.hash === '#earn') { setAmt(); render(); load(); } });
 })();
 
-// ---- 금리 비교 ---- rate.json(저축은행중앙회 입출금자유예금 공시)으로 내 금액 실효금리 순위
+// ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
 const $ = id => document.getElementById(id);
-let D = null, amt = 1000, sort = 'eff', open = null;
-try { amt = +localStorage.getItem('rt-amt') || 1000; } catch(e){}
-const won = v => v >= 1e8 ? (v/1e8).toFixed(v % 1e8 ? 1 : 0).replace(/\.0$/,'') + '억' : v >= 1e4 ? Math.round(v/1e4).toLocaleString() + '만' : v.toLocaleString();
+let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 5;
+// 우대조건 종류: 상품 설명 글에서 낱말로 찾는다. 사용자가 할 수 있다고 고른 것만 채운다고 본다
+const CK = [
+  ['first', '첫 거래·신규', /첫\s?거래|신규\s?고객|최초\s?(가입|거래)|가입\s?이력이?\s?(전혀\s?)?없|처음\s?거래/],
+  ['mkt', '마케팅 동의', /마케팅|광고성|수집[·ㆍ\s]*이용[^.\n]{0,20}동의|정보\s?(수신|제공)\s?동의/],
+  ['card', '카드 발급·실적', /카드/],
+  ['salary', '급여·연금 이체', /급여|월급|연금\s?(수령|입금|이체)/],
+  ['auto', '자동이체·공과금', /자동\s?이체|자동\s?납부|CMS|지로|공과금|관리비/],
+  ['pay', '간편결제·페이', /페이|간편\s?결제|오픈\s?뱅킹/],
+  ['etc', '그 밖의 조건', null]];
+let allow = new Set(['first', 'mkt']), hideTgt = true;
+try { amt = +localStorage.getItem('rt-amt') || 1000; usd = +localStorage.getItem('rt-usd') || 10000;
+  const a = JSON.parse(localStorage.getItem('rt-allow') || 'null'); if (Array.isArray(a)) allow = new Set(a);
+  hideTgt = localStorage.getItem('rt-tgt') !== '0'; } catch(e){}
+const won = v => v >= 1e8 ? (Math.round(v/1e7)/10).toString().replace(/\.0$/,'') + '억' : v >= 1e4 ? Math.round(v/1e4).toLocaleString() + '만' : Math.round(v).toLocaleString();
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// 구간표가 있으면 구간별로, 우대조건(최고금리-구간 최고)은 최고금리 적용 금액까지만 더한다. 없으면 한도까지 최고, 넘는 돈은 기본금리
-function eff(x, A, cond){
-  if (A <= 0) return 0;
+const parks = () => (D.park || []).concat(D.bank || []);
+// 상품의 우대조건 종류(우대 설명 글 기준). 우대 글이 있는데 아무 낱말도 안 걸리면 '그 밖의 조건'
+function tags(x){
+  if (x._tg) return x._tg;
+  const t = (x.sw || '') + ' ' + (x.cond || ''), s = new Set();
+  if (t.trim()) { for (const [k, , re] of CK) if (re && re.test(t)) s.add(k); if (!s.size) s.add('etc'); }
+  return (x._tg = s);
+}
+const condOK = x => [...tags(x)].every(k => allow.has(k));
+// 청년·군인·노인·학생 전용이나 특정 고객만 가입되는 상품
+const TGT = /청년|만\s?(1[0-9]|2[0-9]|3[0-9])\s?세\s?(이하|미만|~)|군인|장병|시니어|어르신|만\s?6[0-9]\s?세\s?이상|학생|외국인\s?전용|기존\s?고객|임직원|조합원|사업자/;
+const tgtLimited = x => TGT.test(x.tgt || '') && !/제한\s?없/.test(x.tgt || '');
+// 통장 하나의 금액 구간별 금리 [[구간 크기, 금리]]: 구간표 + 우대(최고금리 - 구간 최고)는 최고금리 적용 금액까지
+function segs(x, cond){
   if (x.t && x.t.length){
-    let rest = A, low = 0, sum = 0, top = 0;
-    for (const [cap, r] of x.t){ top = Math.max(top, r); const hi = cap == null ? Infinity : cap; const take = Math.max(0, Math.min(rest, hi - low)); sum += take * r; rest -= take; low = hi; if (rest <= 0) break; }
-    const bonus = cond ? Math.max(0, x.hi - top) : 0;
-    if (bonus) sum += Math.min(A, x.cap || A) * bonus;
-    return sum / A;
+    const out = []; let low = 0, top = 0; for (const [, r] of x.t) top = Math.max(top, r);
+    const bonus = cond ? Math.max(0, x.hi - top) : 0, bcap = x.cap || Infinity;
+    for (const [cap, r] of x.t){
+      const hi = cap == null ? Infinity : cap;
+      if (bonus && low < bcap && hi > bcap){ out.push([bcap - low, r + bonus]); out.push([hi - bcap, r]); }
+      else out.push([hi - low, r + (low < bcap ? bonus : 0)]);
+      low = hi;
+    }
+    return out;
   }
-  if (!cond) return x.lo;
-  const cap = x.cap || A;
-  return (Math.min(A, cap) * x.hi + Math.max(0, A - cap) * x.lo) / A;
+  if (!cond) return [[Infinity, x.lo]];
+  return x.cap ? [[x.cap, x.hi], [Infinity, x.lo]] : [[Infinity, x.hi]];
+}
+function eff(x, A, cond){
+  if (A <= 0) return 0; let rest = A, sum = 0;
+  for (const [n, r] of segs(x, cond)){ const t = Math.min(rest, n); sum += t * r; rest -= t; if (rest <= 0) break; }
+  return sum / A;
+}
+const cmaRate = x => condOK(x) ? x.r : (x.base || x.r);
+const parkList = biz => parks().filter(x => (biz || !x.biz) && !(hideTgt && tgtLimited(x)));
+// 나눠 넣기: 금리 높은 구간부터 채운다(각 통장은 앞 구간부터 순서대로), 통장 수 상한 nAcc. CMA는 한도 없는 한 구간
+function split(A, biz){
+  const cands = parkList(biz).map(x => ({x, s: segs(x, condOK(x)), i: 0, put: 0, int: 0, kind: 'park'}))
+    .concat((D.cma || []).map(x => ({x, s: [[Infinity, cmaRate(x)]], i: 0, put: 0, int: 0, kind: 'cma'})));
+  let rest = A, used = 0;
+  while (rest > 0){
+    let best = null;
+    for (const c of cands){ if (c.i >= c.s.length) continue; if (!c.put && used >= nAcc) continue;
+      if (!best || c.s[c.i][1] > best.s[best.i][1]) best = c; }
+    if (!best) break;
+    const [n, r] = best.s[best.i], t = Math.min(rest, n);
+    if (!best.put) used++;
+    best.put += t; best.int += t * r / 100; rest -= t; best.i++;
+  }
+  return cands.filter(c => c.put > 0).sort((a, b) => b.int / b.put - a.int / a.put);
 }
 const VIA = {1:'영업점',2:'인터넷',3:'앱',4:'모집인',5:'전화',9:'기타'};
+const date8 = d => d && d.length === 8 ? d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6) : (d || '');
+const tagNames = x => [...tags(x)].map(k => CK.find(c => c[0] === k)[1]);
+function splitBox(A, biz){
+  const L = split(A, biz); if (!L.length) return '';
+  const tot = L.reduce((s, c) => s + c.int, 0);
+  const one = Math.max(...parkList(biz).map(x => eff(x, A, condOK(x))).concat((D.cma || []).map(cmaRate)));
+  return '<div class="rt-split"><div class="chk-head"><b>' + won(A) + '원 나눠 넣기</b><span class="hint">통장 최대 <select id="rtN">' + [1,2,3,4,5,7,10].map(n => '<option' + (n === nAcc ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>개</span></div>'
+    + '<table class="rt-st">' + L.map(c => { const x = c.x, nm = c.kind === 'cma' ? x.n + ' · ' + x.co : x.n + ' · ' + x.bank;
+        const np = c.kind === 'cma' && !x.prot ? ' <span class="rt-np">예금자보호 X</span>' : '';
+        return '<tr><td>' + esc(nm) + np + '</td><td>' + won(c.put) + '원</td><td>' + (c.int / c.put * 100).toFixed(2) + '%</td></tr>'; }).join('')
+    + '</table><p class="rt-sum">평균 <b>' + (tot / A * 100).toFixed(2) + '%</b> · 세후 1년 약 <b>' + Math.round(tot * 0.846).toLocaleString() + '원</b><br><span class="hint">한 곳에 다 넣으면 최고 ' + one.toFixed(2) + '% · ' + Math.round(A * one / 100 * 0.846).toLocaleString() + '원</span></p>'
+    + '<p class="hint">고른 우대조건만 채운다고 보고, 금리 높은 구간부터 채운 계산이에요. 예금자보호는 금융사마다 1억까지예요.</p></div>';
+}
+function row(i, key, name, sub, tgs, rate, small, more){
+  return '<div class="rt-row" data-k="' + esc(key) + '" aria-expanded="' + (open === key) + '"><div class="rt-no">' + (i+1) + '</div>'
+    + '<div style="min-width:0"><div class="er-name">' + name + '</div><div class="er-sub">' + sub + '</div>'
+    + '<div class="rt-tags">' + tgs.map(t => '<span>' + esc(t) + '</span>').join('') + '</div></div>'
+    + '<div class="rt-r">' + rate + (small ? '<small>' + small + '</small>' : '') + '</div>' + (open === key ? '<div class="rt-more">' + more + '</div>' : '') + '</div>';
+}
+function parkRows(A, biz){
+  let L = parkList(biz).map(x => Object.assign(x, {e: eff(x, A, condOK(x))}));
+  L.sort((a, b) => sort === 'hi' ? b.hi - a.hi || b.e - a.e : b.e - a.e || b.hi - a.hi);
+  return L.slice(0, 40).map((x, i) => {
+    const yr = A * x.e / 100, ok = condOK(x), tn = tagNames(x);
+    const tg = [x.k === 'bank' ? '은행' : '저축은행', x.cap ? '최고금리 ' + won(x.cap) + '원까지' : ''].concat(tn.map(t => (ok ? '' : '✕ ') + t), (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')).filter(Boolean);
+    const tb = x.t.length ? '<table>' + x.t.map(([c, r], j) => '<tr><td>' + (j ? won(x.t[j-1][0]) + '원 초과 ' : '') + (c == null ? '' : won(c) + '원 이하') + '</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '';
+    const more = tb + (x.sw ? '<b>우대조건</b><pre>' + esc(x.sw) + '</pre>' : '') + (x.note && x.note !== '없음' ? '<b>공시 내용</b><pre>' + esc(x.note) + '</pre>' : '')
+      + '<b>가입 대상</b><pre>' + esc(x.tgt || '-') + '</pre>기본금리 ' + x.lo + '% · 최고금리 ' + x.hi + '% · 기준 ' + (date8(x.d) || '-')
+      + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
+    return row(i, x.bank + x.n, esc(x.n) + '<em>' + esc(x.bank) + '</em>', '세후 월 ' + Math.round(yr * 0.846 / 12).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원',
+      tg, x.e.toFixed(2) + '%', '최고 ' + x.hi + '%' + (ok || x.hi === x.e ? '' : ' (우대 제외)'), more);
+  }).join('');
+}
+function cmaRows(A){
+  const L = (D.cma || []).map(x => Object.assign(x, {e: cmaRate(x)})).sort((a, b) => b.e - a.e);
+  return L.map((x, i) => { const yr = A * x.e / 100, ok = condOK(x);
+    const tg = [x.type, x.prot ? '예금자보호' : '예금자보호 X'].concat(tagNames(x).map(t => (ok ? '' : '✕ ') + t)).filter(Boolean);
+    const more = (x.cond ? '<b>조건</b><pre>' + esc(x.cond) + '</pre>' : '') + '기본 ' + (x.base || x.r) + '% · 최고 ' + x.r + '% · 기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
+    return row(i, x.co + x.n, esc(x.n) + '<em>' + esc(x.co) + '</em>', '세후 월 ' + Math.round(yr * 0.846 / 12).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원' + (x.d ? ' · ' + date8(x.d) + ' 기준' : ''),
+      tg, x.e.toFixed(2) + '%', x.base && x.base !== x.r ? (ok ? '기본 ' + x.base + '%' : '최고 ' + x.r + '% (우대 제외)') : '', more); }).join('');
+}
+function rpRows(U){
+  const L = (D.rp || []).slice().sort((a, b) => b.r - a.r);
+  return L.map((x, i) => { const best = Math.max(x.r, ...(x.terms || []).map(t => t[1])), d30 = U * x.r / 100 * 30 / 365 * 0.846;
+    const more = ((x.terms || []).length ? '<table><tr><td>수시형</td><td><b>' + x.r + '%</b></td></tr>' + x.terms.map(([d, r]) => '<tr><td>' + d + '일</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '') + (x.note ? '<pre>' + esc(x.note) + '</pre>' : '') + (x.min ? '최소 ' + esc(x.min) + ' · ' : '') + '기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">공식 페이지 ↗</a>' : '');
+    return row(i, x.co + x.n, esc(x.n) + '<em>' + esc(x.co) + '</em>', '$' + U.toLocaleString() + ' 30일 세후 $' + d30.toFixed(2) + (x.d ? ' · ' + date8(x.d) + ' 기준' : ''),
+      ['예금자보호 X'].concat(best > x.r ? ['기간형 최고 ' + best + '%'] : []), x.r + '%', '수시형', more); }).join('');
+}
+function opts(){
+  $('rtCk').innerHTML = '<span class="hint">내가 채울 수 있는 우대조건</span>' + CK.map(([k, n]) => '<button type="button" data-k="' + k + '" aria-pressed="' + allow.has(k) + '">' + n + '</button>').join('');
+  $('rtTgt').checked = hideTgt;
+}
 function render(){
   if (!D) return;
-  const A = amt * 1e4, cond = $('rtCond').checked, biz = $('rtBiz').checked;
-  let L = D.park.filter(x => biz || !x.biz).map(x => Object.assign({}, x, {e: eff(x, A, cond)}));
-  L.sort((a, b) => sort === 'hi' ? b.hi - a.hi || b.e - a.e : b.e - a.e || b.hi - a.hi);
-  L = L.slice(0, 40);
-  $('rtRows').innerHTML = L.map((x, i) => {
-    const key = x.bank + x.n, isOpen = open === key;
-    const yr = A * x.e / 100, mon = yr * (1 - 0.154) / 12;
-    const tags = [x.cap ? '최고금리 ' + won(x.cap) + '원까지' : '', x.t.length ? '구간별 금리' : '', x.sw ? '우대조건 있음' : '', (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')].filter(Boolean);
-    let more = '';
-    if (isOpen){
-      const tb = x.t.length ? '<table>' + x.t.map(([c, r], j) => '<tr><td>' + (j ? won(x.t[j-1][0]) + '원 초과 ' : '') + (c == null ? '' : won(c) + '원 이하') + '</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '';
-      more = '<div class="rt-more" onclick="event.stopPropagation()">' + tb
-        + (x.sw ? '<b>우대조건</b><pre>' + esc(x.sw) + '</pre>' : '')
-        + (x.note && x.note !== '없음' ? '<b>공시 내용</b><pre>' + esc(x.note) + '</pre>' : '')
-        + '<b>가입 대상</b><pre>' + esc(x.tgt || '-') + '</pre>'
-        + '기본금리 ' + x.lo + '% · 최고금리 ' + x.hi + '% · 공시 ' + (x.d ? x.d.slice(0,4) + '-' + x.d.slice(4,6) + '-' + x.d.slice(6) : '-')
-        + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '') + '</div>';
-    }
-    return '<div class="rt-row" data-k="' + esc(key) + '" aria-expanded="' + isOpen + '"><div class="rt-no">' + (i+1) + '</div>'
-      + '<div style="min-width:0"><div class="er-name">' + esc(x.n) + '<em>' + esc(x.bank) + '</em></div>'
-      + '<div class="er-sub">세후 월 ' + Math.round(mon).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원</div>'
-      + '<div class="rt-tags">' + tags.map(t => '<span>' + t + '</span>').join('') + '</div></div>'
-      + '<div class="rt-r">' + x.e.toFixed(2) + '%<small>최고 ' + x.hi + '%</small></div>' + more + '</div>';
-  }).join('') || '<p class="hint">조건에 맞는 상품이 없어요.</p>';
+  const biz = $('rtBiz').checked, A = amt * 1e4;
+  $('rtAmtL').textContent = view === 'rp' ? '넣어 둘 달러 ($)' : '넣어 둘 금액 (만원)';
+  if (document.activeElement !== $('rtAmt')) $('rtAmt').value = view === 'rp' ? usd : amt;
+  $('rtPre').hidden = view === 'rp'; $('rtSortBox').hidden = view !== 'park'; $('rtOpts').hidden = view === 'rp'; $('rtCk').hidden = view === 'rp';
+  $('rtBiz').parentNode.hidden = $('rtTgt').parentNode.hidden = view !== 'park';
+  for (const b of $('rtView').children) b.setAttribute('aria-pressed', b.dataset.v === view);
+  const h = view === 'park' ? splitBox(A, biz) + parkRows(A, biz) : view === 'cma' ? cmaRows(A) : rpRows(usd);
+  $('rtRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
-  $('rtAt').textContent = '저축은행 ' + D.park.length + '개 · ' + at + ' 수집';
-  $('rtNote').innerHTML = '출처: 저축은행중앙회 소비자포털 입출금자유예금 공시(공식). 금리는 세전 연이율, 이자는 15.4% 세금을 뗀 단순 계산이에요. '
-    + '구간별 금리는 공시 글에서 읽었고, 못 읽은 상품은 \'최고금리 적용 금액까지 최고금리, 넘는 돈은 기본금리\'로 계산해요. 가입 전 상품 페이지에서 꼭 다시 확인하세요. '
-    + '시중·인터넷은행 파킹통장, CMA, 달러 RP는 공식 비교 공시가 없어 아직 빠져 있어요.';
+  $('rtAt').textContent = '저축은행 ' + (D.park || []).length + ' · 은행 ' + (D.bank || []).length + ' · CMA ' + (D.cma || []).length + ' · 달러 RP ' + (D.rp || []).length + ' · ' + at + ' 수집';
+  $('rtNote').innerHTML = {
+    park: '출처: 저축은행중앙회 입출금자유예금 공시와 각 은행 공식 상품 페이지. 금리는 세전 연이율, 이자는 15.4% 세금을 뗀 단순 계산이에요. 우대조건 종류는 상품 설명 글의 낱말로 나눈 거라 틀릴 수 있어요. 구간 금리를 못 읽은 상품은 \'최고금리 적용 금액까지 최고금리, 넘는 돈은 기본금리\'로 계산해요. 가입 전 상품 페이지에서 꼭 다시 확인하세요.',
+    cma: '출처: 각 증권사 공식 CMA 안내 페이지. 증권사마다 기준일이 달라요. 종금형 말고는 예금자보호가 안 돼요.',
+    rp: '출처: 각 증권사 공식 외화RP 페이지. 예금자보호가 안 되고, 원화로 따지면 환율 변동과 환전 비용이 이자보다 클 수 있어요.'}[view];
 }
 async function load(){
   if (D) return render();
@@ -4176,14 +4278,22 @@ async function load(){
   catch(e){ $('rtRows').innerHTML = '<p class="hint">금리 자료를 불러오지 못했어요.</p>'; D = null; return; }
   render();
 }
-function setAmt(v){ amt = Math.max(1, Math.round(v) || 1000); $('rtAmt').value = amt; try { localStorage.setItem('rt-amt', amt); } catch(e){}
-  for (const b of $('rtPre').children) b.setAttribute('aria-pressed', +b.dataset.v === amt); }
-$('rtAmt').addEventListener('input', e => { setAmt(+e.target.value); render(); });
+function setAmt(v){
+  if (view === 'rp'){ usd = Math.max(1, Math.round(v) || 10000); try { localStorage.setItem('rt-usd', usd); } catch(e){} return; }
+  amt = Math.max(1, Math.round(v) || 1000); try { localStorage.setItem('rt-amt', amt); } catch(e){}
+  for (const b of $('rtPre').children) b.setAttribute('aria-pressed', +b.dataset.v === amt);
+}
+const save = () => { try { localStorage.setItem('rt-allow', JSON.stringify([...allow])); localStorage.setItem('rt-tgt', hideTgt ? '1' : '0'); } catch(e){} };
+$('rtAmt').addEventListener('input', e => { setAmt(+e.target.value); clearTimeout(window.__rtT); window.__rtT = setTimeout(render, 250); });
 $('rtPre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setAmt(+b.dataset.v); render(); });
 $('rtSort').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sort = b.dataset.v; for (const c of $('rtSort').children) c.setAttribute('aria-pressed', c === b); render(); });
-$('rtBiz').addEventListener('change', render); $('rtCond').addEventListener('change', render);
-$('rtRows').addEventListener('click', e => { const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a')) return; open = open === r.dataset.k ? null : r.dataset.k; render(); });
-setAmt(amt);
+$('rtView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; open = null; render(); });
+$('rtCk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; allow.has(k) ? allow.delete(k) : allow.add(k); save(); opts(); render(); });
+$('rtTgt').addEventListener('change', e => { hideTgt = e.target.checked; save(); render(); });
+$('rtBiz').addEventListener('change', render);
+$('rtRows').addEventListener('change', e => { if (e.target.id === 'rtN'){ nAcc = +e.target.value; render(); } });
+$('rtRows').addEventListener('click', e => { const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a') || e.target.closest('.rt-more')) return; open = open === r.dataset.k ? null : r.dataset.k; render(); });
+setAmt(amt); opts();
 window.rateShow = load;
 if (!$('tab-rate').hidden) load();
 })();

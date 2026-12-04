@@ -85,15 +85,35 @@ def main(path):
     try: old = json.load(open(path))
     except Exception: old = {}
     res = {"t": int(time.time())}
-    for k, f in (("park", parking),):
-        try: res[k] = f()
+    srcs = [("park", parking)]
+    # 은행 파킹통장·CMA·달러 RP는 각 금융사 공식 페이지를 읽는 별도 파일(python -I라 경로로 불러온다)
+    import importlib.util, os
+    here = os.path.dirname(os.path.abspath(__file__))
+    for k, fn in (("bank", "rate_bank.py"), ("cma", "rate_cma.py"), ("rp", "rate_rp.py")):
+        p = os.path.join(here, fn)
+        if not os.path.exists(p): continue
+        try:
+            spec = importlib.util.spec_from_file_location(fn[:-3], p); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+            srcs.append((k, m.collect))
+        except Exception as e:
+            print(f"{fn} 불러오기 실패: {e}", file=sys.stderr)
+    for k, f in srcs:
+        try:
+            v = f()
+            if not v: raise ValueError("0개")
+            res[k] = v
+            # 이번에 빠진 회사(사이트 일시 오류)는 지난 값을 남겨 둔다
+            if k != "park" and k in old:
+                key = "bank" if k == "bank" else "co"
+                have = {x.get(key) for x in v}
+                res[k] += [x for x in old[k] if x.get(key) not in have]
         except Exception as e:
             print(f"{k} 수집 실패: {e}", file=sys.stderr)
             if k in old: res[k] = old[k]
     if len(res) == 1: sys.exit(1)
     json.dump(res, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     p = res.get("park", [])
-    print("금리 수집:", len(p), "개, 구간표 읽음", sum(1 for x in p if x["t"]))
+    print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])))
 
 if __name__ == "__main__":
     main(sys.argv[1])
