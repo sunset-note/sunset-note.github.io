@@ -74,7 +74,7 @@ def parking():
         out.append({
             "k": "sb", "bank": x.get("BANK_NAME", "").strip() + "저축은행", "n": name,
             "hi": hi, "lo": lo, "cap": int(float(x.get("HGST_INTR_APL_AMT") or 0)),
-            "t": tiers(note) or tiers(sw), "note": note[:600], "sw": "" if sw in ("없음", "해당사항없음", "-") else sw[:300],
+            "t": tiers(note) or tiers(sw), "note": note[:600], "sw": "" if sw in ("없음", "해당사항없음", "-") else sw[:900],
             "tgt": tgt[:200], "biz": biz, "via": x.get("JOIN_LOCATION", ""),
             "pay": x.get("DEPO_INTS_PRVS_MTHD_CD", ""), "d": x.get("START_DATE", ""),
             "url": (x.get("PRODUCT_URL") or x.get("URL") or "").strip(),

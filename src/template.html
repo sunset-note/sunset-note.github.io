@@ -4154,7 +4154,7 @@ const parks = () => (D.park || []).concat(D.bank || []);
 // 상품의 우대조건 종류(우대 설명 글 기준). 우대 글이 있는데 아무 낱말도 안 걸리면 '그 밖의 조건'
 function tags(x){
   if (x._tg) return x._tg;
-  const t = (x.sw || '') + ' ' + (x.cond || ''), s = new Set();
+  const t = (x.sw || '') + ' ' + (x.base && x.base !== x.r ? (x.cond || '') : ''), s = new Set();
   if (t.trim()) { for (const [k, , re] of CK) if (re && re.test(t)) s.add(k); if (!s.size) s.add('etc'); }
   return (x._tg = s);
 }
@@ -4166,7 +4166,8 @@ const tgtLimited = x => TGT.test(x.tgt || '') && !/제한\s?없/.test(x.tgt || '
 function segs(x, cond){
   if (x.t && x.t.length){
     const out = []; let low = 0, top = 0; for (const [, r] of x.t) top = Math.max(top, r);
-    const bonus = cond ? Math.max(0, x.hi - top) : 0, bcap = x.cap || Infinity;
+    // 최고금리 적용 금액이 공시에 없으면(0) 우대가 어디까지 붙는지 몰라 더하지 않는다(보수 계산)
+    const bonus = cond && x.cap ? Math.max(0, x.hi - top) : 0, bcap = x.cap || Infinity;
     for (const [cap, r] of x.t){
       const hi = cap == null ? Infinity : cap;
       if (bonus && low < bcap && hi > bcap){ out.push([bcap - low, r + bonus]); out.push([hi - bcap, r]); }
@@ -4176,7 +4177,7 @@ function segs(x, cond){
     return out;
   }
   if (!cond) return [[Infinity, x.lo]];
-  return x.cap ? [[x.cap, x.hi], [Infinity, x.lo]] : [[Infinity, x.hi]];
+  return x.cap ? [[x.cap, x.hi], [Infinity, x.lo]] : [[Infinity, x.hi === x.lo ? x.hi : x.lo]];
 }
 function eff(x, A, cond){
   if (A <= 0) return 0; let rest = A, sum = 0;
