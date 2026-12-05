@@ -335,6 +335,7 @@ def enrich(L, known=None, cap=150):
     """known: 이전에 상세를 읽은 결과(url→항목). 새로 생긴 것만 cap개까지 읽는다"""
     known = known or {}; n = 0
     for x in L:
+        if x.get("dtl"): continue   # 맥미니가 이미 읽어 온 것
         k = known.get(x["url"])
         if k and k.get("dtl"):
             for f in ("tgt", "ben", "spend", "apply", "dtl"):
@@ -365,6 +366,13 @@ def collect():
             out += v
         except Exception as e:
             print(f"[ev_card] {nm} 건너뜀: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
+    import os
+    if not os.environ.get("GITHUB_ACTIONS"):   # 맥미니(kr.py): 사이트에 이미 있는 상세는 다시 쓰고 새로 생긴 것만 읽는다
+        try:
+            with urllib.request.urlopen(urllib.request.Request("https://sunset-note.github.io/card.json?t=%d" % time.time(), headers={"User-Agent": UA}), timeout=T) as r:
+                known = {x["url"]: x for x in json.loads(r.read()).get("cev") or []}
+        except Exception: known = {}
+        enrich(out, known, cap=200)
     return out
 
 
