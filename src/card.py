@@ -1,0 +1,161 @@
+# 카드 발급 이벤트: 같은 카드사 이벤트를 채널(카드고릴라·뱅크샐러드·아정당)마다 다르게 진행하므로
+# 세 곳의 공개 안내문을 모아 card.json으로 저장한다. 숫자는 원문에서 정규식으로 찾은 것만 쓰고,
+# 못 찾으면 비워 둔다(추정해서 채우지 않음). 원문 요약과 원래 링크를 같이 남긴다.
+#   python3 -I card.py card.json
+import html, json, re, sys, time, urllib.request
+
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"}
+CORPS = [("KB국민카드", r"KB|국민"), ("신한카드", r"신한"), ("삼성카드", r"삼성"), ("현대카드", r"현대카드"), ("롯데카드", r"롯데|LOCA|디지로카"),
+         ("우리카드", r"우리카드|카드의정석"), ("하나카드", r"하나"), ("NH농협카드", r"NH|농협|zgm"), ("BC 바로카드", r"BC|바로"), ("IBK기업은행", r"IBK|기업은행")]
+
+def get(u, t=25):
+    with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=t) as r:
+        return r.read().decode("utf-8", "ignore")
+
+def text(h):
+    t = re.sub(r"<script.*?</script>|<style.*?</style>", "", h or "", flags=re.S)
+    t = re.sub(r"<(p|li|div|tr|h\d|br|ul|dt|dd)[^>]*>", "\n", t)
+    t = html.unescape(re.sub(r"<[^>]+>", "", t)).replace("\xa0", " ")
+    t = re.sub(r"[ \t]+", " ", t)
+    return re.sub(r"\n\s*\n+", "\n", t).strip()
+
+def corp(*s):
+    for nm, pat in CORPS:
+        for x in s:
+            if x and (x == nm or re.search(pat, x)): return nm
+    return ""
+
+N = r"(\d+(?:\.\d+)?)"
+def man(s):
+    """'1만 2천원'·'12,000원'·'1.2만원' → 만원 단위 숫자"""
+    s = s.replace(",", "").replace(" ", "")
+    m = re.fullmatch(r"(?:(\d+(?:\.\d+)?)만)?(?:(\d+)천)?(\d+)?원", s)
+    if not m: return None
+    v = float(m.group(1) or 0) + float(m.group(2) or 0) / 10 + float(m.group(3) or 0) / 10000
+    return round(v, 2) or None
+
+def parse(t, head=""):
+    """원문에서 찾을 수 있는 것만 뽑는다"""
+    o = {}
+    # 기본 혜택: 'N만원 이상 (할부) 이용(결제) 시 A(+B)만원 캐시백'
+    for line in t.split("\n")[:80]:
+        if re.search(r"해외|추가\s*\d|자동납부|정기\s*결제|전월\s*(?:이용|실적)|지난달", line): continue
+        m = re.search(N + r"\s*만\s*원\s*(?:이상)?[^\n\d%]{0,30}?(할부\s*)?(?:이용|결제|사용|구매|쓰고|쓰면)\s*(?:시|하면|하고)?,?\s*(최대\s*)?"
+                      + N + r"(?:\s*\+\s*" + N + r")?\s*만\s*원\s*(?:캐시백|받|혜택|청구\s*할인|적립|상품권|뱅샐머니)", line)
+        if m and float(m.group(1)) <= 200:
+            o["spend"] = float(m.group(1)); o["cash"] = float(m.group(4)); o["plus"] = float(m.group(5) or 0)
+            o["inst"] = bool(m.group(2) or re.search(r"할부", line)); o["upto"] = bool(m.group(3)); o["base"] = line.strip()[:120]
+            break
+    m = re.search(r"최대\s*" + N + r"\s*만\s*원", head) or re.search(r"최대\s*" + N + r"\s*만\s*원", t[:400])
+    if m: o["max"] = float(m.group(1))
+    D = r"(\d{2,4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*일?\s*(?:\([^)]*\))?\s*[~∼–-]\s*(?:\d{2,4}\s*[.\-/년]\s*)?\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*일?)"
+    for key, pat in (("apply", r"(?:응모|신청|등록|카드\s*신청)\s*기간"), ("use", r"(?:이용|결제|행사)\s*기간")):
+        m = re.search(pat + r"\s*[:：]?\s*\n?\s*" + D, t)
+        if m: o[key] = re.sub(r"\s+", " ", m.group(1))
+    if "apply" not in o:
+        m = re.search(r"(?:이벤트\s*기간|기간)\s*[:：]?\s*\n?\s*" + D, t)
+        if m: o["apply"] = re.sub(r"\s+", " ", m.group(1))
+    m = re.search(r"(?:제공일|지급일|받는 날짜|혜택 제공일|지급 일자|혜택제공일)\s*[:：]?\s*\n?\s*([^\n]{0,15}\d{2,4}[.년]\s*\d{1,2}[.월]\s*\d{1,2}일?[^\n]{0,30})", t)
+    if m: o["pay"] = m.group(1).strip()[:80]
+    # 연회비 줄: 카드 브랜드 구분(국내전용·해외겸용 등)과 금액이 같이 있는 줄만, 원문 그대로
+    fee = []
+    for line in t.split("\n"):
+        line = line.strip(" -·ㆍ•")
+        if len(line) > 200 or not re.search(r"국내\s*전용|해외\s*겸용|국내외\s*겸용|국내\s*\(|해외겸용\s*\(", line): continue
+        if not re.search(r"\d\s*(?:만|천)?\s*원", line) or line in fee: continue
+        fee.append(line)
+        if len(fee) >= 8: break
+    vals = []
+    for line in fee:
+        for part in re.split(r",(?!\d{3})|/|\)\s", line):
+            if re.search(r"가족|캐시백|추가|상품권|실적|이상", part): continue
+            for m in re.finditer(r"(\d+(?:\.\d+)?\s*만\s*(?:\d\s*천\s*)?원|\d+\s*천\s*원|\d{1,3}(?:,\d{3})+\s*원)", part):
+                v = man(m.group(1))
+                if v: vals.append(v)
+    if vals: o["feemin"], o["feemax"] = min(vals), max(vals)
+    if fee: o["fee"] = fee
+    # 확인해야 할 조건(원문에 그 말이 있을 때만)
+    F = [("리볼빙 신청", r"리볼빙|일부결제금액이월"), ("카드론 이용동의", r"카드론\)?\s*'?\s*이용\s*동의|장기카드대출\(카드론\)\s*.{0,10}이용\s*동의|이용동의"),
+         ("마케팅 전체동의", r"마케팅|선택(?:항목|적)\s*(?:전체)?\s*동의"), ("간편결제 조건", r"KB\s*Pay|간편\s*결제로|하나페이|페이\s*\d+[,0-9]*원\s*이상"),
+         ("할부 이용", r"할부'?\s*이용|‘할부‘"), ("직전 6개월 무실적", r"(?:직전|최근)\s*6\s*개월"), ("12개월 내 해지 시 환수", r"12\s*개월\s*(?:내|이내).{0,40}(?:해지|탈회)"),
+         ("응모 필수", r"응모\s*(?:필수|하신|한)"), ("온라인 채널 발급만", r"온라인\s*채널")]
+    o["chk"] = [nm for nm, p in F if re.search(p, t)]
+    return o
+
+def item(src, co, title, head, t, url, end=None):
+    if not co: return None
+    x = {"src": src, "co": co, "title": title.strip()[:60], "head": (head or "").strip()[:60], "url": url, "sum": t[:2500]}
+    x.update(parse(t, head or ""))
+    if end: x["end"] = end
+    return x
+
+def gorilla():
+    d = json.loads(get("https://api.card-gorilla.com:8080/v1/events"))["data"]
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600)); out = []
+    for e in d:
+        if e.get("type") != "CBK" or e.get("evt_status_txt") != "기간" or (e.get("evt_end_time") or "0") < today: continue
+        if e.get("corp_name") in ("지난 이벤트", "캐시백 이벤트", "") or not e.get("detail"): continue   # '캐시백 이벤트'는 카드사별 모음 페이지(개별 항목과 중복)
+        co = corp(e.get("corp_name"), e.get("title"))
+        url = ("https://www.card-gorilla.com" + e["event_url"]) if (e.get("event_url") or "").startswith("/") else \
+              ("https://www.card-gorilla.com/card/detail/" + str(e["card_idxs"][0]) if e.get("card_idxs") else "https://www.card-gorilla.com/event")
+        x = item("카드고릴라", co, e.get("title") or "", e.get("subject") or "", text(e["detail"]), url, e.get("evt_end_time"))
+        if x: out.append(x)
+    return out
+
+def banksalad():
+    s = get("https://www.banksalad.com/chart/cards")
+    d = json.loads(re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', s, re.S).group(1))
+    out = []
+    for q in d["props"]["pageProps"]["dehydratedState"]["queries"]:
+        for p in (q.get("state", {}).get("data") or {}).get("promotions", []) or []:
+            if not p.get("isEnabled") or p.get("isFinished"): continue
+            end = time.strftime("%Y-%m-%d", time.gmtime(int(p.get("endDateMs") or 0) / 1000 + 9 * 3600))
+            t = text(p.get("promotionDescription", "")) + "\n" + text(p.get("legalDescription", ""))
+            x = item("뱅크샐러드", corp(p["organization"]["name"]), p["organization"]["name"], p.get("introductoryPhrase", ""), t,
+                     "https://www.banksalad.com/cards/event/" + str(p["id"]), end)
+            if x: out.append(x)
+    return out
+
+def ajd():
+    s = get("https://www.ajd.co.kr/card/event/list")
+    paths = []
+    for p in re.findall(r'href="(/card/event/(?!past)[a-z]+(?:/\d+)?)"', s):
+        if p not in paths: paths.append(p)
+    out = []
+    for p in paths[:40]:
+        try:
+            h = get("https://www.ajd.co.kr" + p)
+        except Exception as e:
+            print(f"[card] 아정당 {p} 건너뜀: {e}", file=sys.stderr); continue
+        title = re.search(r"<title>(.*?)</title>", h, re.S)
+        title = html.unescape(title.group(1)).split("—")[0].strip() if title else p
+        t = text(h)
+        i = t.find("화훼 주문조회"); t = t[i + 7:] if i >= 0 else t   # 사이트 공통 메뉴 잘라내기
+        t = t.replace("캐시백\n", "", 1).strip()
+        head = t.split("\n")[0] + " " + (t.split("\n")[1] if "\n" in t else "")
+        if re.search(r"제휴|통신|렌탈|상조", title + head): continue   # 월 요금 할인 제휴카드(발급 캐시백 아님)
+        x = item("아정당", corp(title), title, head, t, "https://www.ajd.co.kr" + p)
+        if x: out.append(x)
+    return out
+
+def main(path):
+    out, fails = [], []
+    for nm, f in (("카드고릴라", gorilla), ("뱅크샐러드", banksalad), ("아정당", ajd)):
+        try:
+            v = f(); out += v
+            if not v: raise ValueError("0개")
+        except Exception as e:
+            fails.append(nm); print(f"[card] {nm} 건너뜀: {type(e).__name__}: {e}", file=sys.stderr)
+    if not out: sys.exit(1)
+    try: old = json.load(open(path))
+    except Exception: old = {}
+    now = int(time.time())
+    for x in out: x["at"] = now
+    # 이번에 못 읽은 채널은 지난 값을 남긴다(끝난 것 빼고)
+    today = time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600))
+    out += [x for x in old.get("ev", []) if x.get("src") in fails and (x.get("end") or "9") >= today]
+    json.dump({"t": now, "ev": out}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당")})
+
+if __name__ == "__main__":
+    main(sys.argv[1])

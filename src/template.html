@@ -131,6 +131,10 @@ th:first-child,td:first-child{text-align:left}
 .rt-more{grid-column:1/-1;font-size:13.5px;line-height:1.6;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;cursor:auto}
 .rt-more table{border-collapse:collapse;margin:4px 0 8px}
 .rt-more td{padding:2px 12px 2px 0;text-align:left;font-family:var(--font)}
+#tab-card .rt-more table{width:100%;table-layout:fixed}
+#tab-card .rt-more td{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;vertical-align:top}
+#tab-card .rt-more td:first-child{width:92px;color:var(--muted)}
+#tab-card .rt-more li{overflow-wrap:anywhere}
 .rt-more pre{white-space:pre-wrap;font:inherit;margin:2px 0 8px;color:var(--muted)}
 .earn-ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
 .earn-amt{width:150px}
@@ -647,7 +651,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <span class="tk time" id="tkTime">연결 중…</span>
 </div></div>
 
-<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><a href="#ops" data-tab="ops" id="opsLink" hidden>운영</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
+<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#card" data-tab="card">카드 이벤트</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><a href="#ops" data-tab="ops" id="opsLink" hidden>운영</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
 <div class="wrap" id="syncPanel" hidden style="padding-block:12px 0">
   <section class="card">
     <div class="head"><h2>기기 연동 (컴퓨터 ↔ 폰)</h2><p class="hint" id="syncState"></p></div>
@@ -1090,6 +1094,16 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div class="earn-opts" id="rtOpts"><label class="earn-chk"><input type="checkbox" id="rtTgt" checked>청년·군인 등 대상 제한 상품 숨기기</label><label class="earn-chk"><input type="checkbox" id="rtBiz">법인·모임 통장 포함</label></div>
     <div id="rtRows" class="er-list"></div>
     <p class="hint" id="rtNote" style="margin-top:12px"></p>
+  </section>
+</div>
+
+<div class="wrap" id="tab-card" hidden>
+  <section class="card">
+    <div class="head"><h2>카드 발급 이벤트</h2><p class="hint" id="cdAt"></p></div>
+    <div class="seg earn-tabs" id="cdView" style="margin-bottom:10px"><button type="button" data-v="best" aria-pressed="true">카드사별 최고</button><button type="button" data-v="all" aria-pressed="false">전체 목록</button></div>
+    <div class="earn-opts"><label class="earn-chk"><input type="checkbox" id="cdHi" checked>연회비 10만원 넘는 카드만 있는 이벤트 빼기</label></div>
+    <div id="cdRows" class="er-list"></div>
+    <p class="hint" style="margin-top:12px">카드고릴라·뱅크샐러드·아정당의 공개 이벤트 안내를 매시간 읽어요. 같은 카드사라도 채널마다 금액·조건이 달라서, 카드사마다 <b>받는 돈 − 가장 싼 대상 카드 연회비</b>가 가장 큰 채널을 위에 올려요. 금액·기간은 원문에서 그대로 찾은 것만 보여 주고, 못 찾으면 "원문 확인"으로 둬요. 광고의 "최대 OO만원"은 해외·고액 이용까지 다 채운 값이라 따로 적었어요. 네이버페이·카카오페이·토스 앱 안 이벤트와 카드사 홈페이지 단독 이벤트는 못 읽어요. 신청 전에 원문을 꼭 다시 확인하세요.</p>
   </section>
 </div>
 
@@ -2034,6 +2048,7 @@ function show(name){
   if (name === 'cap' && window.capShow) requestAnimationFrame(window.capShow);
   if (name === 'etf' && window.etfShow) requestAnimationFrame(window.etfShow);
   if (name === 'rate' && window.rateShow) window.rateShow();
+  if (name === 'card' && window.cardShow) window.cardShow();
   if (name === 'ops' && window.opsShow) window.opsShow();
 }
 let first = location.hash.slice(1);
@@ -4348,6 +4363,86 @@ $('rtRows').addEventListener('click', e => { const r = e.target.closest('.rt-row
 setAmt(amt); opts();
 window.rateShow = load;
 if (!$('tab-rate').hidden) load();
+})();
+// ---- 카드 발급 이벤트 ---- card.json: 카드고릴라·뱅크샐러드·아정당 공개 안내문. 같은 카드사도 채널마다 금액이 달라 나란히 비교한다
+(function(){
+const $ = id => document.getElementById(id);
+let D = null, view = 'best', open = null, hiOut = true;
+try { hiOut = localStorage.getItem('cd-hi') !== '0'; } catch(e){}
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const m = v => (Math.round(v * 10) / 10).toString() + '만원';
+const got = x => (x.cash || 0) + (x.plus || 0);
+// 연회비: 그 이벤트 원문에 적힌 본인 카드 연회비 중 가장 싼 것. 원문에서 못 찾았으면 같은 카드사·같은 조건(이용금액·캐시백)의 다른 채널 값을 빌린다
+function fee(x){
+  if (x.feemin != null) return x.feemin;
+  const y = D.ev.find(o => o !== x && o.co === x.co && o.spend === x.spend && o.cash === x.cash && o.feemin != null);
+  return y ? y.feemin : null;
+}
+const net = x => got(x) - (fee(x) || 0);
+function ok(x){ return x.cash != null && !(hiOut && (fee(x) ?? 0) >= 10); }
+function row(x, i, k, others){
+  const f = fee(x), o = open === k;
+  const tags = [x.src];
+  if (f != null) tags.push('연회비 ' + m(f) + (x.feemax > f ? '~' : '') + ' → 실속 ' + m(net(x)));
+  else tags.push('연회비 원문 확인');
+  if (x.inst) tags.push('할부 결제 조건');
+  for (const c of x.chk || []) if (['리볼빙 신청', '카드론 이용동의'].includes(c)) tags.push(c);
+  let h = '<div class="rt-row" data-k="' + esc(k) + '" aria-expanded="' + o + '"><div class="rt-no">' + (i ?? '') + '</div><div><b>' + esc(x.co) + '</b> <span class="rt-np">' + esc(x.src) + '</span><div class="hint" style="margin:2px 0 0">' + esc(x.title) + '</div>'
+    + '<div class="rt-tags">' + tags.slice(1).map(t => '<span>' + esc(t) + '</span>').join('') + '</div></div>'
+    + '<div class="rt-r">' + (x.cash != null ? (x.upto ? '<small style="display:inline;margin:0">최대 </small>' : '') + m(got(x)) + '<small>' + m(x.spend) + ' 쓰면</small>' : '<small style="font-size:14px">' + esc(x.head || '원문 확인') + '</small>') + '</div>';
+  if (o){
+    h += '<div class="rt-more"><table>'
+      + (x.base ? '<tr><td>받는 조건</td><td>' + esc(x.base) + (x.plus ? ' <span class="hint">(+' + m(x.plus) + '은 추가 조건)</span>' : '') + '</td></tr>' : '')
+      + (x.max ? '<tr><td>광고 문구</td><td>최대 ' + m(x.max) + ' <span class="hint">— 해외·수백만 원 이상 이용 같은 추가 조건까지 다 채웠을 때</span></td></tr>' : '')
+      + '<tr><td>응모·신청</td><td>' + esc(x.apply || '원문 확인') + '</td></tr>'
+      + '<tr><td>써야 하는 기간</td><td>' + esc(x.use || '원문 확인') + '</td></tr>'
+      + '<tr><td>받는 날</td><td>' + esc(x.pay || '원문 확인') + '</td></tr></table>';
+    if (x.fee && x.fee.length) h += '<b>대상 카드 연회비 (원문)</b><ul style="margin:4px 0 8px;padding-left:18px">' + x.fee.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
+    if (others && others.length) h += '<b>다른 채널 같은 카드사</b><ul style="margin:4px 0 8px;padding-left:18px">' + others.map(y => '<li>' + esc(y.src) + ' · ' + esc(y.title) + ' — ' + (y.cash != null ? m(y.spend) + ' 쓰면 ' + (y.upto ? '최대 ' : '') + m(got(y)) + (fee(y) != null ? ' (연회비 ' + m(fee(y)) + '~)' : '') : esc(y.head)) + ' <a href="' + esc(y.url) + '" target="_blank" rel="noopener">원문</a></li>').join('') + '</ul>';
+    if (x.chk && x.chk.length) h += '<b>신청 전 확인</b><ul style="margin:4px 0 8px;padding-left:18px">' + x.chk.map(c => '<li>' + esc(c) + (c === '리볼빙 신청' ? ' — 리볼빙은 수수료가 큰 빚이에요. 받은 뒤 바로 해지할 수 있는지 확인' : c === '카드론 이용동의' ? ' — 대출을 받는 게 아니라 이용 동의만. 혜택 받은 뒤 철회 가능 여부 확인' : c === '12개월 내 해지 시 환수' ? ' — 1년 안에 해지하면 받은 돈을 돌려줘야 해요' : c === '직전 6개월 무실적' ? ' — 최근 6개월 그 카드사 신용카드를 안 쓴 사람만' : '') + '</li>').join('') + '</ul>';
+    h += '<details><summary>원문 요약 보기</summary><div style="white-space:pre-wrap;font-size:12.5px;max-height:320px;overflow:auto;margin-top:6px">' + esc(x.sum) + '</div></details>'
+      + '<p style="margin:8px 0 0"><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.src) + '에서 원문 보기 ↗</a></p></div>';
+  }
+  return h + '</div>';
+}
+function render(){
+  if (!D) return;
+  for (const b of $('cdView').children) b.setAttribute('aria-pressed', b.dataset.v === view);
+  $('cdHi').checked = hiOut;
+  const ev = D.ev.map((x, i) => Object.assign(x, {_k: 'e' + i}));
+  let h = '';
+  if (view === 'best'){
+    const cos = [...new Set(ev.map(x => x.co))];
+    const best = [];
+    for (const c of cos){
+      const c1 = ev.filter(x => x.co === c && ok(x)).sort((a, b) => net(b) - net(a) || got(b) - got(a) || a.spend - b.spend);
+      if (c1.length) best.push([c1[0], ev.filter(x => x.co === c && x !== c1[0]).sort((a, b) => got(b) - got(a))]);
+    }
+    best.sort((a, b) => net(b[0]) - net(a[0]));
+    h = best.map(([x, others], i) => row(x, i + 1, x._k, others)).join('');
+    const none = cos.filter(c => !best.some(b => b[0].co === c));
+    if (none.length) h += '<p class="hint" style="margin-top:8px">금액을 원문에서 못 읽은 곳: ' + none.map(esc).join(', ') + ' — "전체 목록"에서 원문을 보세요.</p>';
+  } else {
+    const L = ev.filter(x => !(hiOut && (fee(x) ?? 0) >= 10)).sort((a, b) => a.co.localeCompare(b.co) || (b.cash != null) - (a.cash != null) || net(b) - net(a));
+    h = L.map(x => row(x, '', x._k, null)).join('');
+  }
+  $('cdRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
+  const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
+  const n = s => D.ev.filter(x => x.src === s).length;
+  $('cdAt').textContent = '카드고릴라 ' + n('카드고릴라') + ' · 뱅크샐러드 ' + n('뱅크샐러드') + ' · 아정당 ' + n('아정당') + ' · ' + at + ' 수집';
+}
+async function load(){
+  if (D) return render();
+  $('cdRows').innerHTML = '<p class="hint">불러오는 중…</p>';
+  try { const r = await fetch('card.json?t=' + Math.floor(Date.now() / 600000)); D = await r.json(); if (!D.ev) throw 0; }
+  catch(e){ $('cdRows').innerHTML = '<p class="hint">카드 이벤트 자료를 불러오지 못했어요.</p>'; D = null; return; }
+  render();
+}
+$('cdView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; open = null; render(); });
+$('cdHi').addEventListener('change', e => { hiOut = e.target.checked; try { localStorage.setItem('cd-hi', hiOut ? '1' : '0'); } catch(e){} render(); });
+$('cdRows').addEventListener('click', e => { const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a') || e.target.closest('.rt-more')) return; open = open === r.dataset.k ? null : r.dataset.k; render(); });
+window.cardShow = load;
+if (!$('tab-card').hidden) load();
 })();
 
 // ---- 운영 ---- 주인 기기에만: status.json(수집·빌드 단계), GitHub 빌드 기록·커밋, 워커 /health

@@ -34,6 +34,7 @@ run "시총 Top10" python3 -I "$S/mcap.py" "$R/mcap.json"
 run "거래소 예치" python3 -I "$S/earn.py" "$R/earn.json"
 # 금리 비교(저축은행 파킹통장 공시). 실패하면 기존 rate.json을 둔다
 run "금리·이벤트" python3 -I "$S/rate.py" "$R/rate.json"
+run "카드 이벤트" python3 -I "$S/card.py" "$R/card.json"
 # update.yml의 커밋 단계에 함께 들어가도록 미리 올려 둔다
-[ -n "$GITHUB_ACTIONS" ] && git -C "$R" add earn.json rate.json status.json || true
+[ -n "$GITHUB_ACTIONS" ] && git -C "$R" add earn.json rate.json status.json card.json || true
 echo "빌드 완료: $END까지"
