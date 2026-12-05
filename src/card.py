@@ -201,6 +201,7 @@ def cardev(old, path):
     import os
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import ev_card
+    ev_card.BUDGET[0] = time.time() + int(os.environ.get("CEV_SEC", "150"))   # 목록+상세 합쳐 2분 30초까지
     L = ev_card.collect()
     try:
         kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json")))

@@ -13,7 +13,8 @@ import html as _html, http.cookiejar, json, re, sys, time, urllib.parse, urllib.
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 MUA = "Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-T = 25
+T = 15
+BUDGET = [time.time() + 10**9]   # 전체 시간 상한(GitHub 빌드 20분 제한 때문에 card.py가 줄여 씀)
 
 
 def _op(ua=UA):
@@ -340,7 +341,7 @@ def enrich(L, known=None, cap=150):
                 if f in k: x[f] = k[f]
             if not x["amt"] and k.get("amt"): x["amt"] = k["amt"]
             continue
-        if n >= cap or not worth(x): continue
+        if n >= cap or not worth(x) or time.time() > BUDGET[0]: continue
         n += 1
         try: judge(x, detail(x))
         except Exception as e: print(f"[ev_card] 상세 {x['co']} {x['url'][-30:]}: {type(e).__name__}: {str(e)[:80]}", file=sys.stderr)
@@ -356,6 +357,8 @@ def collect():
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
     out = []
     for nm, f in SRC:
+        if time.time() > BUDGET[0]:
+            print(f"[ev_card] {nm} 건너뜀: 시간 상한", file=sys.stderr); continue
         try:
             v = [x for x in f() if not x["end"] or x["end"] >= today]
             if not v: raise ValueError("0개")
