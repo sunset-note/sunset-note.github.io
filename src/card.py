@@ -195,6 +195,29 @@ def naver():
         out.append(x)
     return out
 
+def cardev(old, path):
+    """카드사 공식 이벤트 게시판(ev_card.py). 미국(GitHub)에서 못 읽은 카드사는 맥미니가 올린 kr.json의 cev(3시간 이내)로 채운다.
+    상세(대상·혜택 문장)는 지난번 card.json에서 읽은 것을 다시 쓰고, 새로 생긴 것만 읽는다."""
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ev_card
+    L = ev_card.collect()
+    try:
+        kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json")))
+        if time.time() - kr.get("t", 0) < 3 * 3600:
+            have = {x["co"] for x in L}
+            add = [x for x in kr.get("cev") or [] if x["co"] not in have]
+            if add: print("[card] 카드사 이벤트 국내(맥미니) 값으로 채움:", sorted({x["co"] for x in add}), file=sys.stderr)
+            L += add
+    except Exception as e:
+        print(f"[card] kr.json cev 못 읽음: {e}", file=sys.stderr)
+    known = {x["url"]: x for x in old.get("cev") or []}
+    ev_card.enrich(L, known, cap=int(os.environ.get("CEV_CAP", "60")))
+    if not L:   # 전부 실패하면 지난 값(끝난 것 빼고)
+        today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
+        return [x for x in old.get("cev") or [] if (x.get("end") or "9") >= today], old.get("cev_t")
+    return L, int(time.time())
+
 def main(path):
     out, fails = [], []
     for nm, f in (("카드고릴라", gorilla), ("뱅크샐러드", banksalad), ("아정당", ajd), ("카드사 홈페이지", naver)):
@@ -211,8 +234,12 @@ def main(path):
     # 이번에 못 읽은 채널은 지난 값을 남긴다(끝난 것 빼고)
     today = time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600))
     out += [x for x in old.get("ev", []) if x.get("src") in fails and (x.get("end") or "9") >= today]
-    json.dump({"t": now, "ev": out}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
-    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지")})
+    try:
+        cev, cev_t = cardev(old, path)
+    except Exception as e:
+        print(f"[card] 카드사 이벤트 건너뜀: {type(e).__name__}: {e}", file=sys.stderr); cev, cev_t = old.get("cev") or [], old.get("cev_t")
+    json.dump({"t": now, "ev": out, "cev": cev, "cev_t": cev_t}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지")}, "/ 카드사 게시판:", len(cev), "개(상세 읽음", sum(1 for x in cev if x.get("dtl")), ")")
 
 if __name__ == "__main__":
     main(sys.argv[1])
