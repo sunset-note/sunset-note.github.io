@@ -138,9 +138,66 @@ def ajd():
         if x: out.append(x)
     return out
 
+NV_CO = {"SH": "신한카드", "LO": "롯데카드", "WR": "우리카드", "SS": "삼성카드", "IB": "IBK기업은행", "HD": "현대카드",
+         "NH": "NH농협카드", "KB": "KB국민카드", "BC": "BC 바로카드", "SK": "하나카드"}
+NV_LIST = ("query smartSearch($benefitCategoryIds:[Int],$pageNo:Int,$pageSize:Int,$device:AdDeviceType,$sortMethod:SortMethod)"
+           "{cardAdList(benefitCategoryIds:$benefitCategoryIds,pageNo:$pageNo,pageSize:$pageSize,device:$device,sortMethod:$sortMethod)"
+           "{cardAds{cardAdId cardName companyCode domesticAnnualFee foreignAnnualFee annualBenefitStr} totalSize}}")
+NV_ONE = ("query cardAd($cardAdId:Int,$device:AdDeviceType){cardAd(cardAdId:$cardAdId,device:$device)"
+          "{cardAd{cardAdId cardName companyCode domesticAnnualFee foreignAnnualFee annualBenefitStr benefits{benefitCategoryName summary descriptions}}}}")
+
+def nv(q, v):
+    r = urllib.request.Request("https://card-search.naver.com/graphql", data=json.dumps({"query": q, "variables": v}).encode(),
+                               headers=dict(UA, **{"Content-Type": "application/json"}))
+    with urllib.request.urlopen(r, timeout=25) as f:
+        d = json.loads(f.read())
+    if d.get("errors"): raise ValueError(d["errors"][0].get("message"))
+    return d["data"]
+
+def naver():
+    """네이버 카드검색 '연회비지원'(분류 163): 카드사 홈페이지·앱에서 직접 발급할 때 첫해 연회비를 돌려주는 행사.
+    같은 카드사·같은 안내문끼리 묶어 한 줄로 만든다(대상 카드 여러 종)."""
+    cards, p = [], 1
+    while True:
+        L = nv(NV_LIST, {"benefitCategoryIds": [163], "pageNo": p, "pageSize": 50, "device": "pc", "sortMethod": "ri"})["cardAdList"]
+        cards += L["cardAds"]
+        if not L["cardAds"] or len(cards) >= L["totalSize"] or p >= 10: break
+        p += 1
+    groups = {}
+    for c in cards:
+        try:
+            ca = nv(NV_ONE, {"cardAdId": c["cardAdId"], "device": "pc"})["cardAd"]["cardAd"]
+        except Exception as e:
+            print(f"[card] 네이버 {c['cardAdId']} 건너뜀: {e}", file=sys.stderr); continue
+        b = [x for x in ca.get("benefits") or [] if x.get("benefitCategoryName") == "연회비지원"]
+        if not b: continue
+        t = "\n".join(text(l) for x in b for blk in (x.get("descriptions") or []) for l in blk)
+        co = NV_CO.get(ca.get("companyCode")) or corp(ca.get("cardName"))
+        if not co or not t.strip(): continue
+        g = groups.setdefault((co, t), {"cards": [], "head": " · ".join(b[0].get("summary") or [])})
+        g["cards"].append(ca)
+    out = []
+    for (co, t), g in groups.items():
+        cs = sorted(g["cards"], key=lambda c: c.get("domesticAnnualFee") or 0)
+        fees = [round((c.get("domesticAnnualFee") or c.get("foreignAnnualFee") or 0) / 10000, 2) for c in cs]
+        c0 = cs[0]
+        title = c0["cardName"] + (f" 외 {len(cs) - 1}종" if len(cs) > 1 else "")
+        x = item("카드사 홈페이지", co, title, g["head"] or (c0.get("annualBenefitStr") or ""), t,
+                 "https://card-search.naver.com/item?cardAdId=" + str(c0["cardAdId"]))
+        if not x: continue
+        # 받는 돈 = 그 카드 첫해 연회비(돌려받음). 실속은 0원이라 '연회비 공짜'로 따로 표시
+        x.update({"refund": True, "cash": fees[0] if fees else None, "plus": 0, "upto": False,
+                  "feemin": fees[0] if fees else None, "feemax": max(fees) if fees else None,
+                  "fee": [f"{c['cardName']}: 국내 {c.get('domesticAnnualFee') or 0:,}원 · 해외 {c.get('foreignAnnualFee') or 0:,}원" for c in cs][:30]})
+        m = re.search(r"(?:누적\s*)?" + N + r"\s*만\s*원\s*이상", t)
+        x["spend"] = float(m.group(1)) if m else 0
+        for k in ("base", "max"): x.pop(k, None)
+        out.append(x)
+    return out
+
 def main(path):
     out, fails = [], []
-    for nm, f in (("카드고릴라", gorilla), ("뱅크샐러드", banksalad), ("아정당", ajd)):
+    for nm, f in (("카드고릴라", gorilla), ("뱅크샐러드", banksalad), ("아정당", ajd), ("카드사 홈페이지", naver)):
         try:
             v = f(); out += v
             if not v: raise ValueError("0개")
@@ -155,7 +212,7 @@ def main(path):
     today = time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600))
     out += [x for x in old.get("ev", []) if x.get("src") in fails and (x.get("end") or "9") >= today]
     json.dump({"t": now, "ev": out}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
-    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당")})
+    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지")})
 
 if __name__ == "__main__":
     main(sys.argv[1])

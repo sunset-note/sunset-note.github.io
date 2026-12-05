@@ -1103,7 +1103,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div class="seg earn-tabs" id="cdView" style="margin-bottom:10px"><button type="button" data-v="best" aria-pressed="true">카드사별 최고</button><button type="button" data-v="all" aria-pressed="false">전체 목록</button></div>
     <div class="earn-opts"><label class="earn-chk"><input type="checkbox" id="cdHi" checked>연회비 10만원 넘는 카드만 있는 이벤트 빼기</label></div>
     <div id="cdRows" class="er-list"></div>
-    <p class="hint" style="margin-top:12px">카드고릴라·뱅크샐러드·아정당의 공개 이벤트 안내를 매시간 읽어요. 같은 카드사라도 채널마다 금액·조건이 달라서, 카드사마다 <b>받는 돈 − 가장 싼 대상 카드 연회비</b>가 가장 큰 채널을 위에 올려요. 금액·기간은 원문에서 그대로 찾은 것만 보여 주고, 못 찾으면 "원문 확인"으로 둬요. 광고의 "최대 OO만원"은 해외·고액 이용까지 다 채운 값이라 따로 적었어요. 네이버페이·카카오페이·토스 앱 안 이벤트와 카드사 홈페이지 단독 이벤트는 못 읽어요. 신청 전에 원문을 꼭 다시 확인하세요.</p>
+    <p class="hint" style="margin-top:12px">카드고릴라·뱅크샐러드·아정당의 공개 이벤트 안내와, 네이버 카드검색에 실린 카드사 홈페이지 단독 행사(대부분 첫해 연회비 돌려주기)를 매시간 읽어요. 같은 카드사라도 채널마다 금액·조건이 달라서, 카드사마다 <b>받는 돈 − 가장 싼 대상 카드 연회비</b>가 가장 큰 채널을 위에 올려요. 금액·기간은 원문에서 그대로 찾은 것만 보여 주고, 못 찾으면 "원문 확인"으로 둬요. 광고의 "최대 OO만원"은 해외·고액 이용까지 다 채운 값이라 따로 적었어요. 네이버페이(로그인 필요)·카카오페이·토스(앱 안에서만 보임) 이벤트는 공개 페이지가 없어 못 읽어요. 신청 전에 원문을 꼭 다시 확인하세요.</p>
   </section>
 </div>
 
@@ -4383,13 +4383,14 @@ function ok(x){ return x.cash != null && !(hiOut && (fee(x) ?? 0) >= 10); }
 function row(x, i, k, others){
   const f = fee(x), o = open === k;
   const tags = [x.src];
-  if (f != null) tags.push('연회비 ' + m(f) + (x.feemax > f ? '~' : '') + ' → 실속 ' + m(net(x)));
+  if (x.refund) tags.push('첫해 연회비를 돌려받는 행사 → 실속 0원(연회비 공짜)');
+  else if (f != null) tags.push('연회비 ' + m(f) + (x.feemax > f ? '~' : '') + ' → 실속 ' + m(net(x)));
   else tags.push('연회비 원문 확인');
   if (x.inst) tags.push('할부 결제 조건');
   for (const c of x.chk || []) if (['리볼빙 신청', '카드론 이용동의'].includes(c)) tags.push(c);
   let h = '<div class="rt-row" data-k="' + esc(k) + '" aria-expanded="' + o + '"><div class="rt-no">' + (i ?? '') + '</div><div><b>' + esc(x.co) + '</b> <span class="rt-np">' + esc(x.src) + '</span><div class="hint" style="margin:2px 0 0">' + esc(x.title) + '</div>'
     + '<div class="rt-tags">' + tags.slice(1).map(t => '<span>' + esc(t) + '</span>').join('') + '</div></div>'
-    + '<div class="rt-r">' + (x.cash != null ? (x.upto ? '<small style="display:inline;margin:0">최대 </small>' : '') + m(got(x)) + '<small>' + m(x.spend) + ' 쓰면</small>' : '<small style="font-size:14px">' + esc(x.head || '원문 확인') + '</small>') + '</div>';
+    + '<div class="rt-r">' + (x.refund ? '연회비<small>' + (x.spend ? m(x.spend) + ' 쓰면 ' : '') + '돌려받음</small>' : x.cash != null ? (x.upto ? '<small style="display:inline;margin:0">최대 </small>' : '') + m(got(x)) + '<small>' + m(x.spend) + ' 쓰면</small>' : '<small style="font-size:14px">' + esc(x.head || '원문 확인') + '</small>') + '</div>';
   if (o){
     h += '<div class="rt-more"><table>'
       + (x.base ? '<tr><td>받는 조건</td><td>' + esc(x.base) + (x.plus ? ' <span class="hint">(+' + m(x.plus) + '은 추가 조건)</span>' : '') + '</td></tr>' : '')
@@ -4398,7 +4399,7 @@ function row(x, i, k, others){
       + '<tr><td>써야 하는 기간</td><td>' + esc(x.use || '원문 확인') + '</td></tr>'
       + '<tr><td>받는 날</td><td>' + esc(x.pay || '원문 확인') + '</td></tr></table>';
     if (x.fee && x.fee.length) h += '<b>대상 카드 연회비 (원문)</b><ul style="margin:4px 0 8px;padding-left:18px">' + x.fee.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
-    if (others && others.length) h += '<b>다른 채널 같은 카드사</b><ul style="margin:4px 0 8px;padding-left:18px">' + others.map(y => '<li>' + esc(y.src) + ' · ' + esc(y.title) + ' — ' + (y.cash != null ? m(y.spend) + ' 쓰면 ' + (y.upto ? '최대 ' : '') + m(got(y)) + (fee(y) != null ? ' (연회비 ' + m(fee(y)) + '~)' : '') : esc(y.head)) + ' <a href="' + esc(y.url) + '" target="_blank" rel="noopener">원문</a></li>').join('') + '</ul>';
+    if (others && others.length) h += '<b>다른 채널 같은 카드사</b><ul style="margin:4px 0 8px;padding-left:18px">' + others.map(y => '<li>' + esc(y.src) + ' · ' + esc(y.title) + ' — ' + (y.refund ? (y.spend ? m(y.spend) + ' 쓰면 ' : '') + '첫해 연회비 ' + m(y.cash) + ' 돌려받음' : y.cash != null ? m(y.spend) + ' 쓰면 ' + (y.upto ? '최대 ' : '') + m(got(y)) + (fee(y) != null ? ' (연회비 ' + m(fee(y)) + '~)' : '') : esc(y.head)) + ' <a href="' + esc(y.url) + '" target="_blank" rel="noopener">원문</a></li>').join('') + '</ul>';
     if (x.chk && x.chk.length) h += '<b>신청 전 확인</b><ul style="margin:4px 0 8px;padding-left:18px">' + x.chk.map(c => '<li>' + esc(c) + (c === '리볼빙 신청' ? ' — 리볼빙은 수수료가 큰 빚이에요. 받은 뒤 바로 해지할 수 있는지 확인' : c === '카드론 이용동의' ? ' — 대출을 받는 게 아니라 이용 동의만. 혜택 받은 뒤 철회 가능 여부 확인' : c === '12개월 내 해지 시 환수' ? ' — 1년 안에 해지하면 받은 돈을 돌려줘야 해요' : c === '직전 6개월 무실적' ? ' — 최근 6개월 그 카드사 신용카드를 안 쓴 사람만' : '') + '</li>').join('') + '</ul>';
     h += '<details><summary>원문 요약 보기</summary><div style="white-space:pre-wrap;font-size:12.5px;max-height:320px;overflow:auto;margin-top:6px">' + esc(x.sum) + '</div></details>'
       + '<p style="margin:8px 0 0"><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.src) + '에서 원문 보기 ↗</a></p></div>';
@@ -4415,8 +4416,8 @@ function render(){
     const cos = [...new Set(ev.map(x => x.co))];
     const best = [];
     for (const c of cos){
-      const c1 = ev.filter(x => x.co === c && ok(x)).sort((a, b) => net(b) - net(a) || got(b) - got(a) || a.spend - b.spend);
-      if (c1.length) best.push([c1[0], ev.filter(x => x.co === c && x !== c1[0]).sort((a, b) => got(b) - got(a))]);
+      const c1 = ev.filter(x => x.co === c && ok(x)).sort((a, b) => net(b) - net(a) || (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a) || a.spend - b.spend);
+      if (c1.length) best.push([c1[0], ev.filter(x => x.co === c && x !== c1[0]).sort((a, b) => (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a))]);
     }
     best.sort((a, b) => net(b[0]) - net(a[0]));
     h = best.map(([x, others], i) => row(x, i + 1, x._k, others)).join('');
@@ -4429,7 +4430,7 @@ function render(){
   $('cdRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   const n = s => D.ev.filter(x => x.src === s).length;
-  $('cdAt').textContent = '카드고릴라 ' + n('카드고릴라') + ' · 뱅크샐러드 ' + n('뱅크샐러드') + ' · 아정당 ' + n('아정당') + ' · ' + at + ' 수집';
+  $('cdAt').textContent = '카드고릴라 ' + n('카드고릴라') + ' · 뱅크샐러드 ' + n('뱅크샐러드') + ' · 아정당 ' + n('아정당') + ' · 카드사 홈페이지 ' + n('카드사 홈페이지') + ' · ' + at + ' 수집';
 }
 async function load(){
   if (D) return render();
