@@ -116,12 +116,8 @@ def main(path):
         sys.stderr.write(buf.getvalue())
         # 수집기들이 남긴 '[모듈] 회사 건너뜀: 이유' 줄에서 회사별 실패를 모은다
         for line in buf.getvalue().splitlines():
-            m = re.match(r"\[(\w+)\]\s*(.+?)(?:\s+(?:건너뜀|skip))?\s*:\s*(.*)$", line.strip())
-            if not m: continue
-            nm = m.group(2).split()[0] if m.group(2) else m.group(1)
-            nm = CO.get(nm.lower(), nm)
-            if k == "park" or "전체 실패" in line: nm = KIND[k]
-            fails[(k, nm)] = m.group(3)
+            r = fail_line(line, k, KIND)
+            if r: fails[(k, r[0])] = r[1]
     now = int(time.time())
     for k, v in got.items():
         for x in v: x["at"] = now      # 이번에 새로 받은 값(남겨 둔 지난 값과 구별)
@@ -136,6 +132,13 @@ def main(path):
                 have = {x.get(key) for x in got.get(k, [])}
                 add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if x.get(key) not in have]
                 if add: got.setdefault(k, []).extend(add)
+            # 해외에서도 국내(맥미니)에서도 못 받은 곳은 국내 쪽 이유가 진짜 이유다(예: 해외 410 = 국내에선 주말 점검)
+            for line in kr.get("warn", []):
+                mm = re.match(r"\[(rate_bank|rate_cma|rate_rp|ev_\w)\]", line.strip())
+                if not mm: continue
+                k = {"rate_bank": "bank", "rate_cma": "cma", "rate_rp": "rp"}.get(mm.group(1), "ev")
+                r = fail_line(line, k, KIND)
+                if r and (k, r[0]) in fails: fails[(k, r[0])] = "국내에서도 실패: " + r[1]
     except Exception as e:
         print(f"kr.json 못 읽음: {e}", file=sys.stderr)
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
@@ -166,6 +169,18 @@ CO = {"kb": "KB증권", "kis": "한국투자증권", "samsung": "삼성증권", 
       "meritz": "메리츠증권", "kiwoom": "키움증권", "nh": "NH투자증권"}
 MAINT = re.compile(r"점검|운영시간 외|영업시간 외|비영업일")
 
+def fail_line(line, k, KIND):
+    """수집기가 남긴 '[모듈] 회사 건너뜀: 이유' 한 줄 → (회사, 이유)"""
+    m = re.match(r"\[(\w+)\]\s*(.+?)(?:\s+(?:건너뜀|skip))?\s*:\s*(.*)$", line.strip())
+    if not m: return None
+    nm = m.group(2).split()[0] if m.group(2) else m.group(1)
+    nm = CO.get(nm.lower(), nm)
+    if k == "park" or "전체 실패" in line: nm = KIND[k]
+    return nm, m.group(3)
+
+# 봇 차단이라 처음부터 우회하지 않기로 한 곳: 실패로 세지 않고 '수집 안 함'으로만 표시
+BLOCKED = {"키움증권": "봇 차단(Eversafe) — 우회하지 않아 수집 안 함", "메리츠증권": "봇 챌린지 — 우회하지 않아 수집 안 함"}
+
 def record_sources(spath, got, fails, old, KIND):
     """status.json의 src: 분야별·회사별 성공(받은 개수)·실패(이유)와 연속 실패 횟수"""
     import importlib.util, os
@@ -186,7 +201,10 @@ def record_sources(spath, got, fails, old, KIND):
             if nm in cnt: src[id_] = st.mark(prev.get(id_), True, n=cnt[nm])
             else:
                 err = fails.get((k, nm), "이번 수집에서 빠짐")
-                src[id_] = st.mark(prev.get(id_), False, err, maint=bool(MAINT.search(err)))
+                if nm in BLOCKED:
+                    src[id_] = st.mark(prev.get(id_), False, BLOCKED[nm], maint=True); src[id_]["streak"] = 0; src[id_]["blocked"] = True
+                else:
+                    src[id_] = st.mark(prev.get(id_), False, err, maint=bool(MAINT.search(err)))
             src[id_]["kind"] = KIND[k]; src[id_]["name"] = nm
     d["src"] = src
     st.save(spath, d)

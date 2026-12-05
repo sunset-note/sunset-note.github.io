@@ -4371,9 +4371,9 @@ async function show(){
       j(GH + '/actions/runs?per_page=12').catch(() => null),
       j(GH + '/commits?per_page=60').catch(() => null)]);
     const src = Object.values(st.src || {}), jobs = Object.entries(st.jobs || {});
-    const okN = src.filter(x => x.ok).length, maintN = src.filter(x => !x.ok && x.maint).length, bad = src.filter(x => !x.ok && !x.maint);
+    const okN = src.filter(x => x.ok).length, maintN = src.filter(x => !x.ok && x.maint && !x.blocked).length, blockN = src.filter(x => x.blocked).length, bad = src.filter(x => !x.ok && !x.maint);
     const lastRun = runs && runs.workflow_runs ? runs.workflow_runs.find(r => r.name === 'update') : null;
-    $('opsKpi').innerHTML = kpi('수집 정상', okN + ' / ' + src.length, maintN ? '점검·영업시간 외 ' + maintN : '')
+    $('opsKpi').innerHTML = kpi('수집 정상', okN + ' / ' + src.length, [maintN ? '점검·영업시간 외 ' + maintN : '', blockN ? '봇 차단(수집 안 함) ' + blockN : ''].filter(Boolean).join(' · '))
       + kpi('실패 중', bad.length, bad.filter(x => x.streak >= 3).length + '곳은 3번 넘게 연속')
       + kpi('마지막 빌드', st.t ? ago(st.t) : '?', lastRun ? (lastRun.conclusion === 'success' ? '성공' : lastRun.status === 'completed' ? '실패: ' + lastRun.conclusion : '진행 중') : '')
       + kpi('워커 알림', h ? (h.kimp ? ago(h.kimp / 1000) : '기록 없음') : '응답 없음', h ? '김프 확인 상태 저장 기준' : '');
@@ -4382,7 +4382,7 @@ async function show(){
     $('opsSrc').innerHTML = kinds.map(k => {
       const L = src.filter(x => x.kind === k).sort((a, b) => (a.ok - b.ok) || b.streak - a.streak || a.name.localeCompare(b.name));
       return '<div class="ops-g">' + esc(k) + ' · ' + L.filter(x => x.ok).length + '/' + L.length + '</div><table class="ops-t">' + L.map(x =>
-        '<tr><td style="width:22px">' + (x.ok ? '<span class="ops-ok">✓</span>' : x.maint ? '<span class="ops-m">–</span>' : '<span class="ops-x">✕</span>') + '</td><td>' + esc(x.name)
+        '<tr><td style="width:22px">' + (x.ok ? '<span class="ops-ok">✓</span>' : x.blocked ? '<span class="ops-m">⊘</span>' : x.maint ? '<span class="ops-m">–</span>' : '<span class="ops-x">✕</span>') + '</td><td>' + esc(x.name)
         + (x.ok ? '' : '<div class="ops-err">' + esc(x.err || '') + (x.streak ? ' · 연속 ' + x.streak + '번' : '') + '</div>') + '</td>'
         + '<td class="n">' + (x.ok ? (x.n || 0) + '개' : '마지막 성공 ' + ago(x.last_ok)) + '</td></tr>').join('') + '</table>';
     }).join('') || '<p class="hint">다음 빌드부터 기록돼요.</p>';

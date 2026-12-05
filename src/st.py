@@ -18,8 +18,8 @@ def mark(prev, ok, err="", n=None, maint=False):
     """이전 기록(prev)에 이번 결과를 이어 붙인 새 기록"""
     now = int(time.time())
     r = {"ok": ok, "at": now, "last_ok": now if ok else (prev or {}).get("last_ok", 0)}
-    # 점검·영업시간 외처럼 예정된 실패는 연속 실패로 세지 않는다
-    r["streak"] = 0 if ok else ((prev or {}).get("streak", 0) + (0 if maint else 1))
+    # 점검·영업시간 외·봇 차단처럼 예정된 실패는 연속 실패로 세지 않는다(알림 안 감)
+    r["streak"] = 0 if (ok or maint) else (prev or {}).get("streak", 0) + 1
     if n is not None: r["n"] = n
     if err: r["err"] = err[:200]
     if maint: r["maint"] = True
