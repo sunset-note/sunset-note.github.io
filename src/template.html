@@ -4291,11 +4291,25 @@ function parkRows(A, biz){
       tg, x.e.toFixed(2) + '%', '최고 ' + x.hi + '%' + (ok || x.hi === x.e ? '' : ' (우대 제외)'), more);
   }).join('');
 }
+// 이자가 잔고에 붙는 주기: 각 증권사 공식 상품 페이지 문구(2026-12-06 확인). 원문에 없는 상품은 비워 둔다
+const CMAPAY = {
+  '미래에셋증권|CMA-RP': ['31일마다', '재투자기간 31일 (중간에 빼면 그 금액 이자는 출금 때)', 'https://securities.miraeasset.com/hks/hks4113/n02.do'],
+  '신한투자증권|신한명품 CMA RP': ['28일마다', 'CMA RP 수익률은 28일 기준, 28일 초과 시 재투자', ''],
+  '신한투자증권|신한명품 CMA MMW': ['매일', '원금과 수익금이 매 영업일 재투자', ''],
+  '키움증권|키움 발행어음 수시형': ['뺄 때', '수익금은 매도(출금) 시점에 원천징수 후 지급', ''],
+  '하나증권|하나 CMA RP형': ['90일마다', '90일 단위로 당시 CMA 수익률 적용', ''],
+  '하나증권|하나 CMA 발행어음형': ['매일', '매일 세금공제 후 이자금액과 함께 예수금으로 현금화', ''],
+  '우리투자증권|우리WON CMA Note': ['매월', '매월 말일 결산, 다음 달 5일 지급(또는 해지 때)', ''],
+  '한국투자증권|CMA RP투자형': ['30일마다', '1~30일 구간, 31일부터 당시 수익률로 재투자', ''],
+  'KB증권|KB CMA RP형': ['31일마다', '31일 단위 재투자', ''],
+  'KB증권|KB CMA 발행어음형': ['매일', '약정수익률 지급 (일 단위 자동 재투자)', ''],
+};
 function cmaRows(A){
   const L = (D.cma || []).map(x => Object.assign(x, {e: cmaRate(x)})).sort((a, b) => b.e - a.e);
   return L.map((x, i) => { const yr = A * x.e / 100, ok = condOK(x);
-    const tg = [stale(x), x.type, x.prot ? '예금자보호' : '예금자보호 X'].concat(tagNames(x).map(t => (ok ? '' : '✕ ') + t)).filter(Boolean);
-    const more = (x.cond ? '<b>조건</b><pre>' + esc(x.cond) + '</pre>' : '') + '기본 ' + (x.base || x.r) + '% · 최고 ' + x.r + '% · 기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
+    const pay = CMAPAY[x.co + '|' + x.n];
+    const tg = [stale(x), x.type, pay ? '이자 ' + pay[0] : '이자 주기 원문 확인', x.prot ? '예금자보호' : '예금자보호 X'].concat(tagNames(x).map(t => (ok ? '' : '✕ ') + t)).filter(Boolean);
+    const more = (pay ? '<b>이자 붙는 때</b><pre>' + esc(pay[0] + ' — 공식 안내: ' + pay[1]) + '</pre>' : '<b>이자 붙는 때</b><pre>공식 상품 페이지에 주기가 적혀 있지 않아요. 앱 상품 설명에서 확인하세요.</pre>') + (x.cond ? '<b>조건</b><pre>' + esc(x.cond) + '</pre>' : '') + '기본 ' + (x.base || x.r) + '% · 최고 ' + x.r + '% · 기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
     return row(i, x.co + x.n, esc(x.n) + '<em>' + esc(x.co) + '</em>', '세후 월 ' + Math.round(yr * 0.846 / 12).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원' + (x.d ? ' · ' + date8(x.d) + ' 기준' : ''),
       tg, x.e.toFixed(2) + '%', x.base && x.base !== x.r ? (ok ? '기본 ' + x.base + '%' : '최고 ' + x.r + '% (우대 제외)') : '', more); }).join('');
 }
