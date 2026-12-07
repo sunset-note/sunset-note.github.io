@@ -93,7 +93,7 @@ def main(path):
     import importlib.util, os
     here = os.path.dirname(os.path.abspath(__file__))
     for k, fn in (("bank", "rate_bank.py"), ("cma", "rate_cma.py"), ("rp", "rate_rp.py"),
-                  ("ev", "ev_a.py"), ("ev", "ev_b.py"), ("ev", "ev_c.py")):
+                  ("ev", "ev_a.py"), ("ev", "ev_b.py"), ("ev", "ev_c.py"), ("cx", "ev_coin.py")):
         p = os.path.join(here, fn)
         if not os.path.exists(p): continue
         try:
@@ -103,13 +103,13 @@ def main(path):
             print(f"{fn} 불러오기 실패: {e}", file=sys.stderr)
     got, fails = {}, {}
     import io, contextlib
-    KIND = {"park": "저축은행 파킹통장", "bank": "은행 파킹통장", "cma": "CMA", "rp": "달러 RP", "ev": "증권사 이벤트"}
+    KIND = {"park": "저축은행 파킹통장", "bank": "은행 파킹통장", "cma": "CMA", "rp": "달러 RP", "ev": "증권사 이벤트", "cx": "코인 거래소 이벤트"}
     for k, f in srcs:
         buf = io.StringIO()
         try:
             with contextlib.redirect_stderr(buf):
                 v = f()
-            if not v and k != "ev": raise ValueError("0개")
+            if not v and k not in ("ev", "cx"): raise ValueError("0개")
             got.setdefault(k, []).extend(v or [])
         except Exception as e:
             print(f"[{k}] 전체 실패: {e}", file=buf)
@@ -118,6 +118,11 @@ def main(path):
         for line in buf.getvalue().splitlines():
             r = fail_line(line, k, KIND)
             if r: fails[(k, r[0])] = r[1]
+    # 증권사 이벤트 받는 방식: 수집기가 못 정한 것 중 '신청하면 누구나 받는' 형태(수수료·금리·한도 우대, 조건 충족 지원금 등)는 전원으로
+    ALL = re.compile(r"수수료.{0,10}(우대|할인|무료|0원|0%|면제)|우대\s*(수수료|금리|수익률)|한도.{0,6}우대|특판|캐시백|투자\s*지원금|조건\s*충족\s*시|구간별|1인\s*1회")
+    for x in got.get("ev", []):
+        if not x.get("how") and ALL.search((x.get("title") or "") + " " + (x.get("ben") or "")):
+            x["how"] = "전원"
     now = int(time.time())
     for k, v in got.items():
         for x in v: x["at"] = now      # 이번에 새로 받은 값(남겨 둔 지난 값과 구별)
@@ -142,8 +147,15 @@ def main(path):
     except Exception as e:
         print(f"kr.json 못 읽음: {e}", file=sys.stderr)
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
-    for k in ("park", "bank", "cma", "rp", "ev"):
+    for k in ("park", "bank", "cma", "rp", "ev", "cx"):
         v = got.get(k, [])
+        if k == "cx":
+            # 빗썸 API는 최근 공지 20건만 주므로 지난번에 본 이벤트를 쌓아 둔다(끝난 것·게시 30일 지난 기간 미상 제외)
+            have = {x.get("url") for x in v}
+            lim = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600 - 30 * 86400))
+            v = v + [x for x in old.get("cx", []) if x.get("url") not in have and ((x.get("end") or "") >= today if x.get("end") else (x.get("pub") or "") >= lim)]
+            if v: res[k] = v
+            continue
         # 이번에 빠진 회사(사이트 일시 오류·점검)는 지난 값을 남겨 둔다. 이벤트는 끝난 것 빼고
         if k != "park" and k in old:
             key = "bank" if k == "bank" else "co"
@@ -162,7 +174,7 @@ def main(path):
     jobs["맥미니 국내 수집"] = st.mark(jobs.get("맥미니 국내 수집"), ok, "" if ok else ("kr.json 없음" if kr_age is None else f"{kr_age // 3600}시간째 안 올라옴(맥미니 꺼짐?)"))
     st.save(spath, d)
     p = res.get("park", [])
-    print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])), "이벤트", len(res.get("ev", [])))
+    print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])), "이벤트", len(res.get("ev", [])), "코인이벤트", len(res.get("cx", [])))
 
 CO = {"kb": "KB증권", "kis": "한국투자증권", "samsung": "삼성증권", "daishin": "대신증권", "mirae": "미래에셋증권",
       "shinhan": "신한투자증권", "hanwha": "한화투자증권", "hana": "하나증권", "yuanta": "유안타증권", "woori": "우리투자증권",
@@ -188,14 +200,14 @@ def record_sources(spath, got, fails, old, KIND):
     st = importlib.util.module_from_spec(sp); sp.loader.exec_module(st)
     d = st.load(spath); prev = d.get("src", {}); src = {}
     for k in KIND:
-        key = "bank" if k == "bank" else "co"
+        key = "bank" if k == "bank" else "x" if k == "cx" else "co"
         cnt = {}
         for x in got.get(k, []):
             nm = KIND[k] if k == "park" else x.get(key, "?")
             cnt[nm] = cnt.get(nm, 0) + 1
         names = set(cnt) | {n for (kk, n) in fails if kk == k}
         # 지난번엔 받았는데 이번엔 아무 말 없이 빠진 곳(이벤트는 진행 중인 게 없을 수 있어 제외)
-        if k != "ev": names |= {n.split("|", 1)[1] for n in prev if n.startswith(k + "|")}
+        if k not in ("ev", "cx"): names |= {n.split("|", 1)[1] for n in prev if n.startswith(k + "|")}
         for nm in names:
             id_ = k + "|" + nm
             if nm in cnt: src[id_] = st.mark(prev.get(id_), True, n=cnt[nm])
