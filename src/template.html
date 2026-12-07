@@ -494,6 +494,47 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .chk li.ok{background:color-mix(in srgb,#2e9d62 11%,var(--panel))}
 .chk-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
 .chk-big{font:800 20px var(--font);letter-spacing:-.02em}
+/* ---- 모바일 아래 탭 바 + 더보기 시트 ---- */
+.bnav{display:none}
+.bsheet{position:fixed;inset:0;z-index:30;background:rgba(20,16,28,.38);display:flex;align-items:flex-end}
+.bsheet[hidden]{display:none}
+.bsheet .in{width:100%;background:var(--panel);border-radius:20px 20px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.bsheet .grip{width:40px;height:4px;border-radius:4px;background:var(--line);margin:2px auto 10px}
+.bsheet h3{margin:0 4px 8px;font:800 16px var(--font);color:var(--ink)}
+.bsheet .gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bsheet .gl a,.bsheet .gl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:14px;background:var(--soft);border:1px solid var(--line);font:600 13.5px var(--font);color:var(--ink);text-decoration:none;cursor:pointer;text-align:center}
+.bsheet .gl a[aria-current="page"]{border-color:#f07aa6;color:#d2558a}
+.bsheet .gl .e{font-size:20px;line-height:1}
+@media (max-width:760px){
+  .tabs a,.tabs .sync-btn{display:none}
+  .tabs{padding-block:8px}
+  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
+  .bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 4px;font:600 11.5px var(--font);color:var(--muted);text-decoration:none;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bnav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bnav [aria-current="page"]{color:var(--ink)}
+  .bnav [aria-current="page"] svg{stroke:#e0679a}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
+/* ---- 오늘: 인사 + 요약 카드 + 일정 띠 ---- */
+.td-hi{margin:4px 2px 14px}
+.td-hi small{display:block;font:600 14px var(--font);color:var(--muted)}
+.td-hi b{display:block;font:800 25px/1.3 var(--font);letter-spacing:-.035em;color:var(--ink);margin-top:2px}
+.td-sch{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px;box-shadow:0 4px 14px rgba(120,60,90,.06);cursor:pointer;min-width:0}
+.td-sch .lb{flex:none;font:700 13.5px var(--font);color:var(--ink)}
+.td-sch .n{flex:none;font:600 12.5px var(--mono);color:var(--muted);border-right:1px solid var(--line);padding-right:10px}
+.td-sch .t{flex:1;min-width:0;font:600 14.5px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.td-sch .w{flex:none;font:700 13px var(--font);color:#d2558a}
+.td-sum{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(120,60,90,.05),0 8px 24px rgba(120,60,90,.08);display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:16px;overflow:hidden}
+@media (min-width:900px){.td-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.td-sum a:nth-child(odd){border-right:1px solid color-mix(in srgb,var(--line) 70%,transparent)}}
+.td-sum a{display:flex;align-items:center;gap:10px;padding:13px 16px;text-decoration:none;color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);min-width:0}
+.td-sum a:hover{background:var(--soft)}
+.td-sum .l{flex:1;min-width:0}
+.td-sum .l small{display:block;font:600 12.5px var(--font);color:var(--muted)}
+.td-sum .l b{display:block;font:700 15.5px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-sum .r{flex:none;text-align:right}
+.td-sum .r b{display:block;font:800 17px var(--mono);letter-spacing:-.02em}
+.td-sum .r small{display:block;font:600 12px var(--font);color:var(--muted)}
+.td-sum .ch{flex:none;color:var(--muted);font-size:18px}
 .td-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 12px}
 .td-top h2{margin:0;font:800 22px var(--font);letter-spacing:-.03em;color:var(--ink)}
 .td-top span{font:600 14px var(--font);color:var(--muted);background:var(--glass);border-radius:999px;padding:4px 12px}
@@ -653,6 +694,14 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 </div></div>
 
 <nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#card" data-tab="card">카드 이벤트</a><a href="#cardev" data-tab="cardev">카드 회원 혜택</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><a href="#ops" data-tab="ops" id="opsLink" hidden>운영</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
+<nav class="bnav" id="bnav" aria-label="주요 탭">
+<a href="#today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>오늘</a>
+<a href="#kimp" data-tab="kimp"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>김프</a>
+<a href="#ipo" data-tab="ipo"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>공모주</a>
+<a href="#rate" data-tab="rate"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M19 5L5 19"/></svg>금리</a>
+<button type="button" id="bnavMore"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>더보기</button>
+</nav>
+<div class="bsheet" id="bsheet" hidden><div class="in" role="dialog" aria-label="더보기"><div class="grip"></div><h3>더보기</h3><div class="gl" id="bsheetGl"></div></div></div>
 <div class="wrap" id="syncPanel" hidden style="padding-block:12px 0">
   <section class="card">
     <div class="head"><h2>기기 연동 (컴퓨터 ↔ 폰)</h2><p class="hint" id="syncState"></p></div>
@@ -662,6 +711,9 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 </div>
 
 <div class="wrap" id="tab-today" hidden>
+  <div class="td-hi"><small id="tdHi">안녕하세요</small><b id="tdHead">오늘 챙길 것을 모았어요</b></div>
+  <div class="td-sch" id="tdSch" hidden role="button" tabindex="0"></div>
+  <div class="td-sum" id="tdSum"></div>
   <div class="td-top"><h2>오늘 할 일</h2><span id="tdDate"></span></div>
   <div class="td-grid" id="tdBody"><p class="td-empty">불러오는 중…</p></div>
   <p class="hint" style="margin-top:12px">공모주 일정은 38커뮤니케이션 자료, 김프는 빗썸 실시간 시세 기준입니다. 자세한 건 각 탭에서 봅니다.</p>
@@ -2056,6 +2108,10 @@ function show(name){
     document.getElementById('tab-' + a.dataset.tab).hidden = !on;
   }
   try { localStorage.setItem('tab', name); } catch(e){}
+  const MAIN = ['today','kimp','ipo','rate'];
+  for (const a of document.querySelectorAll('#bnav a')) a.setAttribute('aria-current', a.dataset.tab === name ? 'page' : 'false');
+  document.getElementById('bnavMore').setAttribute('aria-current', MAIN.includes(name) ? 'false' : 'page');
+  document.getElementById('bsheet').hidden = true;
   if (name === 'kimp' && window.kimpRebuild) requestAnimationFrame(window.kimpRebuild);
   if (name === 'today' && window.todayRender) window.todayRender();
   if (name === 'market' && window.marketShow) window.marketShow();
@@ -2071,6 +2127,22 @@ if (first.startsWith('setup=')) first = 'ipo';
 if (!first) first = 'today';   // 주소에 탭이 없으면 '오늘'부터(오후에 한 번 보고 끝내도록)
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 show(first);
+// 더보기: 아래 탭 바에 없는 탭 + 기기 연동
+const EMO = {market:'🌐', cap:'🏢', card:'💳', cardev:'🎁', etf:'🇺🇸', earn:'🪙', ops:'🛠'};
+const sheet = document.getElementById('bsheet');
+document.getElementById('bnavMore').addEventListener('click', () => {
+  const cur = location.hash.slice(1);
+  document.getElementById('bsheetGl').innerHTML = tabs.filter(a => !['today','kimp','ipo','rate'].includes(a.dataset.tab) && !a.hidden)
+    .map(a => `<a href="#${a.dataset.tab}"${a.dataset.tab === cur ? ' aria-current="page"' : ''}><span class="e">${EMO[a.dataset.tab] || '•'}</span>${a.textContent}</a>`).join('')
+    + '<button type="button" data-sync><span class="e">🔗</span>기기 연동</button>';
+  sheet.hidden = false;
+});
+sheet.addEventListener('click', e => {
+  if (e.target.closest('[data-sync]')) { sheet.hidden = true; document.getElementById('syncBtn').click(); document.getElementById('syncPanel').scrollIntoView({behavior: 'smooth'}); return; }
+  const a = e.target.closest('a'); if (a) { sheet.hidden = true; if (a.getAttribute('href') === location.hash) show(location.hash.slice(1)); return; }
+  if (e.target === sheet) sheet.hidden = true;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet.hidden = true; });
 })();
 
 // ---- 공모주 ----
@@ -3773,6 +3845,48 @@ const li = (st, t, d) => window.chkLi ? window.chkLi({st, t, d}) : `<li>${t}</li
 let busy = false, US_LAST = null, usBusy = false;
 function usPull(){ if (usBusy || !window.usToday) return; usBusy = true;
   window.usToday().then(r => { const ch = JSON.stringify(r) !== JSON.stringify(US_LAST); US_LAST = r; usBusy = false; if (ch) window.todayRender(); }).catch(() => { usBusy = false; }); }
+// ---- 맨 위: 시간대 인사 · 오늘 일정 띠 · 요약 카드(누르면 해당 탭) ----
+let RATE = null, rateAt = 0, SCH = [], schI = 0, schT = null;
+function rateLoad(){ if (Date.now() - rateAt < 6e5) return; rateAt = Date.now();
+  fetch('rate.json?t=' + Math.floor(Date.now() / 600000)).then(r => r.json()).then(j => { if (j && j.cma) { RATE = j; window.todayRender(); } }).catch(() => {}); }
+const HI = h => h < 5 ? '고요한 새벽이에요' : h < 11 ? '좋은 아침이에요' : h < 17 ? '오후도 힘내요' : h < 21 ? '편안한 저녁이에요' : '편안한 밤이에요';
+function schShow(){ const el = $('tdSch'); if (!SCH.length) { el.hidden = true; return; } el.hidden = false; schI %= SCH.length; const [t, w] = SCH[schI];
+  el.innerHTML = `<span class="lb">📅 일정</span><span class="n">${schI + 1}/${SCH.length}</span><span class="t">${esc(t)}</span><span class="w">${esc(w)}</span>`; }
+function renderTop(T, k, L, A){
+  const kst = new Date(Date.now() + 9*3600e3), dl = d => { const n = Math.round((Date.parse(d) - Date.parse(T)) / 864e5); if (n === 0) return '오늘'; if (n === 1) return '내일'; const g = new Date(d + 'T00:00:00Z'); return `${g.getUTCMonth()+1}/${g.getUTCDate()}(${WD[g.getUTCDay()]})`; };
+  $('tdHi').textContent = HI(kst.getUTCHours());
+  // 일정: 오늘~7일 안 공모주 청약 시작·마감·환불·상장
+  const E = [];
+  if (A) { const nm = u => u.name.replace(/\s*\(.*?\)/g, '');
+    for (const u of A.upcoming.filter(u => !A.isSpac(u.name))) {
+      const push = (d, t) => { if (d && d >= T && d <= add(T, 7)) E.push([d, t]); };
+      if (u.sub) { push(u.sub[0], nm(u) + ' 청약 시작'); if (u.sub[1] !== u.sub[0]) push(u.sub[1], nm(u) + ' 청약 마감 16시'); }
+      push(u.refund, nm(u) + ' 환불'); push(u.list, nm(u) + ' 상장');
+    } }
+  E.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  const nS = JSON.stringify(E.map(e => [e[1], dl(e[0])]));
+  if (nS !== JSON.stringify(SCH)) { SCH = JSON.parse(nS); schI = 0; }
+  schShow(); if (!schT) schT = setInterval(() => { if (!$('tab-today').hidden && SCH.length > 1) { schI++; schShow(); } }, 4000);
+  // 요약 줄
+  const R = [], row = (href, sm, b, rb, rs, cls) => `<a href="${href}"><span class="l"><small>${sm}</small><b>${b}</b></span><span class="r"><b class="${cls || ''}">${rb}</b>${rs ? `<small>${rs}</small>` : ''}</span><span class="ch">›</span></a>`;
+  let todo = 0;
+  const kz = k == null ? '시세 연결 중' : !L ? '' : k <= L[0] ? '매수 구간' : k >= L[1] ? '매도선 위' : `매수선까지 ${(k - L[0]).toFixed(2)}%p`;
+  if (k != null && L && (k <= L[0] || k >= L[1])) todo++;
+  const LVk = window.LIVE, pk0 = LVk && LVk.tick.bithumb, fx0 = LVk && LVk.fx;
+  R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
+  const td = E.filter(e => e[0] === T);
+  todo += td.length;
+  const nx = E.find(e => e[0] > T);
+  R.push(row('#ipo', '공모주 · 오늘', td.length ? esc(td.map(e => e[1]).join(' · ')) : '오늘은 일정 없음', td.length ? td.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
+  if (RATE) { const c = RATE.cma.slice().sort((a, b) => b.r - a.r)[0];
+    R.push(row('#rate', 'CMA 최고 금리 · ' + esc(c.co), esc(c.n), c.r.toFixed(2) + '%', c.d ? c.d.slice(5).replace('-', '/') + ' 공시' : '', '')); }
+  else rateLoad();
+  if (US_LAST) { const u = US_LAST, v = u.day; R.push(row('#etf', '미국주식 · 최근 거래일', `평가액 ${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원`, v == null ? '–' : (v >= 0 ? '+' : '−') + Math.round(Math.abs(v) / 1e4).toLocaleString('ko-KR') + '만원', '하루 손익', v > 0 ? 'up' : v < 0 ? 'down' : '')); }
+  $('tdSum').innerHTML = R.join('');
+  $('tdHead').textContent = todo ? `오늘 챙길 일이 ${todo}개 있어요` : '오늘은 급한 일이 없어요';
+}
+$('tdSch').addEventListener('click', () => { location.hash = '#ipo'; });
+$('tdSch').addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#ipo'; });
 window.todayRender = function(){
   if (busy || $('tab-today').hidden) return; busy = true;
   try {
@@ -3826,6 +3940,7 @@ window.todayRender = function(){
     // 주인만: 미래적금 공고
     if (P && P.ymf && Date.now() - P.ymf < 30*864e5) S.push(`<div class="td-sec k-ymf"><h3><span class="ic">🏦</span>청년미래적금</h3><ul class="chk">${li('warn', `새 모집 공고가 떴어요 (${new Date(P.ymf + 9*3600e3).toISOString().slice(5,10).replace('-','/')} 알림)`, '신청 기간 확인하고 첫날 신청 · <a href="https://www.fsc.go.kr/no010101" target="_blank" rel="noopener">금융위 보도자료</a> · <a href="https://fill4young.kinfa.or.kr" target="_blank" rel="noopener">신청 사이트</a>')}</ul></div>`);
     $('tdBody').innerHTML = S.join('');
+    renderTop(T, k, L, A);
     usPull();
   } catch(e) { $('tdBody').innerHTML = '<p class="td-empty">오늘 할 일을 만들지 못했습니다.</p>'; }
   busy = false;
