@@ -4187,7 +4187,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#earn') { s
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
 const $ = id => document.getElementById(id);
-let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 5, evCat = '', evTgt = '';
+let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 1, evCat = '', evTgt = '';
 // 우대조건 종류: 상품 설명 글에서 낱말로 찾는다. 사용자가 할 수 있다고 고른 것만 채운다고 본다
 const CK = [
   ['first', '첫 거래·신규', /첫\s?거래|신규\s?고객|최초\s?(가입|거래)|가입\s?이력이?\s?(전혀\s?)?없|처음\s?거래/],
@@ -4241,19 +4241,33 @@ const cmaRate = x => condOK(x) ? x.r : (x.base || x.r);
 const parkList = biz => parks().filter(x => (biz || !x.biz) && !(hideTgt && tgtLimited(x)));
 // 나눠 넣기: 금리 높은 구간부터 채운다(각 통장은 앞 구간부터 순서대로), 통장 수 상한 nAcc. CMA는 한도 없는 한 구간
 function split(A, biz){
-  const cands = parkList(biz).map(x => ({x, s: segs(x, condOK(x)), i: 0, put: 0, int: 0, kind: 'park'}))
-    .concat((D.cma || []).map(x => ({x, s: [[Infinity, cmaRate(x)]], i: 0, put: 0, int: 0, kind: 'cma'})));
-  let rest = A, used = 0;
-  while (rest > 0){
-    let best = null;
-    for (const c of cands){ if (c.i >= c.s.length) continue; if (!c.put && used >= nAcc) continue;
-      if (!best || c.s[c.i][1] > best.s[best.i][1]) best = c; }
-    if (!best) break;
-    const [n, r] = best.s[best.i], t = Math.min(rest, n);
-    if (!best.put) used++;
-    best.put += t; best.int += t * r / 100; rest -= t; best.i++;
-  }
-  return cands.filter(c => c.put > 0).sort((a, b) => b.int / b.put - a.int / a.put);
+  const mk = () => parkList(biz).map(x => ({x, s: segs(x, condOK(x)), i: 0, put: 0, int: 0, kind: 'park'}))
+    .concat((D.cma || []).map(x => ({x, s: [[Infinity, cmaNet(x) / 0.846]], i: 0, put: 0, int: 0, kind: 'cma'})));
+  // 한 통장에 금액 t를 앞 구간부터 넣었을 때 이자
+  const fill = (c, t) => { for (; c.i < c.s.length && t > 0; c.i++){ const [n, r] = c.s[c.i], u = Math.min(t, n); c.put += u; c.int += u * r / 100; t -= u; if (u < n) break; } return t; };
+  // 금리 높은 구간부터 채우되 통장 j개까지만 열고, 남은 돈은 비어 있는 통장 중 남은 금액 전체 이자가 가장 큰 한 곳에
+  const run = j => {
+    const C = mk(); let rest = A, used = 0;
+    while (rest > 0 && j > 0){
+      let best = null;
+      for (const c of C){ if (c.i >= c.s.length) continue; if (!c.put && used >= j) continue;
+        if (!best || c.s[c.i][1] > best.s[best.i][1]) best = c; }
+      if (!best) break;
+      const [n, r] = best.s[best.i], t = Math.min(rest, n);
+      if (!best.put) used++;
+      best.put += t; best.int += t * r / 100; rest -= t; if (t === n) best.i++; else best.s[best.i] = [n - t, r];
+    }
+    if (rest > 0 && used < nAcc){
+      let top = null;
+      for (const c of C){ if (c.put) continue; const d = {...c, s: c.s, i: 0, put: 0, int: 0}; if (fill(d, rest) > 0) continue; if (!top || d.int > top.d.int) top = {c, d}; }
+      if (top){ Object.assign(top.c, {put: top.d.put, int: top.d.int}); rest = 0; }
+    }
+    const L = C.filter(c => c.put > 0);
+    return {L, rest, tot: L.reduce((s, c) => s + c.int, 0)};
+  };
+  let best = null;
+  for (let j = 0; j <= nAcc; j++){ const R = run(j); if (R.rest > 0) continue; if (!best || R.tot > best.tot + 1e-9) best = R; }
+  return best ? best.L.sort((a, b) => b.int / b.put - a.int / a.put) : [];
 }
 const VIA = {1:'영업점',2:'인터넷',3:'앱',4:'모집인',5:'전화',9:'기타'};
 const date8 = d => d && d.length === 8 ? d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6) : (d || '');
@@ -4263,12 +4277,12 @@ const stale = x => { if (!D || !D.t) return ''; const a = x.at || 0, h = (D.t - 
 function splitBox(A, biz){
   const L = split(A, biz); if (!L.length) return '';
   const tot = L.reduce((s, c) => s + c.int, 0);
-  const one = Math.max(...parkList(biz).map(x => eff(x, A, condOK(x))).concat((D.cma || []).map(cmaRate)));
-  return '<div class="rt-split"><div class="chk-head"><b>' + won(A) + '원 나눠 넣기</b><span class="hint">통장 최대 <select id="rtN">' + [1,2,3,4,5,7,10].map(n => '<option' + (n === nAcc ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>개</span></div>'
+  const one = Math.max(...parkList(biz).map(x => eff(x, A, condOK(x))).concat((D.cma || []).map(x => cmaNet(x) / 0.846)));
+  return '<div class="rt-split"><div class="chk-head"><b>' + won(A) + (nAcc === 1 ? '원 한 곳에 넣기' : '원 나눠 넣기') + '</b><span class="hint">통장 최대 <select id="rtN">' + [1,2,3,4,5,7,10].map(n => '<option' + (n === nAcc ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>개</span></div>'
     + '<table class="rt-st">' + L.map(c => { const x = c.x, nm = c.kind === 'cma' ? x.n + ' · ' + x.co : x.n + ' · ' + x.bank;
         const np = c.kind === 'cma' && !x.prot ? ' <span class="rt-np">예금자보호 X</span>' : '';
         return '<tr><td>' + esc(nm) + np + '</td><td>' + won(c.put) + '원</td><td>' + (c.int / c.put * 100).toFixed(2) + '%</td></tr>'; }).join('')
-    + '</table><p class="rt-sum">평균 <b>' + (tot / A * 100).toFixed(2) + '%</b> · 세후 1년 약 <b>' + Math.round(tot * 0.846).toLocaleString() + '원</b><br><span class="hint">한 곳에 다 넣으면 최고 ' + one.toFixed(2) + '% · ' + Math.round(A * one / 100 * 0.846).toLocaleString() + '원</span></p>'
+    + '</table><p class="rt-sum">평균 <b>' + (tot / A * 100).toFixed(2) + '%</b> · 세후 1년 약 <b>' + Math.round(tot * 0.846).toLocaleString() + '원</b>' + (nAcc === 1 ? '' : '<br><span class="hint">한 곳에 다 넣으면 최고 ' + one.toFixed(2) + '% · ' + Math.round(A * one / 100 * 0.846).toLocaleString() + '원</span>') + '</p>'
     + '<p class="hint">고른 우대조건만 채운다고 보고, 금리 높은 구간부터 채운 계산이에요. 예금자보호는 금융사마다 1억까지예요.</p></div>';
 }
 function row(i, key, name, sub, tgs, rate, small, more){
@@ -4304,14 +4318,18 @@ const CMAPAY = {
   'KB증권|KB CMA RP형': ['31일마다', '31일 단위 재투자', ''],
   'KB증권|KB CMA 발행어음형': ['매일', '약정수익률 지급 (일 단위 자동 재투자)', ''],
 };
+// 1년에 이자가 원금에 붙는 횟수(복리 횟수). 주기를 모르거나 '뺄 때'면 1번(단리)으로 보수 계산
+const cmaK = x => { const p = (CMAPAY[x.co + '|' + x.n] || [])[0] || ''; return p === '매일' ? 365 : p === '매월' ? 12 : /^(\d+)일마다$/.test(p) ? 365 / +p.match(/\d+/)[0] : 1; };
+// 세후 1년 실효 수익률(%): 이자 받을 때마다 15.4% 떼고 남은 이자가 다시 굴러간다
+const cmaNet = x => { const k = cmaK(x); return ((1 + cmaRate(x) / 100 * 0.846 / k) ** k - 1) * 100; };
 function cmaRows(A){
-  const L = (D.cma || []).map(x => Object.assign(x, {e: cmaRate(x)})).sort((a, b) => b.e - a.e);
-  return L.map((x, i) => { const yr = A * x.e / 100, ok = condOK(x);
+  const L = (D.cma || []).map(x => Object.assign(x, {e: cmaRate(x), net: cmaNet(x)})).sort((a, b) => b.net - a.net || b.e - a.e);
+  return L.map((x, i) => { const yr = A * x.net / 0.846 / 100, ok = condOK(x);
     const pay = CMAPAY[x.co + '|' + x.n];
     const tg = [stale(x), x.type, pay ? '이자 ' + pay[0] : '이자 주기 원문 확인', x.prot ? '예금자보호' : '예금자보호 X'].concat(tagNames(x).map(t => (ok ? '' : '✕ ') + t)).filter(Boolean);
-    const more = (pay ? '<b>이자 붙는 때</b><pre>' + esc(pay[0] + ' — 공식 안내: ' + pay[1]) + '</pre>' : '<b>이자 붙는 때</b><pre>공식 상품 페이지에 주기가 적혀 있지 않아요. 앱 상품 설명에서 확인하세요.</pre>') + (x.cond ? '<b>조건</b><pre>' + esc(x.cond) + '</pre>' : '') + '기본 ' + (x.base || x.r) + '% · 최고 ' + x.r + '% · 기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
+    const more = (pay ? '<b>이자 붙는 때</b><pre>' + esc(pay[0] + ' — 공식 안내: ' + pay[1]) + '</pre>' + (cmaK(x) > 1 ? '<p class="hint" style="margin:0 0 6px">' + (pay[0]) + ' 세후 이자가 원금에 붙어 다시 굴러가요(복리). 세후 실효 ' + x.net.toFixed(2) + '%는 금리가 1년 내내 그대로라고 본 값이에요.</p>' : '') : '<b>이자 붙는 때</b><pre>공식 상품 페이지에 주기가 적혀 있지 않아요. 앱 상품 설명에서 확인하세요.</pre>') + (x.cond ? '<b>조건</b><pre>' + esc(x.cond) + '</pre>' : '') + '기본 ' + (x.base || x.r) + '% · 최고 ' + x.r + '% · 기준 ' + (date8(x.d) || '-') + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
     return row(i, x.co + x.n, esc(x.n) + '<em>' + esc(x.co) + '</em>', '세후 월 ' + Math.round(yr * 0.846 / 12).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원' + (x.d ? ' · ' + date8(x.d) + ' 기준' : ''),
-      tg, x.e.toFixed(2) + '%', x.base && x.base !== x.r ? (ok ? '기본 ' + x.base + '%' : '최고 ' + x.r + '% (우대 제외)') : '', more); }).join('');
+      tg, x.e.toFixed(2) + '%', '세후 실효 ' + x.net.toFixed(2) + '%' + (x.base && x.base !== x.r ? (ok ? ' · 기본 ' + x.base + '%' : ' · 최고 ' + x.r + '% (우대 제외)') : ''), more); }).join('');
 }
 function rpRows(U){
   const L = (D.rp || []).slice().sort((a, b) => b.r - a.r);
