@@ -540,6 +540,33 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .td-dusk{position:relative;background:var(--dusk);border-radius:26px;padding:22px 18px 18px;margin-bottom:22px;overflow:hidden;box-shadow:0 18px 40px rgba(70,30,110,.25)}
 .td-dusk>*{position:relative}
 .xb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;background:var(--xc);color:#fff;font:800 11px/1 var(--font);vertical-align:-3px;margin-right:5px}
+/* ---- 탭별 색: 탭마다 대표색(--ac)과 그라데이션(--hero) ---- */
+#tab-market{--ac:#4b5fe0;--hero:linear-gradient(135deg,#2c3a9e 0%,#5446c8 55%,#8a52d6 100%)}
+#tab-cap{--ac:#1288a0;--hero:linear-gradient(135deg,#0d6e8a 0%,#1590a8 50%,#3d72d8 100%)}
+#tab-etf{--ac:#d9506f;--hero:linear-gradient(135deg,#b8406a 0%,#e0607a 50%,#f2925e 100%)}
+#tab-kimp,#tab-earn{--ac:#1b9a6c;--hero:linear-gradient(135deg,#137a5c 0%,#1d9c78 50%,#2a86c4 100%)}
+#tab-ipo{--ac:#e0663c;--hero:linear-gradient(135deg,#d0503f 0%,#ec7a45 55%,#f4a84f 100%)}
+#tab-rate{--ac:#2b6fd6;--hero:linear-gradient(135deg,#1e4fae 0%,#2b78d8 55%,#27a9c6 100%)}
+#tab-event{--ac:#c8428c;--hero:linear-gradient(135deg,#8c3fd0 0%,#c8428c 60%,#ec6f6a 100%)}
+#tab-card{--ac:#6a4fd8;--hero:linear-gradient(135deg,#4a3cc0 0%,#7a4fd8 50%,#c8509a 100%)}
+.wrap .seg button[aria-pressed="true"],.wrap .cp-seg button[aria-pressed=true]{background:var(--ac,var(--panel));color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--ac,#000) 35%,transparent)}
+.wrap .presets button[aria-pressed="true"]{background:var(--ac,var(--ink));border-color:var(--ac,var(--ink));color:#fff}
+.h-ic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--ac,#888) 14%,var(--panel));color:var(--ac,#888);margin-right:8px;vertical-align:-8px}
+.h-ic svg{width:17px;height:17px}
+/* 그라데이션 카드: 탭 맨 위 요약 */
+.card.hero{background:var(--hero);border:0;color:#fff;box-shadow:0 14px 34px color-mix(in srgb,var(--ac,#000) 30%,transparent)}
+.card.hero h2{color:#fff}
+.card.hero .hint{color:rgba(255,255,255,.78)}
+.card.hero .up,.kpis.glow .up{color:#ffd3d9}
+.card.hero .down,.kpis.glow .down{color:#cfe0ff}
+.card.hero .mk-mood .pill{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+.card.hero .cp-seg{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25)}
+.card.hero .cp-seg button{color:rgba(255,255,255,.85)}
+.card.hero .cp-seg button[aria-pressed=true]{background:#fff;color:var(--ac);box-shadow:none}
+.kpis.glow{background:rgba(255,255,255,.22);border:0;background-image:var(--hero);box-shadow:0 14px 30px color-mix(in srgb,var(--ac,#000) 28%,transparent)}
+.kpis.glow .kpi{background:transparent;color:#fff}
+.kpis.glow .kpi .k,.kpis.glow .kpi .s,.kpis.glow .kpi .s *{color:rgba(255,255,255,.82)}
+.kpis.glow .kpi .v{color:#fff}
 .seg .xd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--xc);margin-right:5px;vertical-align:1px}
 .td-dusk .td-hi small{color:rgba(255,236,220,.85)}
 .td-dusk .td-hi b{color:#fff;font-size:27px;text-shadow:0 2px 12px rgba(40,10,60,.25)}
@@ -597,6 +624,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .mk-mood .line{font:800 20px/1.4 var(--font);letter-spacing:-.02em;flex-basis:100%}
 .mk-mood .pill{font-size:14.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--panel)}
 .mk-read{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.card>.mk-read:first-child{margin-top:0;border-top:0;padding-top:0}
 .mk-read h3{margin:0 0 6px;font:800 15px var(--font);letter-spacing:-.02em}
 .mk-con{border-radius:12px;padding:10px 14px;margin:2px 0 10px;background:color-mix(in srgb,var(--ink) 6%,var(--panel));font-size:16.5px;line-height:1.6}
 .mk-con b.h{display:inline-block;font:800 13px var(--font);color:var(--panel);background:var(--ink);border-radius:6px;padding:1px 8px;margin-right:8px;vertical-align:1px}
@@ -604,13 +632,28 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .mk-warn b.h{font:800 14.5px var(--font)}
 .mk-warn ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px}
 .mk-warn li{font-size:15.5px;line-height:1.55}
-.mk-rl{display:grid;gap:8px}
+.mk-rl{display:grid;gap:10px}
+@media (min-width:900px){.mk-rl{grid-template-columns:1fr 1fr}}
 .rdg+.rdg{margin-top:14px}
 .rdh{font:800 14px var(--font);color:var(--muted);margin:0 0 6px 2px;letter-spacing:.02em}
-.mk-read .rd{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:start;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--c) 7%,var(--panel));border-left:4px solid var(--c)}
-.mk-read .rd .lb{font:800 14px/1.7 var(--font);color:var(--c);white-space:nowrap}
-.mk-read .rd .tx{font-size:16px;line-height:1.7}
-@media (max-width:640px){.mk-read .rd{grid-template-columns:1fr;gap:2px}}
+.mk-read .rd{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"ic lb kv" "tx tx tx";gap:10px 12px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--panel);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:0 1px 2px rgba(40,20,80,.04),0 6px 18px rgba(60,30,110,.06)}
+.mk-read .rd .ic{grid-area:ic;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:color-mix(in srgb,var(--c) 14%,var(--panel));color:var(--c)}
+.mk-read .rd .lb{grid-area:lb;font:700 16px var(--font);letter-spacing:-.02em;color:var(--ink)}
+.mk-read .rd .lb small{display:block;font:600 12.5px var(--font);color:var(--c);margin-top:1px}
+.mk-read .rd .kv{grid-area:kv;font:800 22px var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mk-read .rd .tx{grid-area:tx;display:grid;gap:8px}
+.mk-read .rd .hl{font:700 16px/1.45 var(--font);letter-spacing:-.02em;color:var(--ink)}
+.mk-read .rd .chs{display:flex;flex-wrap:wrap;gap:6px}
+.mk-read .rd .chs span{font:600 13px var(--font);padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--muted);font-variant-numeric:tabular-nums}
+.mk-read .rd .chs b{font-weight:700;margin-left:3px}
+.mk-read .rd details summary{font:600 13px var(--font);color:var(--muted);cursor:pointer;list-style:none}
+.mk-read .rd details summary::-webkit-details-marker{display:none}
+.mk-read .rd details summary::after{content:' ▾'}
+.mk-read .rd details[open] summary::after{content:' ▴'}
+.mk-read .rd details p{margin:6px 0 0;font-size:14.5px;line-height:1.65;color:color-mix(in srgb,var(--ink) 80%,var(--panel))}
+.mk-read .rd.rv{opacity:0;transform:translateY(14px)}
+.mk-read .rd.rv.in{opacity:1;transform:none;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.mk-read .rd.rv{opacity:1;transform:none}}
 .mk-read ol{margin:0;padding-left:20px;display:grid;gap:5px}
 .mk-read li{font-size:16px;line-height:1.7}
 .mk-read li b{font-weight:700}
@@ -738,11 +781,11 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 </div>
 
 <div class="wrap" id="tab-market" hidden>
-  <section class="card mk-head" style="margin-bottom:14px">
+  <section class="card mk-head hero" style="margin-bottom:14px">
     <div class="chk-head"><h2 style="margin:0">시장 한눈에</h2><span class="hint" id="mkTime">불러오는 중…</span></div>
     <div class="mk-mood" id="mkMood"></div>
-    <div class="mk-read" id="mkRead"></div>
   </section>
+  <section class="card" style="margin-bottom:14px"><div class="mk-read" id="mkRead"></div></section>
   <div class="mk-grid">
     <section class="card"><div id="mkMap"></div><p class="hint" style="margin-top:8px">칸 색 = 오늘 등락(빨강 상승 · 파랑 하락, 진할수록 평소보다 크게 움직임). 코인은 24시간 전 대비, 나머지는 전 거래일 종가 대비. 칸을 누르면 그 자산 뉴스가 나옵니다. 1분마다 갱신(야후 파이낸스·alternative.me).</p></section>
     <section class="card" id="mkWhyCard"><div class="chk-head"><h2 style="margin:0" id="mkWhyT">왜 움직였나</h2><span class="hint">최근 24시간 뉴스 제목</span></div><div id="mkWhy" style="margin-top:8px"></div></section>
@@ -754,7 +797,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 </div>
 
 <div class="wrap" id="tab-cap" hidden>
-  <section class="card">
+  <section class="card hero">
     <div class="cp-ctl">
       <div><h2 style="margin:0">시가총액 Top 10</h2><p class="hint" id="cpTime" style="margin-top:4px">불러오는 중…</p></div>
       <div class="cp-seg" id="cpPer" role="group" aria-label="기간"><button type="button" data-p="d" aria-pressed="true">오늘</button><button type="button" data-p="m1" aria-pressed="false">1개월</button><button type="button" data-p="m3" aria-pressed="false">3개월</button><button type="button" data-p="y1" aria-pressed="false">1년</button></div>
@@ -795,7 +838,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
       <h2>내 포트폴리오</h2>
       <p class="hint">기록은 이 기기의 브라우저에만 저장되고, 다른 사람에게는 보이지 않습니다.</p>
     </div>
-    <section class="kpis" id="pfKpis"></section>
+    <section class="kpis glow" id="pfKpis"></section>
     <form class="pf-form" id="pfForm">
       <label class="field wide"><span>일시</span><input type="datetime-local" id="pfT" required></label>
       <label class="field pf-t"><span>거래소</span><select id="pfEx"><option value="bithumb">빗썸</option><option value="upbit">업비트</option></select></label>
@@ -1025,7 +1068,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     </section>
     <section class="card">
       <div class="head"><h2>상장 결과 (최근 1년)</h2><div class="seg" id="ipoSpac" style="min-width:180px"><button type="button" data-v="0">스팩 제외</button><button type="button" data-v="1">전체</button></div></div>
-      <section class="kpis" id="ipoKpis" style="margin-bottom:10px"></section>
+      <section class="kpis glow" id="ipoKpis" style="margin-bottom:10px"></section>
       <div class="tablewrap" style="max-height:460px">
         <table><thead><tr><th>상장일</th><th style="text-align:left">종목</th><th style="text-align:left">주관사</th><th>공모가</th><th>시초가</th><th>시초 수익률</th><th>추천 적중</th><th>첫날 종가</th><th>종가 수익률</th></tr></thead><tbody id="ipoRows"></tbody></table>
       </div>
@@ -1065,7 +1108,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <section class="card" style="margin-bottom:18px">
     <div class="kc-top"><h2>내 미국주식 포트폴리오</h2><p class="hint">기록은 이 기기의 브라우저에만 저장됩니다. 국내 상장 ETF는 종목코드 6자리(예: 360750)로 넣으세요.</p></div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:8px"><div class="seg" id="usCur" style="min-width:130px"><button type="button" data-v="krw">원화</button><button type="button" data-v="usd">달러</button></div></div>
-    <section class="kpis" id="usKpis"></section>
+    <section class="kpis glow" id="usKpis"></section>
     <div id="usAlloc" style="margin:12px 0 4px"></div>
     <div class="ush-bar"><div class="seg" id="usMetric"><button type="button" data-v="day">일간 수익</button><button type="button" data-v="total">누적 수익</button></div><div class="seg" id="usSort"><button type="button" data-v="val">평가액순</button><button type="button" data-v="acct">계좌별</button><button type="button" data-v="idx">지수별</button></div></div>
     <div class="ush" id="usHold"></div>
@@ -2157,6 +2200,11 @@ window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 show(first);
 // 더보기: 아래 탭 바에 없는 탭 + 기기 연동
 const EMO = {market:'🌐', cap:'🏢', event:'🎉', card:'💳', cardev:'🎁', etf:'🇺🇸', earn:'🪙', ops:'🛠'};
+window.SVGI = {stock:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M10 8h3a2 2 0 010 4h-3zm0 4h3.5a2 2 0 010 4H10zM10 8v8M11.5 6.5V8M11.5 16v1.5"/>',bars:'<path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',news:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>',swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',pct:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S9 9 12 9zm0 0c2-4 6-4 6-1.5S15 9 12 9z"/>',card:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',pie:'<path d="M12 3a9 9 0 109 9h-9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/>',layers:'<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>',dot:'<circle cx="12" cy="12" r="3"/>'};
+window.svgi = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${window.SVGI[k] || window.SVGI.dot}</svg>`;
+const ICO = {kimp:'swap', earn:'layers', ipo:'cal', rate:'pct', event:'gift', card:'card', etf:'pie'};
+for (const [t, e] of Object.entries(ICO)) { const w = document.getElementById('tab-' + t); if (!w) continue;
+  for (const h of w.querySelectorAll('section.card:not(.hero) h2')) { if (h.closest('.hero') || h.closest('[hidden]:not(.wrap)') || /^\p{Extended_Pictographic}/u.test(h.textContent.trim())) continue; h.insertAdjacentHTML('afterbegin', `<span class="h-ic" aria-hidden="true">${window.svgi(e)}</span>`); break; } }
 const sheet = document.getElementById('bsheet');
 document.getElementById('bnavMore').addEventListener('click', () => {
   const cur = location.hash.slice(1);
@@ -3714,14 +3762,14 @@ function renderMood(){
     : up === risk.length && !(vix > 5) ? '🟢 위험자산 강세: 주식·코인이 같이 오르는 날' : up === 0 ? `🔴 위험자산 약세: 주식·코인이 같이 빠지는 날${vix > 5 ? ' · 공포지수 상승' : ''}` : '🟡 혼조: 자산마다 방향이 엇갈림';
   const big = Object.keys(META).filter(s => D.q[s]).sort((a, b) => Math.abs(sc(b)) - Math.abs(sc(a))).slice(0, 3);
   const f = D.fng && D.fng[0], KO = {'Extreme Fear': '극단적 공포', 'Fear': '공포', 'Neutral': '중립', 'Greed': '탐욕', 'Extreme Greed': '극단적 탐욕'};
-  $('mkMood').innerHTML = `<span class="line">${line}</span>` + all.map(([s, n]) => `<span class="pill">${n} <b class="${c(s) > 0 ? 'up' : 'down'}">${(c(s) >= 0 ? '+' : '') + c(s).toFixed(2)}%</b>${fresh(s) ? '' : ` <small class="hint">${basis(s)}</small>`}</span>`).join('') +
+  $('mkMood').innerHTML = `<span class="line">${line}</span>` + all.map(([s, n]) => s === 'NQ=F' ? ['^IXIC', '나스닥'] : [s, n]).filter(([s]) => c(s) != null).map(([s, n]) => `<span class="pill">${n} <b class="${c(s) > 0 ? 'up' : 'down'}">${(c(s) >= 0 ? '+' : '') + c(s).toFixed(2)}%</b>${fresh(s) ? '' : ` <small class="hint">${basis(s)}</small>`}</span>`).join('') +
     (D.cnn ? `<span class="pill" title="CNN 공포·탐욕: 주가 모멘텀·신고가/신저가·거래 폭·풋콜 비율·정크본드·VIX·안전자산 수요 7개 종합">미국주식 공포·탐욕 <b class="${fgc(D.cnn.v)}">${Math.round(D.cnn.v)} ${CK[D.cnn.c] || D.cnn.c}</b> (어제 ${Math.round(D.cnn.p)} · 1주 전 ${Math.round(D.cnn.w)})</span>` : '') +
     (f ? `<span class="pill">코인 공포·탐욕 <b class="${fgc(f.v)}">${f.v} ${KO[f.c] || f.c}</b>${D.fng[1] ? ` (어제 ${D.fng[1].v})` : ''}</span>` : '') +
     `<span class="pill">가장 크게 움직인 것: ${big.map(s => { const v = c(s); return `<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${esc(META[s][1])} ${(v >= 0 ? '+' : '') + v.toFixed(2)}%</b>`; }).join(' · ')}</span>`;
   AUTO = big;
 }
 // 읽기 한 줄: 앞의 '라벨:'을 색 칩으로 바꿔 구역마다 눈에 띄게
-const RLB = {'미국 증시': ['🇺🇸', '#3f7fd0'], '미국 선물': ['⏱️', '#5a8fd8'], '코인': ['🪙', '#e08a1e'], '비트코인 파생': ['📊', '#c0662a'], '금리·안전자산': ['🏦', '#2e9d72'], '미국 섹터': ['🧩', '#7a5cc8'], '한국': ['🇰🇷', '#d0457e'], '관련 뉴스': ['📰', '#6b6370']};
+const RLB = {'미국 증시': ['stock', '#3f7fd0'], '미국 선물': ['stock', '#5a8fd8'], '코인': ['coin', '#e08a1e'], '비트코인 파생': ['bars', '#c0662a'], '금리·안전자산': ['shield', '#2e9d72'], '미국 섹터': ['grid', '#7a5cc8'], '한국': ['bars', '#d0457e'], '관련 뉴스': ['news', '#6b6370']};
 // 순서: 미국(증시·선물·금리·섹터) → 코인·한국(코인·파생·한국)
 const RORD = ['미국 증시', '미국 선물', '금리·안전자산', '미국 섹터', '코인', '비트코인 파생', '한국'];
 function rdGroups(R){
@@ -3730,8 +3778,34 @@ function rdGroups(R){
   const g = (h, L) => L.length ? `<div class="rdg"><div class="rdh">${h}</div><div class="mk-rl">${L.map(rdRow).join('')}</div></div>` : '';
   return g('미국', us) + g('코인 · 한국', ck);
 }
-function rdRow(t){ const m = t.match(/^([^:<]{2,10}):\s*/), k = m && RLB[m[1]] ? m[1] : null, [ic, col] = k ? RLB[k] : ['•', '#6b6370'];
-  return `<div class="rd" style="--c:${col}"><span class="lb">${ic} ${k || ''}</span><span class="tx">${k ? t.slice(m[0].length) : t}</span></div>`; }
+// 한 줄 = 카드: 아이콘 · 구역 이름 · 첫 등락률을 크게, 설명은 아래. 처음 볼 때만 스크롤하며 한 장씩 떠오름
+const RSUB = {'미국 증시': '나스닥', '미국 선물': '나스닥 선물', '코인': '비트코인 24시간', '비트코인 파생': 'OKX 상위 트레이더 롱 비중', '금리·안전자산': '미국주식 공포·탐욕 지수', '미국 섹터': '업종 흐름', '한국': '코스피'};
+// 구역마다 크게 보여 줄 숫자를 문장에서 정확히 골라낸다(없으면 숫자 없이)
+const PCT = '<span class="(up|down)"[^>]*>([+\\-−]?[\\d.,]+%)<\\/span>';
+const RKV = {'미국 증시': new RegExp('나스닥\\s*(?:<b[^>]*>)?' + PCT), '미국 선물': new RegExp(PCT), '코인': new RegExp('24시간\\s*(?:<b[^>]*>)?' + PCT),
+  '한국': new RegExp('코스피\\s*(?:<b[^>]*>)?' + PCT), '금리·안전자산': /공포·탐욕\s*(?:<[^>]+>)*(\d+)/, '비트코인 파생': /롱 비중\s*(\d+%)/};
+const RSEEN = new Set();
+const RCH = {'미국 증시': ['^GSPC', '^DJI', '^SOX'], '미국 선물': ['ES=F'], '금리·안전자산': ['^VIX', '^TNX', 'GC=F'], '코인': ['ETH-USD'], '한국': ['^KQ11']};
+// 긴 문장에서 한 줄 요약만 뽑는다: 굵게 쓴 판단이 든 마디 → '→' 뒤 → 숫자 없는 마지막 마디 → 첫 괄호 속 말
+function rdHead(html){
+  const pl = html.replace(/<[^>]+>/g, ''), cl = pl.split(/,\s+|\.\s*|→/).map(x => x.trim()).filter(Boolean);
+  const bd = [...html.matchAll(/<b(?:\s[^>]*)?>([^<]*[가-힣][^<]*)<\/b>/g)].map(m => m[1]).find(x => !/%/.test(x));
+  let h = bd && cl.find(c => c.includes(bd));
+  if (!h && pl.includes('→')) h = pl.split('→')[1].split(/\.\s*/)[0].trim();
+  if (!h) h = cl.slice().reverse().find(c => !/\d/.test(c) && c.length >= 6);
+  if (!h) { const m = pl.match(/\(([^()%]*[가-힣][^()%]*)\)/); h = m ? m[1].replace(/,\s*/g, ' · ') : ''; }
+  return h.replace(/\s*\([^)]*마감\)\s*/g, '').replace(/[.。]$/, '');
+}
+function rdRow(t){ const m = t.match(/^([^:<]{2,10}):\s*/), k = m && RLB[m[1]] ? m[1] : null, [ic, col] = k ? RLB[k] : ['dot', '#6b6370'], tx = k ? t.slice(m[0].length) : t;
+  const r = k && RKV[k] ? tx.match(RKV[k]) : (k === '미국 섹터' ? tx.match(new RegExp(PCT)) : null), kv = r ? (r.length > 2 ? [r[0], r[1], r[2]] : [r[0], '', r[1]]) : null, key = k || tx.slice(0, 20), nw = !RSEEN.has(key); RSEEN.add(key);
+  const ch = (RCH[k] || []).filter(s => D.q[s] && chg(D.q[s]) != null).map(s => { const v = chg(D.q[s]); return `<span>${esc(META[s][1])}<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${(v >= 0 ? '+' : '') + v.toFixed(2)}%</b></span>`; }).join('');
+  const hl = rdHead(tx);
+  return `<div class="rd${nw ? ' rv' : ''}" style="--c:${col}"><span class="ic" aria-hidden="true">${window.svgi(ic)}</span><span class="lb">${k || '참고'}${k && RSUB[k] ? `<small>${RSUB[k]}</small>` : ''}</span>${kv ? `<span class="kv ${kv[1]}">${kv[2]}</span>` : '<span></span>'}<div class="tx">${hl ? `<div class="hl">${esc(hl)}</div>` : ''}${ch ? `<div class="chs">${ch}</div>` : ''}<details><summary>자세히</summary><p>${tx}</p></details></div></div>`; }
+let rvIO = null;
+function rvWatch(root){ const L = root.querySelectorAll('.rd.rv:not(.in)'); if (!L.length) return;
+  if (!('IntersectionObserver' in window)) { L.forEach(e => e.classList.add('in')); return; }
+  rvIO = rvIO || new IntersectionObserver(es => { let d = 0; for (const e of es) if (e.isIntersecting) { const el = e.target; setTimeout(() => el.classList.add('in'), d); d += 90; rvIO.unobserve(el); } }, {rootMargin: '0px 0px -8% 0px'});
+  L.forEach(e => rvIO.observe(e)); }
 // 오늘의 시장 읽기: 지표끼리 견줘서 규칙으로 몇 문장을 만든다(해석은 하되 전망·매매 권유는 하지 않음)
 function renderRead(){
   if (!D) return;
@@ -3744,7 +3818,7 @@ function renderRead(){
     else if (dw != null && Math.sign(dw) !== Math.sign(n) && Math.abs(n - dw) > 0.6) t += ` 다우는 ${dw >= 0 ? '오르고' : '내리고'} 나스닥은 ${n >= 0 ? '올라' : '내려'} <b>기술주와 전통 업종이 엇갈렸어요</b>.`;
     R.push(t); }
   // 2. 지금 미국 선물(장 밖 시간 분위기)
-  if (ok('NQ=F') && D.q['NQ=F'].t > Date.now() / 1000 - 3600 && Math.abs(z('NQ=F')) >= 0.5) R.push(`미국 선물: 지금 나스닥 선물은 <b class="${c('NQ=F') >= 0 ? 'up' : 'down'}">${f(c('NQ=F'))}</b>로, 다음 미국 장도 ${c('NQ=F') >= 0 ? '오름세로' : '약세로'} 시작할 분위기예요.`);
+  // (나스닥 선물 카드는 뺌: 23시간 거래 시작 후 사용자 요청)
   // 3. 코인: 비트 vs 나스닥, 알트 vs 비트
   if (ok('BTC-USD')) { const b = c('BTC-USD'), n = ok('NQ=F') && fresh('NQ=F') ? c('NQ=F') : ok('^IXIC') && fresh('^IXIC') ? c('^IXIC') : null, alts = ['ETH-USD','SOL-USD','XRP-USD'].filter(ok), ab = alts.length ? alts.reduce((a, s) => a + c(s), 0) / alts.length : null;
     let t = `코인: 비트코인 24시간 <b class="${b >= 0 ? 'up' : 'down'}">${f(b)}</b>`;
@@ -3766,13 +3840,12 @@ function renderRead(){
     if (d.top) P.push(`OKX 상위 트레이더 롱 비중 ${lp(d.top).toFixed(0)}%${d.top24 ? `(24시간 전 ${lp(d.top24).toFixed(0)}%)` : ''}`);
     if (d.all && d.top) P.push(lp(d.all) - lp(d.top) > 8 ? '일반 계정이 고수보다 롱에 더 쏠려 있어요' : lp(d.top) - lp(d.all) > 8 ? '고수가 일반 계정보다 롱에 더 쏠려 있어요' : '고수와 일반 계정 쏠림이 비슷해요');
     if (d.hf != null) P.push(`펀딩비 연 <span class="${d.hf > 0 ? 'up' : 'down'}" style="font-weight:700">${d.hf >= 0 ? '+' : ''}${d.hf.toFixed(1)}%</span>${d.hf > 30 ? '(롱 과열)' : d.hf < -10 ? '(숏 과열)' : '(과열 아님)'}`);
-    R.push('비트코인 파생: ' + P.join(', ') + '.'); } }
-  // 5. 원화와 김프
-  { const L = window.LIVE, kp = L && L.tick && L.tick.bithumb && L.fx ? (L.tick.bithumb / L.fx - 1) * 100 : null, w = ok('KRW=X') ? D.q['KRW=X'] : null;
-    let t = w ? `원/달러 ${w.p.toFixed(1)}원(${f(c('KRW=X'))})` : '';
-    if (kp != null) t += `${t ? ', ' : ''}빗썸 테더 김프 <b>${f(kp)}</b>${kp >= 2 ? ' → 국내 코인 수요가 해외보다 강해 국내 가격이 비싼 상태' : kp <= 0 ? ' → 국내 가격이 해외보다 싸거나 같은 상태(역프)' : ''}`;
-    if (ok('^KS11')) t += `. ${fresh('^KS11') ? '' : `<span class="hint">(${basis('^KS11')})</span> `}코스피 ${f(c('^KS11'))}${ok('^KQ11') ? `, 코스닥 ${f(c('^KQ11'))}` : ''}`;
-    if (t) R.push('한국: ' + t + '.'); }
+    void P; } }   // 파생 카드는 뺌(사용자 요청). 과열 경고는 아래 '주의'에 남김
+  // 5. 한국 증시(김프는 김프 탭에서)
+  if (ok('^KS11')) { const k = c('^KS11'), q = ok('^KQ11') ? c('^KQ11') : null;
+    let t = `${fresh('^KS11') ? '' : `<span class="hint">(${basis('^KS11')})</span> `}코스피 ${f(k)}${q != null ? `, 코스닥 ${f(q)}` : ''}`;
+    if (q != null) t += Math.sign(k) === Math.sign(q) ? `, <b>코스피·코스닥 모두 ${k < 0 ? '내린' : '오른'} 날</b>이에요` : `, <b>대형주와 중소형주가 엇갈린 날</b>이에요`;
+    R.push('한국: ' + t + '.'); }
   // 주의: 변동성·쏠림·과열 신호가 기준을 넘을 때만
   const W = [], vx = D.q['^VIX'], fg = D.fng && D.fng[0], dB = D.dv && D.dv.BTC, kst = new Date(Date.now() + 9 * 3600e3), wkd = kst.getUTCDay() === 0 || kst.getUTCDay() === 6;
   if (vx && vx.p >= 25) W.push(`공포지수 VIX ${vx.p.toFixed(1)}: 25를 넘으면 하루 변동이 평소보다 커지는 구간이에요.`);
@@ -3784,9 +3857,7 @@ function renderRead(){
   if (dB && dB.hf > 30) W.push(`BTC 펀딩비 연 ${dB.hf.toFixed(0)}%: 롱이 많이 쌓여 있어서 급락하면 강제 청산이 연쇄로 나올 수 있어요.`);
   if (dB && dB.hf < -10) W.push(`BTC 펀딩비 연 ${dB.hf.toFixed(0)}%: 숏이 몰려 있어서 반등하면 급등(숏 청산)이 나올 수 있어요.`);
   if (dB && dB.top && dB.all) { const lp = r => r / (1 + r) * 100; if (lp(dB.all) - lp(dB.top) >= 5 && lp(dB.all) >= 70) W.push(`일반 계정 롱 ${lp(dB.all).toFixed(0)}% > 고수 ${lp(dB.top).toFixed(0)}%: 개인이 더 롱에 쏠려 있어요. 더 빠지면 개인 청산 물량이 나올 수 있어요.`); }
-  { const L2 = window.LIVE, kp = L2 && L2.tick && L2.tick.bithumb && L2.fx ? (L2.tick.bithumb / L2.fx - 1) * 100 : null;
-    if (kp != null && kp >= 2.5) W.push(`김프 ${f(kp)}: 국내에서 코인을 사면 해외보다 그만큼 비싸게 사는 거예요.`); }
-  if (ok('KRW=X') && Math.abs(z('KRW=X')) >= 1.5) W.push(`원/달러가 평소의 ${Math.abs(z('KRW=X')).toFixed(1)}배 움직였어요(${f(c('KRW=X'))}). 미국주식 원화 손익과 김프 계산이 크게 흔들려요.`);
+  if (ok('KRW=X') && Math.abs(z('KRW=X')) >= 1.5) W.push(`원/달러가 평소의 ${Math.abs(z('KRW=X')).toFixed(1)}배 움직였어요(${f(c('KRW=X'))}). 미국주식 원화 손익이 크게 흔들려요.`);
   if (wkd) W.push('주말이라 주식·선물 장이 닫혀 있고 코인만 움직여요. 월요일 장이 열릴 때 그 사이 움직임이 한꺼번에 반영될 수 있어요.');
   // 결론: 분위기 + 주도 자산 + 주의 개수
   const rk = ['NQ=F', 'BTC-USD', '^KS11', '^SOX'].filter(s => ok(s) && fresh(s)), upN = rk.filter(s => c(s) > 0).length;
@@ -3794,6 +3865,7 @@ function renderRead(){
   const lead = Object.keys(META).filter(s => D.q[s] && fresh(s)).sort((a, b) => Math.abs(sc(b)) - Math.abs(sc(a))).slice(0, 2).map(s => `<b class="${c(s) > 0 ? 'up' : 'down'}">${esc(META[s][1])} ${f(c(s)).replace(/<[^>]+>/g, '')}</b>`).join(' · ');   // 지금 열린 시장 중에서, 오르면 빨강·내리면 파랑
   const con = mood ? `${mood}이에요${lead ? ` (가장 크게 움직인 것: ${lead})` : ''}. ${W.length >= 3 ? '불안 신호가 여러 개 겹쳐 있어서 <b>변동성이 큰 구간</b>이에요. 새로 들어가기보다 정해 둔 규칙대로만 움직이는 게 좋은 날이에요.' : W.length ? '주의할 신호가 있어요. 아래 주의를 확인하세요.' : '눈에 띄는 과열·공포 신호는 없어요.'}` : '';
   $('mkRead').innerHTML = R.length ? `<h3>오늘의 시장 읽기</h3>${con ? `<div class="mk-con"><b class="h">결론</b>${con}</div>` : ''}${rdGroups(R)}${W.length ? `<div class="mk-warn"><b class="h">⚠️ 주의</b><ul>${W.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}<p class="hint" style="margin-top:6px">지표끼리 견줘 규칙으로 만든 설명이에요. 이유는 "왜 움직였나" 뉴스로 확인하세요.</p>` : '';
+  rvWatch($('mkRead'));
 }
 // 기간 차트(야후 차트 중계)
 const RNG = [['1d','1일','5m'],['5d','1주','30m'],['1mo','1달','1d'],['6mo','6달','1d'],['1y','1년','1d'],['5y','5년','1wk'],['max','전체','1mo']];
