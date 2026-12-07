@@ -5,8 +5,9 @@
 /* 레이아웃: 왼쪽 조건 패널(데스크톱 고정) + 오른쪽 결과. 모바일은 위아래로 쌓임.
    색: 한국 시장 관례대로 상승/수익=빨강, 하락/매수구간=파랑 */
 :root{
-  --sky:linear-gradient(160deg,#ffecd2 0%,#fcb69f 38%,#e9a6c0 58%,#c3a9e8 76%,#a1c4fd 100%); --glass:rgba(255,248,240,.72); --veil:rgba(251,246,238,.55);
-  --bg:#FBF6EE; --panel:#ffffff; --ink:#2A2630; --muted:#645C6A; --line:#EADFCF; --soft:#F5EEE3;
+  --sky:linear-gradient(180deg,#efe8fb 0%,#fbf1f3 45%,#fff5ec 100%); --glass:rgba(255,255,255,.78); --veil:rgba(255,255,255,0);
+  --bg:#F7F3FA; --panel:#ffffff; --ink:#1E1A2B; --muted:#675F75; --line:#E8E1EF; --soft:#F4F0F8;
+  --dusk:radial-gradient(120% 90% at 100% 0%,rgba(255,170,120,.55) 0,rgba(255,170,120,0) 60%),radial-gradient(90% 80% at 0% 100%,rgba(120,90,220,.45) 0,rgba(120,90,220,0) 60%),linear-gradient(135deg,#2e1f6b 0%,#6a3a96 38%,#c4577f 72%,#ef8a64 100%);
   --up:#d9343a; --down:#1f62d0; --proxy:#f3ead3; --proxy-ink:#8a6a1d; --usdt:#15213a; --btc:#9aa6b8; --ma:#b7791f; --closed:#e9edf3;
   --font:"Pretendard Variable",Pretendard,-apple-system,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --mono:"Pretendard Variable",Pretendard,-apple-system,system-ui,"Apple SD Gothic Neo",sans-serif;   /* 숫자도 같은 글꼴, 자릿수 정렬은 body의 tnum */
@@ -61,7 +62,7 @@ main{display:flex;flex-direction:column;gap:18px;min-width:0}
 .kpi .v{font:500 23px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .kpi .s{font-size:13.5px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
 .up{color:var(--up)} .down{color:var(--down)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(120,60,90,.05),0 6px 18px rgba(120,60,90,.06);padding:16px 16px 12px;min-width:0}
+.card{background:var(--panel);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:20px;box-shadow:0 1px 3px rgba(40,20,80,.05),0 12px 32px rgba(60,30,110,.08);padding:16px 16px 12px;min-width:0}
 .card h2{font-size:17px;font-weight:700;margin:0;letter-spacing:-.02em}
 .card .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 14px;margin-bottom:8px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
@@ -535,12 +536,26 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .td-sum .r b{display:block;font:800 17px var(--mono);letter-spacing:-.02em}
 .td-sum .r small{display:block;font:600 12px var(--font);color:var(--muted)}
 .td-sum .ch{flex:none;color:var(--muted);font-size:18px}
+/* ---- 오늘: 노을 히어로(원본 CSS 그림: 해·별·언덕) ---- */
+.td-dusk{position:relative;background:var(--dusk);border-radius:26px;padding:22px 18px 18px;margin-bottom:22px;overflow:hidden;box-shadow:0 18px 40px rgba(70,30,110,.25)}
+.td-dusk>*{position:relative}
+.xb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;background:var(--xc);color:#fff;font:800 11px/1 var(--font);vertical-align:-3px;margin-right:5px}
+.seg .xd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--xc);margin-right:5px;vertical-align:1px}
+.td-dusk .td-hi small{color:rgba(255,236,220,.85)}
+.td-dusk .td-hi b{color:#fff;font-size:27px;text-shadow:0 2px 12px rgba(40,10,60,.25)}
+.td-dusk .td-hi{margin:2px 2px 18px}
+.td-dusk .td-sch{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(255,255,255,.6)}
+.td-dusk .td-sum{background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.6);margin-bottom:0;box-shadow:0 10px 30px rgba(40,10,70,.25)}
+.td-dusk .td-sch .t,.td-dusk .td-sch .lb,.td-dusk .td-sum a{color:#1E1A2B}
+.td-dusk .td-sum .l small,.td-dusk .td-sum .r small,.td-dusk .td-sum .ch,.td-dusk .td-sch .n{color:#6a6478}
+@media (min-width:900px){.td-dusk{padding:30px 28px 24px}.td-dusk .td-hi{margin-bottom:22px}.td-dusk .td-hi b{font-size:32px}}
+@media (max-width:760px){.td-dusk{margin:-20px calc(-1*max(16px,env(safe-area-inset-left,0px))) 20px;border-radius:0 0 28px 28px;padding-top:26px}}
 .td-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 12px}
 .td-top h2{margin:0;font:800 22px var(--font);letter-spacing:-.03em;color:var(--ink)}
 .td-top span{font:600 14px var(--font);color:var(--muted);background:var(--glass);border-radius:999px;padding:4px 12px}
 .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 @media (max-width:760px){.td-grid{grid-template-columns:minmax(0,1fr)}}
-.td-sec{--a:#c9b8a6;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--a);border-radius:16px;padding:14px 16px 12px;box-shadow:0 1px 2px rgba(120,60,90,.05),0 6px 18px rgba(120,60,90,.06);min-width:0}
+.td-sec{--a:#c9b8a6;background:var(--panel);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:20px;padding:16px 18px 14px;box-shadow:0 1px 3px rgba(40,20,80,.05),0 12px 32px rgba(60,30,110,.08);min-width:0}
 .td-sec.wide{grid-column:1/-1}
 @media (min-width:900px){.td-sec.k-kimp.wide{display:grid;grid-template-columns:minmax(240px,auto) minmax(0,1fr);column-gap:32px;align-items:start}.td-sec.k-kimp.wide>h3{grid-column:1/-1}.td-sec.k-kimp.wide>.td-hero{grid-column:1;grid-row:2/span 3}.td-sec.k-kimp.wide>:not(h3):not(.td-hero){grid-column:2}.td-sec.k-kimp.wide>p.hint:first-of-type{margin-top:0!important}}
 .td-sec.k-kimp{--a:#f07aa6} .td-sec.k-us{--a:#7aaee0} .td-sec.k-ipo{--a:#f0a06a} .td-sec.k-ymf{--a:#6cc49e}
@@ -712,9 +727,11 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 </div>
 
 <div class="wrap" id="tab-today" hidden>
+  <div class="td-dusk">
   <div class="td-hi"><small id="tdHi">안녕하세요</small><b id="tdHead">오늘 챙길 것을 모았어요</b></div>
   <div class="td-sch" id="tdSch" hidden role="button" tabindex="0"></div>
   <div class="td-sum" id="tdSum"></div>
+  </div>
   <div class="td-top"><h2>오늘 할 일</h2><span id="tdDate"></span></div>
   <div class="td-grid" id="tdBody"><p class="td-empty">불러오는 중…</p></div>
   <p class="hint" style="margin-top:12px">공모주 일정은 38커뮤니케이션 자료, 김프는 빗썸 실시간 시세 기준입니다. 자세한 건 각 탭에서 봅니다.</p>
@@ -1154,7 +1171,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <section class="card">
     <div class="head"><h2>이벤트</h2><p class="hint" id="evAt"></p></div>
     <div class="seg earn-tabs" id="evKind" style="margin-bottom:12px"><button type="button" data-v="cx" aria-pressed="true">코인 거래소</button><button type="button" data-v="sec" aria-pressed="false">증권사</button></div>
-    <div class="rt-evf" id="cxF"><div class="field"><span>거래소</span><div class="seg" id="cxX"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="업비트" aria-pressed="false">업비트</button><button type="button" data-v="빗썸" aria-pressed="false">빗썸</button></div></div><div class="field"><span>받는 방식</span><div class="seg" id="cxHow"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="선착순" aria-pressed="false">선착순</button><button type="button" data-v="전원" aria-pressed="false">모두 지급</button><button type="button" data-v="추첨" aria-pressed="false">추첨</button><button type="button" data-v="랭킹" aria-pressed="false">랭킹</button><button type="button" data-v="에어드랍" aria-pressed="false">에어드랍</button></div></div></div>
+    <div class="rt-evf" id="cxF"><div class="field"><span>거래소</span><div class="seg" id="cxX"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="업비트" aria-pressed="false"><i class="xd" style="--xc:#1763d8"></i>업비트</button><button type="button" data-v="빗썸" aria-pressed="false"><i class="xd" style="--xc:#f37321"></i>빗썸</button><button type="button" data-v="고팍스" aria-pressed="false"><i class="xd" style="--xc:#12a08a"></i>고팍스</button><button type="button" data-v="디지털엑스" aria-pressed="false"><i class="xd" style="--xc:#6b4bd8"></i>디지털엑스</button></div></div><div class="field"><span>받는 방식</span><div class="seg" id="cxHow"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="입금" aria-pressed="false">입금</button><button type="button" data-v="거래금액" aria-pressed="false">거래 금액</button><button type="button" data-v="선착순" aria-pressed="false">선착순</button><button type="button" data-v="전원" aria-pressed="false">모두 지급</button><button type="button" data-v="추첨" aria-pressed="false">추첨</button><button type="button" data-v="랭킹" aria-pressed="false">랭킹</button><button type="button" data-v="에어드랍" aria-pressed="false">에어드랍</button></div></div><div class="field"><span>정렬</span><div class="seg" id="cxSort"><button type="button" data-v="tot" aria-pressed="true">경품 큰 순</button><button type="button" data-v="end" aria-pressed="false">마감 순</button></div></div></div>
     <div class="rt-evf" id="rtEvF"><label class="field"><span>증권사</span><select id="rtEvCo"><option value="">전체</option></select></label><div class="field"><span>분야</span><div class="presets" id="rtEvCat"></div></div><div class="field"><span>대상</span><div class="seg" id="rtEvTgt"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="신규" aria-pressed="false">신규</button><button type="button" data-v="기존" aria-pressed="false">기존</button></div></div><div class="field"><span>받는 방식</span><div class="seg" id="rtEvHow"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="전원" aria-pressed="false">모두 지급</button><button type="button" data-v="선착순" aria-pressed="false">선착순</button><button type="button" data-v="추첨" aria-pressed="false">추첨</button><button type="button" data-v="?" aria-pressed="false">확인 필요</button></div></div><label class="earn-chk"><input type="checkbox" id="rtEvAmt">혜택 금액 적힌 것만</label></div>
     <div id="evRows" class="er-list"></div>
     <p class="hint" id="evNote" style="margin-top:12px"></p>
@@ -3840,6 +3857,14 @@ $('mkMap').addEventListener('click', e => {
   if (SEL && matchMedia('(max-width:900px)').matches) $('mkWhyCard').scrollIntoView({behavior: 'smooth', block: 'start'}); });
 $('mkWhyCard').addEventListener('click', e => { if (e.target.closest('[data-auto]')) { e.preventDefault(); SEL = null; renderMap(); renderWhy(); return; }
   const r = e.target.closest('[data-r]'); if (r) { RG = r.dataset.r; document.querySelectorAll('.mk-rng button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === RG)); $('mkCh').innerHTML = '<p class="hint">차트 불러오는 중…</p>'; drawCh(); } });
+let mtAt = 0;
+window.mktToday = () => {
+  if (Date.now() - mtAt > 3e5 && !document.hidden) { mtAt = Date.now();
+    fetch(PROXY + '/mkt').then(r => r.ok ? r.json() : null).then(j => { if (j && j.q) { D = j; try { localStorage.setItem('mkt-last', JSON.stringify(j)); } catch(e){} window.todayRender && window.todayRender(); } }).catch(() => {}); }
+  if (!D || !D.q) return null;
+  const g = s => ({c: chg(D.q[s]), st: D.q[s] && !fresh(s) ? basis(s) : ''});
+  return {ks: g('^KS11'), nq: g('^IXIC')};
+};
 window.marketShow = () => { if (D) { renderMood(); renderRead(); renderMap(); renderWhy(); } load(); renderIssues(); if (!timer) timer = setInterval(load, 60000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('tab-market').hidden) load(); });
 if (!$('tab-market').hidden) window.marketShow();
@@ -3890,9 +3915,9 @@ function renderTop(T, k, L, A){
   todo += td.length;
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', td.length ? esc(td.map(e => e[1]).join(' · ')) : '오늘은 일정 없음', td.length ? td.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
-  if (RATE) { const c = RATE.cma.slice().sort((a, b) => b.r - a.r)[0];
-    R.push(row('#rate', 'CMA 최고 금리 · ' + esc(c.co), esc(c.n), c.r.toFixed(2) + '%', c.d ? c.d.slice(5).replace('-', '/') + ' 공시' : '', '')); }
-  else rateLoad();
+  const M = window.mktToday && window.mktToday();
+  if (M) { const pc = v => v == null ? '–' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%', cl = v => v > 0 ? 'up' : v < 0 ? 'down' : '', it = (n, q) => `${n} <span class="${cl(q.c)}">${pc(q.c)}</span>`, st = [M.ks.st && '코스피 ' + M.ks.st, M.nq.st && '나스닥 ' + M.nq.st].filter(Boolean).join(' · ');
+    R.push(row('#market', '시장' + (st ? ' · ' + st : ''), it('코스피', M.ks) + ' &nbsp;' + it('나스닥', M.nq), '', '', '')); }
   if (US_LAST) { const u = US_LAST, v = u.day; R.push(row('#etf', '미국주식 · 최근 거래일', `평가액 ${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원`, v == null ? '–' : (v >= 0 ? '+' : '−') + Math.round(Math.abs(v) / 1e4).toLocaleString('ko-KR') + '만원', '하루 손익', v > 0 ? 'up' : v < 0 ? 'down' : '')); }
   $('tdSum').innerHTML = R.join('');
   $('tdHead').textContent = todo ? `오늘 챙길 일이 ${todo}개 있어요` : '오늘은 급한 일이 없어요';
@@ -4314,7 +4339,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#earn') { s
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
 const $ = id => document.getElementById(id);
-let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 1, evCat = '', evTgt = '', evHow = '', evK = 'cx', cxX = '', cxHow = '';
+let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 1, evCat = '', evTgt = '', evHow = '', evK = 'cx', cxX = '', cxHow = '', cxSort = 'tot';
 // 우대조건 종류: 상품 설명 글에서 낱말로 찾는다. 사용자가 할 수 있다고 고른 것만 채운다고 본다
 const CK = [
   ['first', '첫 거래·신규', /첫\s?거래|신규\s?고객|최초\s?(가입|거래)|가입\s?이력이?\s?(전혀\s?)?없|처음\s?거래/],
@@ -4491,15 +4516,18 @@ function evOpts(){
 }
 function cxRows(){
   const today = new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
-  const L = (D.cx || []).filter(x => (!x.end || x.end >= today) && (!cxX || x.x === cxX) && (!cxHow || (x.hw || []).includes(cxHow)));
-  L.sort((a, b) => (a.end || '9') < (b.end || '9') ? -1 : (a.end || '9') > (b.end || '9') ? 1 : (b.pub || '') < (a.pub || '') ? -1 : 1);
-  const HN = {전원: '모두 지급'};
+  const has = (x, h) => h === '입금' ? !!x.dep : h === '거래금액' ? !!(x.trd && x.trd.length) : (x.hw || []).includes(h);
+  const L = (D.cx || []).filter(x => (!x.end || x.end >= today) && (!cxX || x.x === cxX) && (!cxHow || has(x, cxHow)));
+  const byEnd = (a, b) => (a.end || '9') < (b.end || '9') ? -1 : (a.end || '9') > (b.end || '9') ? 1 : 0;
+  L.sort(cxSort === 'tot' ? (a, b) => (b.tot || 0) - (a.tot || 0) || byEnd(a, b) : (a, b) => byEnd(a, b) || (b.tot || 0) - (a.tot || 0));
+  const HN = {전원: '모두 지급'}, XC = {업비트: ['U', '#1763d8'], 빗썸: ['B', '#f37321'], 고팍스: ['G', '#12a08a'], 디지털엑스: ['D', '#6b4bd8']}, xb = n => { const c = XC[n] || ['?', '#888']; return '<span class="xb" style="--xc:' + c[1] + '" aria-hidden="true">' + c[0] + '</span>' + esc(n); }, kw = v => v >= 1e8 ? (v / 1e8).toFixed(v >= 1e9 ? 0 : 1).replace(/\.0$/, '') + '억' : Math.round(v / 1e4).toLocaleString('ko-KR') + '만';
   return L.map((x, i) => {
     const dd = x.end ? Math.round((new Date(x.end) - new Date(today)) / 864e5) : null;
     const per = x.end ? (x.start ? x.start.slice(5).replace('-', '.') : '') + ' ~ ' + x.end.slice(5).replace('-', '.') : (x.pub ? x.pub.slice(5).replace('-', '.') + ' 게시 · 기간은 공지 확인' : '');
-    const tg = (x.hw || []).map(h => HN[h] || h).concat(x.apply ? ['참여 신청 필요'] : []);
-    const more = '<pre>' + (x.x === '빗썸' ? '빗썸은 공지 본문을 읽지 않아(봇 차단) 기간·조건은 공지에서 확인하세요.' : '방식·기간은 업비트 공지 본문에서 읽었어요. 선착순은 수량이 다 떨어지면 일찍 끝나요.') + '</pre>' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">공식 공지 ↗</a>' : '');
-    return row(i, x.x + x.title, esc(x.title), esc(x.x) + ' · ' + per, tg.length ? tg : ['방식 확인 필요'], dd == null ? '' : '<span class="rt-dday">' + (dd <= 0 ? '오늘 마감' : 'D-' + dd) + '</span>', '', more);
+    const tg = [].concat(x.dep ? ['💰 ' + x.dep] : [], x.trd && x.trd.length ? ['📈 거래 ' + x.trd.map(kw).join('·') + '원 이상'] : [], (x.hw || []).map(h => HN[h] || h), x.apply ? ['참여 신청 필요'] : []);
+    const more = (x.tot ? '<b>총 경품</b><pre>약 ' + kw(x.tot) + '원 (' + esc(x.totw || '') + ')</pre>' : '') + '<pre>' + (x.x === '업비트' || x.x === '고팍스' ? '방식·기간·조건은 공지 본문에서 읽었어요. 선착순은 수량이 다 떨어지면 일찍 끝나요.' : x.x + '는 공지 제목만 읽어서 기간·조건은 공지에서 확인하세요.') + '</pre>' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">공식 공지 ↗</a>' : '');
+    const big = x.tot >= 1e8 ? ' style="color:var(--up)"' : '';
+    return row(i, x.x + x.title, esc(x.title), xb(x.x) + ' · ' + per, tg.length ? tg : ['방식 확인 필요'], x.tot ? '<span' + big + '>' + kw(x.tot) + '</span>' : '<span class="hint">금액 미표기</span>', dd == null ? '' : (dd <= 0 ? '오늘 마감' : 'D-' + dd), more);
   }).join('');
 }
 function evRender(){
@@ -4509,7 +4537,7 @@ function evRender(){
   $('evRows').innerHTML = (evK === 'cx' ? cxRows() : evRows()) || '<p class="hint">조건에 맞는 진행 중 이벤트가 없어요.</p>';
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   $('evAt').textContent = '코인 거래소 ' + (D.cx || []).length + ' · 증권사 ' + (D.ev || []).length + ' · ' + at + ' 수집';
-  $('evNote').innerHTML = evK === 'cx' ? '출처: 업비트 공지 이벤트 목록·본문, 빗썸 공식 Open API 공지(최근 20건, 지나간 건 쌓아 둠). 마감 가까운 순이에요. 받는 방식은 공지 문구(선착순·추첨·TOP 랭킹·전원)로 나눈 거라, 한 이벤트에 여러 방식이 섞여 있을 수 있어요.'
+  $('evNote').innerHTML = evK === 'cx' ? '출처: 업비트 공지 목록·본문, 빗썸·고팍스·디지털엑스 공식 Open API 공지(최근 20건이라 지나간 건 쌓아 둠). 코인원은 robots.txt로 전부 막혀 있어 읽지 않아요. 경품 금액은 공지의 "총 ○원"을 쓰고, 코인 수량으로만 적혀 있으면 지금 업비트(없으면 빗썸) 시세로 환산했어요. 💰는 (선착순) 입금·순입금 조건, 📈는 일정 금액 이상 거래 조건이에요.'
     : '출처: 각 증권사 공식 이벤트 게시판. 마감 가까운 순이에요. 받는 방식은 공지 문구(선착순·추첨·전원 지급 등)로 나눴고, 문구가 없으면 "확인 필요"예요. \'최대 금액\'은 조건을 다 채웠을 때 기준이에요.';
 }
 function render(){
@@ -4560,7 +4588,7 @@ setAmt(amt); opts();
 window.rateShow = load;
 if (!$('tab-rate').hidden) load();
 const segPick = (id, set) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); for (const c of $(id).children) c.setAttribute('aria-pressed', c === b); open = null; evRender(); });
-segPick('rtEvHow', v => evHow = v); segPick('cxX', v => cxX = v); segPick('cxHow', v => cxHow = v); segPick('evKind', v => evK = v);
+segPick('rtEvHow', v => evHow = v); segPick('cxX', v => cxX = v); segPick('cxSort', v => cxSort = v); segPick('cxHow', v => cxHow = v); segPick('evKind', v => evK = v);
 $('evRows').addEventListener('click', e => { const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a') || e.target.closest('.rt-more')) return; open = open === r.dataset.k ? null : r.dataset.k; evRender(); });
 window.eventShow = async () => { if (!D) { $('evRows').innerHTML = '<p class="hint">불러오는 중…</p>'; await load(); } evRender(); };
 if (!$('tab-event').hidden) window.eventShow();

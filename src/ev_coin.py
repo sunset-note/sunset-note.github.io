@@ -1,7 +1,8 @@
 # 코인 거래소 이벤트: 업비트·빗썸 공식 공지 API만 읽는다(로그인·우회 없음).
 #   업비트: api-manager.upbit.com 공지 목록(category=event) + 공지 본문(이벤트 기간·방식)
 #   빗썸: api.bithumb.com/v1/notices (공식 Open API, 최근 20건뿐) 중 '이벤트' 분류. 본문 페이지는 봇 차단이라 읽지 않는다
-# 결과 한 건: {x 거래소, title, start, end, url, hw[방식들], pub 게시일}
+#   고팍스·디지털엑스(구 코빗): 각 사 공식 Open API 공지(최근 20건). 코인원은 robots.txt가 전부 막고 공지 API가 없어 읽지 않는다
+# 결과 한 건: {x 거래소, title, start, end, url, hw[방식들], pub 게시일, tot 총 경품(원), totw 환산 근거, dep 입금 조건, trd 거래 금액 조건들}
 import json, re, sys, time, html, urllib.request, datetime
 
 UA = {"User-Agent": "Mozilla/5.0 (sunset-note rate collector)", "Accept": "application/json"}
@@ -70,7 +71,8 @@ def upbit():
             out.append({"x": "업비트", "title": n["title"].strip(), "start": st, "end": en, "pub": pub,
                         "url": "https://upbit.com/service_center/notice?id=%d" % n["id"],
                         "hw": _how(n["title"] + " " + body[:4000]),
-                        "apply": bool(re.search(r"참여\s*(신청|하기)|신청\s*(필수|해\s*주)", body))})
+                        "apply": bool(re.search(r"참여\s*(신청|하기)|신청\s*(필수|해\s*주)", body)),
+                        "_b": body[:6000]})
     return out
 
 def bithumb():
@@ -83,16 +85,95 @@ def bithumb():
                     "url": n.get("pc_url", ""), "hw": _how(n["title"]), "apply": None})
     return out
 
+def gopax():
+    # 고팍스 공식 Open API 공지(최근 20건, 본문 포함)
+    out, today = [], _today()
+    for n in _get("https://api.gopax.co.kr/notices?limit=20"):
+        t = n.get("title", "")
+        if "이벤트" not in t or re.search(r"종료|당첨자|지급\s*(완료|안내)", t):
+            continue
+        body = _txt(n.get("content", ""))
+        st, en = _period(body)
+        if not en:
+            ds = sorted({"%s-%02d-%02d" % (m.group(1), int(m.group(2)), int(m.group(3))) for m in re.finditer(r"(20\d\d)[-.]\s*(\d{1,2})[-.]\s*(\d{1,2})", body)})
+            if ds: st, en = st or ds[0], ds[-1]
+        if en and en < today:
+            continue
+        pub = str(n.get("createdAt", ""))[:10]
+        out.append({"x": "고팍스", "title": re.sub(r"^\[[^\]]*\]\s*", "", t).strip(), "start": st, "end": en, "pub": pub,
+                    "url": "https://www.gopax.co.kr/notice/%s" % n.get("id", ""), "hw": _how(t + " " + body[:4000]),
+                    "apply": bool(re.search(r"참여\s*신청|응모\s*(필수|하기)|신청\s*필수", body)), "_b": body[:6000]})
+    return out
+
+def digitalx():
+    # 디지털엑스(구 코빗) 공식 Open API 공지(최근 20건, 제목만)
+    out = []
+    for n in _get("https://api.korbit.co.kr/v2/notices")["data"]:
+        t = n.get("title", "")
+        if "이벤트" not in t or re.search(r"종료|당첨자|지급\s*(완료|안내)", t):
+            continue
+        pub = datetime.datetime.utcfromtimestamp(n.get("createdAt", 0) / 1000 + 9 * 3600).strftime("%Y-%m-%d")
+        out.append({"x": "디지털엑스", "title": t.strip(), "start": pub, "end": "", "pub": pub, "url": n.get("url", ""), "hw": _how(t), "apply": None})
+    return out
+
+# ---- 중요도: 선착순 (순)입금, 거래 금액 조건, 총 경품 규모(원화 환산) ----
+_KRW = re.compile(r"총\s*([\d.,]+)\s*(억|천만|만)?\s*원")
+_TOK = re.compile(r"총\s*([\d,]+(?:\.\d+)?)\s*([A-Z][A-Z0-9]{1,11})\b")
+_UNIT = {None: 1, "": 1, "만": 1e4, "천만": 1e7, "억": 1e8}
+_PX = {}
+def _price(sym):
+    if sym in _PX: return _PX[sym]
+    v = None
+    for u in ("https://api.upbit.com/v1/ticker?markets=KRW-%s" % sym, "https://api.bithumb.com/v1/ticker?markets=KRW-%s" % sym):
+        try:
+            j = _get(u)
+            if isinstance(j, list) and j: v = float(j[0]["trade_price"]); break
+        except Exception:
+            pass
+    _PX[sym] = v
+    return v
+
+def _amt(s):
+    """'100만 원', '1,000만원', '1억 원' 같은 금액 → 원"""
+    m = re.match(r"([\d.,]+)\s*(억|천만|백만|만)?\s*원", s)
+    if not m: return 0
+    return float(m.group(1).replace(",", "")) * {"억": 1e8, "천만": 1e7, "백만": 1e6, "만": 1e4}.get(m.group(2), 1)
+
+def _feat(x):
+    t = x["title"]; b = x.pop("_b", "") or ""
+    tb = t + " " + b
+    # 총 경품: 원화로 적혀 있으면 그대로, 코인 수량이면 지금 원화 시세로 환산(업비트→빗썸 순)
+    tot, how = 0, ""
+    m = _KRW.search(tb)
+    if m:
+        tot = float(m.group(1).replace(",", "")) * _UNIT.get(m.group(2), 1); how = "공지 원화 표기"
+    else:
+        m = _TOK.search(tb)
+        if m:
+            px = _price(m.group(2))
+            if px: tot = float(m.group(1).replace(",", "")) * px; how = "%s %s × 지금 시세" % (m.group(1), m.group(2))
+    if tot: x["tot"] = int(tot); x["totw"] = how
+    # 선착순 입금·순입금
+    if re.search(r"선착순.{0,30}(순입금|입금)|(순입금|입금).{0,30}선착순", tb): x["dep"] = "선착순 입금"
+    elif re.search(r"순입금", tb): x["dep"] = "순입금"
+    # 거래 금액 조건: '100만 원 이상 거래', '누적 거래대금 1,000만 원'
+    th = set()
+    for m in re.finditer(r"([\d.,]+\s*(?:억|천만|백만|만)?\s*원)\s*이상\s*(?:누적\s*)?(?:거래|매수|매도)|(?:누적\s*)?거래(?:대금|금액)?\s*([\d.,]+\s*(?:억|천만|백만|만)?\s*원)\s*이상", tb):
+        v = _amt((m.group(1) or m.group(2)).replace(" ", ""))
+        if 1e5 <= v <= 1e10: th.add(int(v))
+    if th: x["trd"] = sorted(th)
+    return x
+
 def collect():
     res = []
-    for nm, f in (("업비트", upbit), ("빗썸", bithumb)):
+    for nm, f in (("업비트", upbit), ("빗썸", bithumb), ("고팍스", gopax), ("디지털엑스", digitalx)):
         try:
             res += f()
         except Exception as e:
             print("[ev_coin] %s 건너뜀: %s" % (nm, str(e)[:200]), file=sys.stderr)
-    return res
+    return [_feat(x) for x in res]
 
 if __name__ == "__main__":
     L = collect()
-    for x in L: print(x["x"], x["pub"], x["start"], "~", x["end"], x["hw"], x["title"][:60])
+    for x in L: print(x["x"], x["start"], "~", x["end"], x["hw"], x.get("tot"), x.get("totw"), x.get("dep"), x.get("trd"), x["title"][:50])
     print(len(L))
