@@ -284,25 +284,40 @@ def ev_flash(now):
     return out
 
 def ev_gate(now):
-    # 게이트 공식 공개 API. 풀별 보상 수량은 자료에 없어 공식 APR만 쓴다
-    out = []
+    # 게이트 공식 공개 API. 풀별 보상 수량은 자료에 없다.
+    # 공식 APR × 예치액으로 되짚은 보상 합이 실제 총 보상보다 2~6배 컸다(2026-12-08 XAUT 2.34배, INFI 5.74배).
+    # 그래서 풀 사이 비율은 공식 APR을 따르되, 합이 총 보상과 같아지게 줄인 값을 예상 APR로 쓴다(xa=1 표시)
+    out, pc = [], {}
+    def price(c):
+        if c in COINS: return 1.0
+        if c not in pc:
+            try: pc[c] = float(get(f'https://api.gateio.ws/api/v4/spot/tickers?currency_pair={c}_USDT')[0]['last'])
+            except Exception: pc[c] = None
+        return pc[c]
     for p in get('https://api.gateio.ws/api/v4/launch/project-list'):
         if p.get('project_state') != 1 or p['end_timest'] <= now:
             continue
         pools, cd = [], []
+        days = max((p['end_timest'] - p['start_timest']) / 86400, 1e-9)
         for r in p['reward_pools']:
             ap = float(r['rate_year'])
             pools.append(dict(c=r['coin'], ap=ap, exp=None, rew=None, st=float(r['already_buy_total_amount']), cap=float(r['personal_max_amount'] or 0), v=False))
             if r.get('limit_rule') == 3 and '순입금 조건' not in cd:   # 게이트 화면의 Net Deposit 표시
                 cd.append('순입금 조건')
+        rp = price(p['name'])
+        imp = [q['ap'] / 100 * q['st'] * (price(q['c']) or 0) * days / 365 for q in pools]
+        if rp and all(price(q['c']) for q in pools) and sum(imp) > 0:
+            k = float(p['total_amount']) * rp / sum(imp)
+            for q, v in zip(pools, imp):
+                q['exp'] = round(q['ap'] * k, 2); q['rew'] = round(float(p['total_amount']) * v / sum(imp), 4); q['xa'] = 1
         out.append(dict(x='gate', k='pool', ti=f"{p['name']} Launchpool", rc=p['name'], rw=f"{float(p['total_amount']):,.0f} {p['name']}", c=[q['c'] for q in pools], end=p['end_timest'], start=p['start_timest'], cd=cd, url='https://www.gate.com/launchpool', pools=pools))
     return out
 
 def ev_bitget(now):
     # PoolX(런치풀): status 2가 진행 중
     d = get('https://www.bitget.com/v1/finance/poolx/product/page/list/new', {'pre': '0', 'pageNo': 1, 'pageSize': 20, 'status': 2})['data']['items']
-    px = {x['symbol']: float(x['lastPr']) for x in get('https://api.bitget.com/api/v2/spot/market/tickers')['data'] if x.get('lastPr')}
-    price = lambda c: 1.0 if c in COINS else px.get(c + 'USDT')
+    px = {x['symbol'].upper(): float(x['lastPr']) for x in get('https://api.bitget.com/api/v2/spot/market/tickers')['data'] if x.get('lastPr')}
+    price = lambda c: 1.0 if c in COINS else px.get(c.upper() + 'USDT')   # rSPCX처럼 소문자가 섞인 코인도 시세표는 대문자
     out = []
     for p in d:
         start, end = int(p['startTime']) / 1000, int(p['endTime']) / 1000

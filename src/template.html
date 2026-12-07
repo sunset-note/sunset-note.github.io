@@ -191,6 +191,15 @@ th:first-child,td:first-child{text-align:left}
 .lp tr:last-child td{border-bottom:0}
 .lp th:first-child,.lp td:first-child{text-align:left;font-weight:700}
 .lp .lp-exp{font-weight:800;color:var(--up)}
+.lp .lp-na{font-size:11px;font-weight:500;color:var(--muted)}
+.lp-top{grid-column:1/-1;position:relative;display:grid;gap:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac,#6a3a96) 14%,var(--panel)),var(--panel));border-color:color-mix(in srgb,var(--ac,#6a3a96) 35%,var(--line))}
+.lp-top .lp-tk small{display:block;font-size:12px;color:var(--muted)}
+.lp-top .lp-tk b{display:block;font-size:34px;line-height:1.1;font-weight:800;color:var(--up);font-variant-numeric:tabular-nums}
+.lp-top .lp-tk span{font-size:13px;color:var(--ink)}
+.lp-top .lp-tm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lp-top .lp-tm small{display:block;font-size:11px;color:var(--muted)}
+.lp-top .lp-tm b{font-size:14px;font-variant-numeric:tabular-nums}
+.lp-top .lp-go{position:absolute;top:14px;right:14px}
 .lp-mini{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:10px;font-weight:700;align-items:center;justify-content:center;margin-right:6px;vertical-align:-1px}
 .lp-empty{font-size:13px;color:var(--muted);margin:0}
 .ev-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px}
@@ -4241,7 +4250,11 @@ let view = 'prod', lpMode = 'ev';
 function renderEv(){
   const onlyS = $('evStable').checked, now = Date.now() / 1000, wantPool = view === 'pool';
   const all = (window.__ev || []).filter(e => e.end > now && !off.has(e.x));
-  const list = all.filter(e => (e.k === 'pool') === wantPool && (!coin || !wantPool && e.c.includes(coin) || wantPool && (!onlyS || e.c.some(c => STABLE.has(c)))) && (wantPool || !coin || e.c.includes(coin))).sort((a, b) => a.end - b.end);
+  const list = all.filter(e => (e.k === 'pool') === wantPool && (!coin || !wantPool && e.c.includes(coin) || wantPool && (!onlyS || e.c.some(c => STABLE.has(c)))) && (wantPool || !coin || e.c.includes(coin)));
+  const pv = q => q.exp == null ? -1 : q.exp, best = e => Math.max(-1, ...(e.pools || []).map(pv));
+  list.sort(wantPool ? (a, b) => best(b) - best(a) || a.end - b.end : (a, b) => a.end - b.end);
+  for (const e of list) if (e.pools) e.pools.sort((a, b) => pv(b) - pv(a) || b.ap - a.ap);
+  const expTd = p => p.exp == null ? '<span class="lp-na">계산 불가</span>' : (p.xa ? '≈' : '') + p.exp + '%';
   const nP = all.filter(e => e.k === 'pool').length, nE = all.length - nP;
   for (const t of $('earnTabs').children) { if (t.dataset.v === 'pool') t.textContent = `런치풀 ${nP}`; }
   const D = t => { const d = new Date((t + 9 * 3600) * 1000); return {y: d.getUTCFullYear(), m: String(d.getUTCMonth() + 1).padStart(2, '0'), d: String(d.getUTCDate()).padStart(2, '0'), h: String(d.getUTCHours()).padStart(2, '0'), n: String(d.getUTCMinutes()).padStart(2, '0')}; };
@@ -4251,7 +4264,7 @@ function renderEv(){
     const amt = parseFloat((rw[0] || '').replace(/,/g, ''));
     const s = e.start, a = D(e.end), b = s ? D(s) : null, span = s ? Math.round((e.end - s) / 86400) : null;
     const pct = s ? Math.min(100, Math.max(0, Math.round((now - s) / (e.end - s) * 100))) : null;
-    const rows = (e.pools || []).length ? `<div class="lp-tw"><table><thead><tr><th>예치 자산</th><th>예상 APR</th><th>공식 APR</th><th>총 보상</th><th>총 예치</th><th>1인 한도</th></tr></thead><tbody>${e.pools.map(p => `<tr><td><span class="lp-mini">${esc(p.c.slice(0, 2))}</span>${esc(p.c)}${p.v ? ' <span class="tag">VIP</span>' : ''}</td><td class="lp-exp">${p.exp == null ? '-' : p.exp + '%'}</td><td>${p.ap}%</td><td>${p.rew == null ? '-' : short(p.rew)}</td><td>${short(p.st)}</td><td>${p.cap ? short(p.cap) : '-'}</td></tr>`).join('')}</tbody></table></div>${(e.cd || []).length ? `<p class="lp-empty" style="margin-top:8px">${e.cd.map(esc).join(', ')}</p>` : ''}`
+    const rows = (e.pools || []).length ? `<div class="lp-tw"><table><thead><tr><th>예치 자산</th><th>예상 APR</th><th>공식 APR</th><th>총 보상</th><th>총 예치</th><th>1인 한도</th></tr></thead><tbody>${e.pools.map(p => `<tr><td><span class="lp-mini">${esc(p.c.slice(0, 2))}</span>${esc(p.c)}${p.v ? ' <span class="tag">VIP</span>' : ''}</td><td class="lp-exp">${expTd(p)}</td><td>${p.ap}%</td><td>${p.rew == null ? '-' : (p.xa ? '≈' : '') + short(p.rew)}</td><td>${short(p.st)}</td><td>${p.cap ? short(p.cap) : '-'}</td></tr>`).join('')}</tbody></table></div>${(e.cd || []).length ? `<p class="lp-empty" style="margin-top:8px">${e.cd.map(esc).join(', ')}</p>` : ''}`
       : `<p class="lp-empty">선택 자산 보유 행사예요. 수치는 로그인해야 보여서 여기에는 나오지 않습니다. 보기를 눌러 확인하세요.${(e.cd || []).length ? ' ' + e.cd.map(esc).join(', ') : ''}</p>`;
     return `<div class="lp"><div class="lp-h"><div class="lp-av">${esc(rc.slice(0, 3))}${exI(e.x, 'ex-b')}</div><div class="lp-tt"><b>${esc(rc)}</b><em>${exI(e.x)}${esc(lab)}</em><small>${b ? `${b.y}.${b.m}.${b.d} – ${a.m}.${a.d} · ${span}일` : `~ ${a.y}.${a.m}.${a.d}`}</small></div><div class="lp-air"><small>총 에어드랍</small><b>${isFinite(amt) ? short(amt) + ' ' : ''}${esc(rc)}</b></div><a class="lp-go" href="${esc(e.url)}" target="_blank" rel="noopener">보기</a></div><div class="lp-prog"><div class="lp-pl"><b>${left(e.end)}</b><span>${pct == null ? '' : pct + '% 경과 · '}${a.m}.${a.d} ${a.h}:${a.n} 마감</span></div><div class="lp-bar"><i style="width:${pct == null ? 0 : pct}%"></i></div></div>${rows}</div>`;
   };
@@ -4261,17 +4274,26 @@ function renderEv(){
     for (const e of list) for (const p of e.pools || []) (m[p.c] = m[p.c] || []).push({e, p});
     const rank = c => c === 'USDT' ? 0 : c === 'USDC' ? 1 : STABLE.has(c) ? 2 : 3;
     const val = r => r.p.exp == null ? r.p.ap : r.p.exp;
-    return Object.keys(m).sort((a, b) => rank(a) - rank(b) || m[b].length - m[a].length || a.localeCompare(b)).map(c => `<div class="lp"><div class="lp-h"><div class="lp-av">${esc(c.slice(0, 3))}</div><div class="lp-tt"><b>${esc(c)}</b><small>풀 ${m[c].length}개</small></div></div><div class="lp-tw" style="margin-top:10px"><table><thead><tr><th>보상</th><th>예상 APR</th><th>공식 APR</th><th>총 예치</th><th>1인 한도</th><th>남은 기간</th></tr></thead><tbody>${m[c].sort((a, b) => val(b) - val(a)).map(({e, p}) => `<tr><td>${exI(e.x)}<a href="${esc(e.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(e.rc || (e.rw || '').split(' ').pop())}</a>${(e.cd || []).includes('순입금 조건') && STABLE.has(c) ? ' <span class="tag">순입금</span>' : ''}</td><td class="lp-exp">${p.exp == null ? '-' : p.exp + '%'}</td><td>${p.ap}%</td><td>${short(p.st)}</td><td>${p.cap ? short(p.cap) : '-'}</td><td>${left(e.end)}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+    return Object.keys(m).sort((a, b) => rank(a) - rank(b) || m[b].length - m[a].length || a.localeCompare(b)).map(c => `<div class="lp"><div class="lp-h"><div class="lp-av">${esc(c.slice(0, 3))}</div><div class="lp-tt"><b>${esc(c)}</b><small>풀 ${m[c].length}개</small></div></div><div class="lp-tw" style="margin-top:10px"><table><thead><tr><th>보상</th><th>예상 APR</th><th>공식 APR</th><th>총 예치</th><th>1인 한도</th><th>남은 기간</th></tr></thead><tbody>${m[c].sort((a, b) => val(b) - val(a)).map(({e, p}) => `<tr><td>${exI(e.x)}<a href="${esc(e.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(e.rc || (e.rw || '').split(' ').pop())}</a>${(e.cd || []).includes('순입금 조건') && STABLE.has(c) ? ' <span class="tag">순입금</span>' : ''}</td><td class="lp-exp">${expTd(p)}</td><td>${p.ap}%</td><td>${short(p.st)}</td><td>${p.cap ? short(p.cap) : '-'}</td><td>${left(e.end)}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
   };
   $('evList').className = wantPool ? 'lp-list' : 'ev-list';
-  $('evList').innerHTML = wantPool ? ((lpMode === 'as' ? byAsset() : list.map(lp).join('')) || '<p class="hint">조건에 맞는 런치풀이 없습니다.</p>') : list.map(e => {
+  // 맨 위: 지금 예상 APR이 가장 높은 풀 하나
+  const top = () => {
+    let t = null;
+    for (const e of list) for (const p of e.pools || []) if (p.exp != null && (!t || p.exp > t.p.exp)) t = {e, p};
+    if (!t) return '';
+    const {e, p} = t, lab = (DATA[e.x] || {}).label || e.x, rc = e.rc || (e.rw || '').split(' ').pop();
+    const pct = e.start ? Math.min(100, Math.max(0, Math.round((now - e.start) / (e.end - e.start) * 100))) : null;
+    return `<div class="lp lp-top"><div class="lp-tk"><small>지금 예상 APR 최고</small><b>${p.xa ? '≈' : ''}${p.exp}%</b><span>${exI(e.x)}${esc(lab)} · ${esc(p.c)} 예치 → ${esc(rc)} 보상${p.ap ? ` · 공식 ${p.ap}%` : ''}</span></div><div class="lp-tm"><div><small>총 예치</small><b>${short(p.st)} ${esc(p.c)}</b></div><div><small>1인 한도</small><b>${p.cap ? short(p.cap) : '없음'}</b></div><div><small>남은 기간</small><b>${left(e.end)}</b></div></div>${pct == null ? '' : `<div class="lp-bar"><i style="width:${pct}%"></i></div>`}<a class="lp-go" href="${esc(e.url)}" target="_blank" rel="noopener">보기</a></div>`;
+  };
+  $('evList').innerHTML = wantPool ? (top() + (lpMode === 'as' ? byAsset() : list.map(lp).join('')) || '<p class="hint">조건에 맞는 런치풀이 없습니다.</p>') : list.map(e => {
     const lab = (DATA[e.x] || {}).label || e.x;
     const up = (e.ti.match(/up to ([\d.]+)%/i) || [])[1];
     const what = `${e.c.map(esc).join(', ')}${up ? ` 최대 ${up}%` : ''}`;
     const tags = (e.cd || []).map(c => `<span class="tag">${esc(c)}</span>`).join('');
     return `<div class="ev"><div class="ev-top"><h3>${exI(e.x)}${esc(lab)} · ${what}</h3><span class="ev-d">${left(e.end)}</span></div><p class="ev-m">${KST(e.end)} 끝${e.rw ? ' · 총 보상 ' + esc(e.rw) : ''} · <a href="${esc(e.url)}" target="_blank" rel="noopener">공지 원문</a></p>${tags ? `<div class="ev-tags">${tags}</div>` : ''}</div>`;
   }).join('') || '<p class="hint">조건에 맞는 이벤트가 없습니다.</p>';
-  $('evNote').textContent = '예상 APR은 총 보상을 지금 가격과 총 예치액으로 나눈 값이고, 예치가 늘거나 보상 코인 값이 내리면 줄어듭니다. 게이트는 풀별 보상이 자료에 없어 공식 APR만 표시합니다.';
+  $('evNote').textContent = '예상 APR은 총 보상을 지금 가격과 총 예치액으로 나눈 값이고, 예치가 늘거나 보상 코인 값이 내리면 줄어듭니다. 런치풀은 예상 APR이 높은 순입니다. 게이트는 풀별 보상이 자료에 없고, 공식 APR대로면 보상 합이 실제 총 보상의 2~6배가 돼서(12/8 확인), 공식 APR 비율로 총 보상을 나눠 다시 계산한 값(≈)을 보여 줍니다.';
 }
 function setView(v){
   view = v;
