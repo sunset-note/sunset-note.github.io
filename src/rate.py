@@ -137,6 +137,10 @@ def main(path):
                 have = {x.get(key) for x in got.get(k, [])}
                 add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if x.get(key) not in have]
                 if add: got.setdefault(k, []).extend(add)
+            # 코인 이벤트: 업비트 공지 서버는 해외(GitHub) 접속을 403으로 막아서 맥미니가 읽은 것으로 채운다(같은 url이면 이번 값 우선)
+            have = {x.get("url") for x in got.get("cx", [])}
+            add = [dict(x, at=kr["t"], kr=1) for x in kr.get("cx", []) if x.get("url") not in have]
+            if add: got.setdefault("cx", []).extend(add)
             # 해외에서도 국내(맥미니)에서도 못 받은 곳은 국내 쪽 이유가 진짜 이유다(예: 해외 410 = 국내에선 주말 점검)
             for line in kr.get("warn", []):
                 mm = re.match(r"\[(rate_bank|rate_cma|rate_rp|ev_\w)\]", line.strip())
