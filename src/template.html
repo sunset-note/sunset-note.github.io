@@ -542,6 +542,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 @media (max-width:760px){.td-grid{grid-template-columns:minmax(0,1fr)}}
 .td-sec{--a:#c9b8a6;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--a);border-radius:16px;padding:14px 16px 12px;box-shadow:0 1px 2px rgba(120,60,90,.05),0 6px 18px rgba(120,60,90,.06);min-width:0}
 .td-sec.wide{grid-column:1/-1}
+@media (min-width:900px){.td-sec.k-kimp.wide{display:grid;grid-template-columns:minmax(240px,auto) minmax(0,1fr);column-gap:32px;align-items:start}.td-sec.k-kimp.wide>h3{grid-column:1/-1}.td-sec.k-kimp.wide>.td-hero{grid-column:1;grid-row:2/span 3}.td-sec.k-kimp.wide>:not(h3):not(.td-hero){grid-column:2}.td-sec.k-kimp.wide>p.hint:first-of-type{margin-top:0!important}}
 .td-sec.k-kimp{--a:#f07aa6} .td-sec.k-us{--a:#7aaee0} .td-sec.k-ipo{--a:#f0a06a} .td-sec.k-ymf{--a:#6cc49e}
 .td-sec > h3:first-child{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:800 16px var(--font);color:var(--ink);letter-spacing:-.02em}
 .td-sec > h3:first-child .ic{width:28px;height:28px;border-radius:9px;display:inline-grid;place-items:center;font-size:15px;background:color-mix(in srgb,var(--a) 20%,transparent)}
@@ -3901,7 +3902,7 @@ window.todayRender = function(){
     let ks = `<div class="td-sec k-kimp${US_LAST ? '' : ' wide'}"><h3><span class="ic">💹</span>빗썸 테더 김프</h3><div class="td-hero"><span class="big ${k == null ? '' : k > 0 ? 'up' : 'down'}">${k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%'}</span>${badge}<span class="sub">${p && fx ? `USDT ${p.toLocaleString('ko-KR')}원 · 환율 ${fx.toFixed(2)}` : '시세 연결 중…'}</span></div>`;
     if (X) { const top = X.R.filter(r => r.st !== 'info' && !/지금 김프/.test(r.t)).slice(0, 4);
       ks += `<p class="hint" style="margin:10px 0 0;font-weight:600;color:var(--ink)">${esc(X.big)}</p>${top.length ? `<ul class="chk">${top.map(window.chkLi).join('')}</ul>` : ''}<p class="hint" style="margin-top:8px"><a href="#kimp">매수 전 점검 전체 보기 →</a></p>`; }
-    S.push(ks + '</div>');
+    if (X) S.push(ks + '</div>');   // 점검 줄이 없으면 맨 위 요약 카드의 김프 줄로 충분
     // 미국주식(내 기기에 기록이 있을 때만): 최근 거래일 하루 손익 원화·달러
     if (US_LAST) {
       const u = US_LAST, sg = v => v == null ? '–' : (v >= 0 ? '+' : '−'), cl = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
