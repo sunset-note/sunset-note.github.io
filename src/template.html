@@ -3978,7 +3978,8 @@ function renderTop(T, k, L, A){
   const E = [];
   if (A) { const nm = u => u.name.replace(/\s*\(.*?\)/g, '');
     for (const u of A.upcoming.filter(u => !A.isSpac(u.name))) {
-      const push = (d, t) => { if (d && d >= T && d <= add(T, 7)) E.push([d, t]); };
+      let go = false, rk = ''; try { rk = (A.rec(u) || {}).k || ''; go = ['l', 'p'].includes(rk) || (A.mine() || []).includes(u.no); } catch(e){}
+      const push = (d, t) => { if (d && d >= T && d <= add(T, 7)) E.push([d, t, go, rk]); };
       if (u.sub) { push(u.sub[0], nm(u) + ' 청약 시작'); if (u.sub[1] !== u.sub[0]) push(u.sub[1], nm(u) + ' 청약 마감 16시'); }
       push(u.refund, nm(u) + ' 환불'); push(u.list, nm(u) + ' 상장');
     } }
@@ -3989,14 +3990,19 @@ function renderTop(T, k, L, A){
   // 요약 줄
   const R = [], row = (href, sm, b, rb, rs, cls) => `<a href="${href}"><span class="l"><small>${sm}</small><b>${b}</b></span><span class="r"><b class="${cls || ''}">${rb}</b>${rs ? `<small>${rs}</small>` : ''}</span><span class="ch">›</span></a>`;
   let todo = 0; const TD = [];
-  const kz = k == null ? '시세 연결 중' : !L ? '' : k <= L[0] ? '매수 구간' : k >= L[1] ? '매도선 위' : `매수선까지 ${(k - L[0]).toFixed(2)}%p`;
-  if (k != null && L && (k <= L[0] || k >= L[1])) { todo++; TD.push(k <= L[0] ? '김프 매수선 아래' : '김프 매도선 위(보유 USDT 매도 점검)'); }
+  const hu = (() => { try { const pf = JSON.parse(localStorage.getItem('kimp-pf1') || 'null'), pos = {};   // 테더 매매 기록에서 지금 들고 있는 수량
+    for (const t of ((pf && pf.trades) || []).slice().sort((a, b) => a.t - b.t)) { if (t.side !== 'buy' && t.side !== 'sell') continue; const q = t.ex + '|' + t.fund; pos[q] = Math.max(0, (pos[q] || 0) + (t.side === 'buy' ? 1 : -1) * (+t.qty || 0)); }
+    return Math.floor(Object.values(pos).reduce((a, b) => a + b, 0)); } catch(e) { return 0; } })();
+  const kz = k == null ? '시세 연결 중' : !L ? '' : k <= L[0] ? '매수 구간' : k >= L[1] ? (hu > 0 ? '매도선 위' : '매도선 위 · 보유 없음') : `매수선까지 ${(k - L[0]).toFixed(2)}%p`;
+  // 할 일은 내 테더 매매 기록(kimp-pf1)으로 판단: 매도선은 보유가 있을 때만, 매수선은 언제나(대기 현금으로 살 수 있으니)
+  if (k != null && L && (k <= L[0] || (k >= L[1] && hu > 0))) { todo++; TD.push(k <= L[0] ? '김프 매수선 아래' + (hu > 0 ? ` (보유 ${hu.toLocaleString('ko-KR')} USDT)` : '') : `김프 매도선 위 · 보유 ${hu.toLocaleString('ko-KR')} USDT 매도 점검`); }
   const LVk = window.LIVE, pk0 = LVk && LVk.tick.bithumb, fx0 = LVk && LVk.fx;
   R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
-  const td = E.filter(e => e[0] === T);
+  const td = E.filter(e => e[0] === T && e[2]);   // 할 일은 청약할 종목(등급 l·p)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
   todo += td.length; for (const e of td) TD.push(e[1]);
+  const tdA = E.filter(e => e[0] === T);
   const nx = E.find(e => e[0] > T);
-  R.push(row('#ipo', '공모주 · 오늘', td.length ? esc(td.map(e => e[1]).join(' · ')) : '오늘은 일정 없음', td.length ? td.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
+  R.push(row('#ipo', '공모주 · 오늘', tdA.length ? esc(tdA.map(e => e[1] + (e[2] ? '' : e[3] === 'w' ? '(결과 대기)' : '(패스)')).join(' · ')) : '오늘은 일정 없음', tdA.length ? tdA.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
   const M = window.mktToday && window.mktToday();
   if (M) { const pc = v => v == null ? '–' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%', cl = v => v > 0 ? 'up' : v < 0 ? 'down' : '', it = (n, q) => `${n} <span class="${cl(q.c)}">${pc(q.c)}</span>`, st = [M.ks.st && '코스피 ' + M.ks.st, M.nq.st && '나스닥 ' + M.nq.st].filter(Boolean).join(' · ');
     R.push(row('#market', '시장' + (st ? ' · ' + st : ''), it('코스피', M.ks) + ' &nbsp;' + it('나스닥', M.nq), '', '', '')); }
