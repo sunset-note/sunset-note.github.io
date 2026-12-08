@@ -3988,13 +3988,13 @@ function renderTop(T, k, L, A){
   schShow(); if (!schT) schT = setInterval(() => { if (!$('tab-today').hidden && SCH.length > 1) { schI++; schShow(); } }, 4000);
   // 요약 줄
   const R = [], row = (href, sm, b, rb, rs, cls) => `<a href="${href}"><span class="l"><small>${sm}</small><b>${b}</b></span><span class="r"><b class="${cls || ''}">${rb}</b>${rs ? `<small>${rs}</small>` : ''}</span><span class="ch">›</span></a>`;
-  let todo = 0;
+  let todo = 0; const TD = [];
   const kz = k == null ? '시세 연결 중' : !L ? '' : k <= L[0] ? '매수 구간' : k >= L[1] ? '매도선 위' : `매수선까지 ${(k - L[0]).toFixed(2)}%p`;
-  if (k != null && L && (k <= L[0] || k >= L[1])) todo++;
+  if (k != null && L && (k <= L[0] || k >= L[1])) { todo++; TD.push(k <= L[0] ? '김프 매수선 아래' : '김프 매도선 위(보유 USDT 매도 점검)'); }
   const LVk = window.LIVE, pk0 = LVk && LVk.tick.bithumb, fx0 = LVk && LVk.fx;
   R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
   const td = E.filter(e => e[0] === T);
-  todo += td.length;
+  todo += td.length; for (const e of td) TD.push(e[1]);
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', td.length ? esc(td.map(e => e[1]).join(' · ')) : '오늘은 일정 없음', td.length ? td.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
   const M = window.mktToday && window.mktToday();
@@ -4002,7 +4002,7 @@ function renderTop(T, k, L, A){
     R.push(row('#market', '시장' + (st ? ' · ' + st : ''), it('코스피', M.ks) + ' &nbsp;' + it('나스닥', M.nq), '', '', '')); }
   if (US_LAST) { const u = US_LAST, v = u.day; R.push(row('#etf', '미국주식 · 최근 거래일', `평가액 ${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원`, v == null ? '–' : (v >= 0 ? '+' : '−') + Math.round(Math.abs(v) / 1e4).toLocaleString('ko-KR') + '만원', '하루 손익', v > 0 ? 'up' : v < 0 ? 'down' : '')); }
   $('tdSum').innerHTML = R.join('');
-  $('tdHead').textContent = todo ? `오늘 챙길 일이 ${todo}개 있어요` : '오늘은 급한 일이 없어요';
+  $('tdHead').textContent = todo ? `오늘 챙길 일 ${todo}개 · ${TD.join(' · ')}` : '오늘은 급한 일이 없어요';
 }
 $('tdSch').addEventListener('click', () => { location.hash = '#ipo'; });
 $('tdSch').addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#ipo'; });
@@ -4714,6 +4714,7 @@ function row(x, i, k, others){
   else tags.push('연회비 원문 확인');
   if (x.inst) tags.push('할부 결제 조건');
   for (const c of x.chk || []) if (['리볼빙 신청', '카드론 이용동의'].includes(c)) tags.push(c);
+  if (others) { const big = others.filter(y => y.official && got(y) > got(x)).sort((a, b) => got(b) - got(a))[0]; if (big) tags.push('카드사 공식 게시판에 최대 ' + m(got(big)) + '(' + m(big.spend) + ' 쓰면, 연회비 미확인) 행사도 있어요'); }
   let h = '<div class="rt-row" data-k="' + esc(k) + '" aria-expanded="' + o + '"><div class="rt-no">' + (i ?? '') + '</div><div><b>' + esc(x.co) + '</b> <span class="rt-np">' + esc(x.src) + '</span><div class="hint" style="margin:2px 0 0">' + esc(x.title) + '</div>'
     + '<div class="rt-tags">' + tags.slice(1).map(t => '<span>' + esc(t) + '</span>').join('') + '</div></div>'
     + '<div class="rt-r">' + (x.refund ? '연회비<small>' + (x.spend ? m(x.spend) + ' 쓰면 ' : '') + '돌려받음</small>' : x.cash != null ? (x.upto ? '<small style="display:inline;margin:0">최대 </small>' : '') + m(got(x)) + '<small>' + m(x.spend) + ' 쓰면</small>' : '<small style="font-size:14px">' + esc(x.head || '원문 확인') + '</small>') + '</div>';
@@ -4742,7 +4743,7 @@ function render(){
     const cos = [...new Set(ev.map(x => x.co))];
     const best = [];
     for (const c of cos){
-      const c1 = ev.filter(x => x.co === c && ok(x)).sort((a, b) => net(b) - net(a) || (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a) || a.spend - b.spend);
+      const c1 = ev.filter(x => x.co === c && ok(x)).sort((a, b) => (a.official ? 1 : 0) - (b.official ? 1 : 0) || net(b) - net(a) || (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a) || a.spend - b.spend);
       if (c1.length) best.push([c1[0], ev.filter(x => x.co === c && x !== c1[0]).sort((a, b) => (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a))]);
     }
     best.sort((a, b) => net(b[0]) - net(a[0]));
@@ -4756,7 +4757,7 @@ function render(){
   $('cdRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   const n = s => D.ev.filter(x => x.src === s).length;
-  $('cdAt').textContent = '카드고릴라 ' + n('카드고릴라') + ' · 뱅크샐러드 ' + n('뱅크샐러드') + ' · 아정당 ' + n('아정당') + ' · 카드사 홈페이지 ' + n('카드사 홈페이지') + ' · ' + at + ' 수집';
+  $('cdAt').textContent = '카드고릴라 ' + n('카드고릴라') + ' · 뱅크샐러드 ' + n('뱅크샐러드') + ' · 아정당 ' + n('아정당') + ' · 카드사 홈페이지 ' + n('카드사 홈페이지') + ' · 카드사 공식 게시판 ' + n('카드사 공식') + ' · ' + at + ' 수집. 카카오페이·네이버페이 앱 안 행사와 네이버 검색 광고로만 들어가는 카드사 행사는 공개 목록이 없어 빠져 있어요. 카드사 공식 게시판 금액은 \'최대\' 기준이고 연회비는 원문에서 확인하세요.';
 }
 async function load(){
   if (D) return render();

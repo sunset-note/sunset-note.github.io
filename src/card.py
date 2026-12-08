@@ -242,8 +242,18 @@ def main(path):
         cev, cev_t = cardev(old, path)
     except Exception as e:
         print(f"[card] 카드사 이벤트 건너뜀: {type(e).__name__}: {e}", file=sys.stderr); cev, cev_t = old.get("cev") or [], old.get("cev_t")
+    # 카드사 공식 게시판(cev) 중 신규 발급 캐시백으로 보이는 것도 "새로 발급" 비교에 넣는다.
+    # 2026-12 정가거부 영상과 비교했을 때 공식 행사가 빠져 카드사별 최고가 낮게 나왔다.
+    # 가전·렌탈·사업자·월 할인처럼 발급 캐시백이 아닌 것은 뺀다. 연회비·세부 조건은 게시판 목록에 없어서 원문 확인 표시를 단다
+    seen = {x["url"] for x in out}
+    for x in cev:
+        if x.get("tgt") != "신규" or (x.get("amt") or 0) < 5 or (x.get("spend") or 0) < 1 or x.get("url") in seen: continue
+        if x.get("cat") in ("금융·보험", "무이자 할부") or re.search(r"가전|렌탈|한샘|월\s*최대|BUSINESS|비즈니스|사업자|법인|체크|구매\s*시", x["title"]): continue
+        out.append({"src": "카드사 공식", "co": x["co"], "title": x["title"][:60], "head": "최대 %g만원" % x["amt"], "url": x["url"],
+                    "sum": x.get("ben") or x["title"], "cash": float(x["amt"]), "plus": 0, "spend": float(x["spend"]), "upto": True,
+                    "chk": ["연회비·세부 조건 원문 확인"], "end": x.get("end") or None, "at": now, "official": 1})
     json.dump({"t": now, "ev": out, "cev": cev, "cev_t": cev_t}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
-    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지")}, "/ 카드사 게시판:", len(cev), "개(상세 읽음", sum(1 for x in cev if x.get("dtl")), ")")
+    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지", "카드사 공식")}, "/ 카드사 게시판:", len(cev), "개(상세 읽음", sum(1 for x in cev if x.get("dtl")), ")")
 
 if __name__ == "__main__":
     main(sys.argv[1])
