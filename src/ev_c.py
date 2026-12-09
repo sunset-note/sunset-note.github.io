@@ -289,40 +289,27 @@ def _err(co, e):
 
 # ---------------------------------------------------------------- 현대차증권
 def hmsec():
+    # 2026 사이트 개편(Next.js): 목록은 POST /api/v2/event/exposure-list (JSON). 본문은 대부분 이미지라 제목·기간만.
     co = "현대차증권"
     base = "https://www.hmsec.com"
+    lst = base + "/main/usage-guide/announcements-events/events/events-ing/event-ing-list"
     today = _today()
+    body = json.dumps({"rqstNcs": 0, "cnscIqryCndtVal": "", "PMTN_NM": "", "IQRY_CLF_V1": "1"}).encode()
+    j = json.loads(_get(base + "/api/v2/event/exposure-list", data=body,
+                        headers={"Content-Type": "application/json", "Referer": lst}))
+    rows = ((j.get("data") or {}).get("result") or {}).get("RSPN1_OGRD")
+    if rows is None:
+        raise ValueError("exposure-list 응답 형식 변경")
+    ymd = lambda s: "%s-%s-%s" % (s[:4], s[4:6], s[6:8]) if s and len(s) >= 8 else ""
     out = []
-    n = 0
-    for page in (1, 2, 3):
-        url = base + "/board/list.do?board_name=event_board"
-        s = _get(url if page == 1 else url + "&page=%d" % page)
-        rows = re.findall(
-            r"fn_doView\('(\d+)'\);[^>]*>([^<]+)</a></dd>.*?이벤트기간</dt>\s*<dd[^>]*>([^<]*)</dd>",
-            s, re.S)
-        for mid, title, period in rows:
-            if any(r["url"].endswith("mbr_id=" + mid) for r in out):
-                continue
-            a, b = _range(period)
-            if not _live(b, today, True):
-                continue
-            link = base + "/board/view.do?board_name=event_board&mbr_id=" + mid
-            body = ""
-            if n < MAX_DETAIL:
-                n += 1
-                try:
-                    d = _text(_get(link))
-                    i = d.find("게시글 읽기")
-                    j = d.find("다음글", i)
-                    body = d[i + 5:j] if i >= 0 and j > i else ""
-                    body = body.replace(_html.unescape(title).strip(), " ", 1)
-                    body = re.sub(r"이벤트\s*기간\s*:?\s*" + _RANGE.pattern, " ", body)
-                    body = re.sub(r"^\s*20\d\d-\d\d-\d\d", " ", body).strip()
-                except Exception:
-                    body = ""
-            out.append(_rec(co, _html.unescape(title), a, b, link, body))
-        if "fn_doMove('%d')" % (page + 1) not in s:
-            break
+    for e in rows:
+        a, b = ymd(e.get("ACTN_STRT_DT", "")), ymd(e.get("ACTN_TRMN_DT", ""))
+        if not _live(b, today, True):
+            continue
+        link = base + "/main/usage-guide/announcements-events/events/events-ing/event-ing-detail?no=" + str(e.get("PMTN_NO"))
+        title = e.get("PMTN_NM") or e.get("PMTN_CN") or ""
+        cn = e.get("PMTN_CN") or ""
+        out.append(_rec(co, title, a, b, link, cn if cn and cn != title else ""))
     return out
 
 

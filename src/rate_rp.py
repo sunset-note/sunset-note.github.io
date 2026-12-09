@@ -217,25 +217,24 @@ def daishin():
 
 
 def samsung():
-    # 2026-12 현재 삼성증권 홈페이지는 밤 20:00~07:30·휴일 점검 페이지로 리다이렉트됨.
-    # 정상 시간대 페이지 구조를 확인하지 못해 아래 파싱은 범용 추정(미검증).
+    # 금리는 XHR(JSON) getForeign.do 로 채워짐(2026-12 확인). rec1=외화수시RP, rec2List=약정RP 기간별, rec3=기간 경계.
     url = "https://www.samsungpop.com/ux/kor/finance/rp/rpinfo/rp.do?purpose=1"
-    s, final = _fetch(url, want_url=True)
-    if "index_info" in final or "점검" in s[:3000]:
-        raise RuntimeError("홈페이지 점검/운영시간 외 (index_info 리다이렉트)")
-    t = _text(s)
-    i = t.find("USD")
-    if i < 0:
-        raise ValueError("USD 섹션 없음 (금리 XHR 로드 가능성)")
-    seg = t[i:i + 1500]
-    m = re.search(r"수시[^%]{0,60}?(\d\.\d+)\s*%", seg)
-    if not m:
-        raise ValueError("수시형 금리 없음 (금리 XHR 로드 가능성)")
-    r = _f(m.group(1))
-    terms = re.findall(r"(\d+)\s*(?:~\s*\d+)?\s*일[^%\d]{0,20}(\d\.\d+)\s*%", seg[m.end():])
-    m2 = re.search(r"(20\d\d)[./-](\d\d)[./-](\d\d)\s*기준", t)
-    return [_rec("삼성증권", "외화RP(USD)", r, terms, _ymd(*m2.groups()) if m2 else "",
-                 url, "자동 추출(구조 미검증)")]
+    s = _fetch("https://www.samsungpop.com/ux/kor/finance/rp/rpinfo/getForeign.do?crnyCode=USD", data=b"",
+               headers={"X-Requested-With": "XMLHttpRequest", "Referer": url})
+    j = json.loads(s)
+    r1 = j.get("rec1") or {}
+    r = _f(r1.get("A_CTRT_INTT_RATE"))
+    if not _ok(r):
+        raise ValueError("수시형 금리 없음 (getForeign.do 응답 형식 변경?)")
+    r3 = j.get("rec3") or {}
+    terms = []
+    for i, row in enumerate((j.get("rec2List") or [])[:5]):
+        start = int(r3.get("A_RP_PERD_LMT_AMNT%d" % (i + 1), "0") or 0)
+        if start > 0:
+            terms.append((start, row.get("a_VLTN_YL01")))
+    bd = r1.get("BSNS_DATE", "")
+    d = _ymd(bd[:4], bd[4:6], bd[6:8]) if len(bd) >= 8 else ""
+    return [_rec("삼성증권", "외화RP(USD)", r, terms, d, url, "수시형(개인), 약정형 7~365일(1천~10만달러 구간 금리)")]
 
 
 def yuanta():

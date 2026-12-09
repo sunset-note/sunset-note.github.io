@@ -125,22 +125,27 @@ def kis():
 
 
 def samsung():
-    # 점검시간(매일 20:00~07:30, 휴일)에는 index_info.html 로 넘어간다 → 그때는 건너뜀.
-    # 주의: 점검시간이라 실제 페이지로 검증하지 못한 범용 파서(유형명 뒤 첫 '연 x.xx%').
+    # 금리는 페이지 HTML이 아니라 XHR(JSON)로 채워짐(2026-12 확인). 점검시간(20:00~07:30·휴일)엔 실패할 수 있음.
     url = "https://www.samsungpop.com/mbw/finance/cma.do?cmd=guide"
-    src, final = _get(url, want_url=True)
-    if "index_info" in final:
-        raise RuntimeError("삼성증권 홈페이지 점검시간(안내 페이지로 이동)")
-    t = _text(src)
-    d = ""
-    m = re.search(r"기준일?\s*[:：]?\s*(20\d\d[./-]\d{1,2}[./-]\d{1,2})", t)
-    if m:
-        d = _date(m.group(1))
+    h = {"X-Requested-With": "XMLHttpRequest", "Referer": url,
+         "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"}
+    ymd = lambda s: "%s-%s-%s" % (s[:4], s[4:6], s[6:8]) if s and len(s) >= 8 else ""
     out = []
-    for typ, pat in (("RP", r"RP\s*형"), ("발행어음", r"발행어음\s*형"), ("MMW", r"MMW\s*형")):
-        m = re.search(pat + r".{0,150}?연\s*([\d.]+)\s*%", t)
-        if m:
-            out.append(_rec("삼성증권", "CMA " + typ + "형", typ, m.group(1), url, d=d))
+    try:
+        j = json.loads(_get("https://www.samsungpop.com/ux/kor/finance/cma/cma/getAihr103p.do", data=b"", headers=h))
+        o = j["result"]["outRec1"]
+        out.append(_rec("삼성증권", "CMA RP형", "RP", float(o["A_NDVL_RP_ANCT_YILD"]), url, d=ymd(o.get("ANCT_DATE", ""))))
+    except Exception as e:
+        print("  삼성 RP형 실패:", e)
+    try:
+        j = json.loads(_get("https://www.samsungpop.com/mbw/finance/cma.do", data=b"cmd=getList&A_RFRN_SECT_CODE=1", headers=h))
+        d = ymd(j["result"].get("outRec1", {}).get("BSNS_DATE", ""))
+        for x in j["result"]["outRec2"]:
+            if x.get("shrt_BILL_PRDT_SECT_CODE") == "5":
+                out.append(_rec("삼성증권", "CMA 발행어음형", "발행어음", float(x["frst_SHRT_BILL_ANCT_YILD"]), url, d=d))
+                break
+    except Exception as e:
+        print("  삼성 발행어음형 실패:", e)
     _need(out, "삼성 CMA 수익률")
     return out
 

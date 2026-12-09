@@ -197,20 +197,28 @@ def toss():
 
 
 def kakao():
+    # 2026-12 개편: '1억원 이하분까지 연 1.80% / 1억원 초과분부터 연 2.70%' 금액구간형, 보관한도 무제한.
     url = "https://www.kakaobank.com/products/safeboxes"
-    s = fetch(url)
-    x = text(s)
-    m = re.search(r"기본금리\s*(\d{4}\.\d{1,2}\.\d{1,2})\s*기준[^%]*?연\s*([\d.]+)\s*%", x)
-    if not m: raise ValueError("기본금리 문구 없음")
-    r = float(m.group(2))
-    lim = grab(r"증액한도\s*:\s*([\d,]+\s*(?:억|천만|백만|만)?원)", x)
-    cap = int(amount(lim)) if lim else 0
-    tgt = grab(r"가입대상\s*(.*?)\s*가입제한", x, default="")
+    x = text(fetch(url))
+    seg = " ".join(re.findall(r"[\d,.]+\s*(?:억|천만|백만|만)?\s*원\s*(?:이하분까지|이하|초과분부터|초과)\s*연\s*[\d.]+\s*%", x))
+    t = seg_tiers(seg)
+    rates = [float(v) for v in re.findall(r"연\s*([\d.]+)\s*%", seg)]
+    if not rates:
+        m = re.search(r"기본\s*연\s*([\d.]+)\s*%", x)
+        if not m: raise ValueError("금리 문구 없음")
+        rates = [float(m.group(1))]
+    lo = t[0][1] if t else min(rates)
+    hi = max(rates)
+    m = re.search(r"(\d{4}\.\d{1,2}\.\d{1,2})\s*기준", x)
+    unlimited = "한도 무제한" in x or "한도 제한 없이" in x
+    lim = None if unlimited else grab(r"증액한도\s*:\s*([\d,]+\s*(?:억|천만|백만|만)?원)", x)
     coupon = grab(r"금리쿠폰\s*(금리쿠폰 사용 시.*?제공)", x, default="")
-    return [rec("카카오뱅크", "세이프박스", r, r, url, cap=cap, tgt=tgt, via="3", d=ymd(m.group(1)),
-                note=f"연 {r:g}% (세전), 최대 {lim or '-'}까지 보관(기본 1천만원, 조건 없이 증액). 매일 이자받기 가능. "
-                     "금리쿠폰 우대는 쿠폰별로 달라 hi에 넣지 않음.",
-                sw=coupon)]
+    tier_s = tiers_str(t) if t else f"연 {lo:g}%"
+    return [rec("카카오뱅크", "세이프박스", hi, lo, url, cap=0 if unlimited else int(amount(lim or "0")), t=t, via="3",
+                d=ymd(m.group(1)) if m else "",
+                note=f"금액구간별 금리(세전): {tier_s}. 초과분에만 높은 금리 적용. "
+                     f"보관한도 {'무제한' if unlimited else (lim or '-')}, 매일 이자받기 가능. 금리쿠폰 우대는 쿠폰별로 달라 hi에 넣지 않음.",
+                sw=coupon, tgt=grab(r"가입대상\s*(.*?)\s*가입제한", x, default=""))]
 
 
 def kbank():
