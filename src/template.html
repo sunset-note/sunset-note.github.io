@@ -265,6 +265,9 @@ select{width:100%;font:500 15px var(--font);color:var(--ink);background:var(--bg
 input[type=datetime-local]{width:100%;font:500 14px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
 .pf-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;align-items:end;margin:12px 0 6px}
 .pf-form .wide{grid-column:span 2}
+.pf-form input[type=text]{width:100%;font:500 15px var(--font);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+.cl-ok{color:var(--up,#1a7f37)!important;border-color:currentColor!important}.cl-no{color:var(--down,#c62828)!important;border-color:currentColor!important}
+.cl-t td{padding:5px 6px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}.cl-t{width:100%;border-collapse:collapse}
 .btn{font:600 14px var(--font);background:var(--ink);color:var(--panel);border:0;border-radius:7px;padding:9px 12px;cursor:pointer}
 .pf-del{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px}
 .pf-del:hover{color:var(--up)}
@@ -1235,7 +1238,22 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <section class="card" id="cdNew">
     <div class="head"><h2>카드 발급 이벤트</h2><p class="hint" id="cdAt"></p></div>
     <div class="seg earn-tabs" id="cdView" style="margin-bottom:10px"><button type="button" data-v="best" aria-pressed="true">카드사별 최고</button><button type="button" data-v="all" aria-pressed="false">전체 목록</button></div>
-    <div class="earn-opts"><label class="earn-chk"><input type="checkbox" id="cdHi" checked>연회비 10만원 넘는 카드만 있는 이벤트 빼기</label></div>
+    <details id="clBox" style="margin:0 0 10px"><summary style="cursor:pointer"><b>내 카드 기록</b> <span class="hint" id="clSum"></span></summary>
+      <p class="hint" style="margin:6px 0">쓰고 있는 카드와 이벤트로 발급한 카드를 적어 두면, 이벤트마다 지금 참여할 수 있는지 판정해요. 기록은 이 기기(기기 연동을 켰으면 연동 서버)에만 저장돼요.</p>
+      <form class="pf-form" id="clForm">
+        <label class="field"><span>카드사</span><select id="clCo" required></select></label>
+        <label class="field wide"><span>카드·이벤트 이름</span><input type="text" id="clName" placeholder="예: 신한 Mr.Life 발급 이벤트"></label>
+        <label class="field"><span>발급·참여일</span><input type="date" id="clGot"></label>
+        <label class="field"><span>받을·받은 돈 (만원)</span><input type="number" id="clAmt" min="0" step="0.1"></label>
+        <label class="field"><span>보상 받은 날</span><input type="date" id="clPaid"></label>
+        <label class="field"><span>마지막 결제일</span><input type="date" id="clLast" title="이제 안 쓰는 카드만"></label>
+        <label class="field"><span>해지일</span><input type="date" id="clClose"></label>
+        <button type="submit" class="btn" id="clBtn">기록 추가</button>
+      </form>
+      <p class="hint" style="margin:2px 0 6px">지금도 결제하는 카드는 마지막 결제일·해지일을 비워 두세요(= 사용 중). 안 쓰기 시작하면 마지막 결제일을, 해지하면 해지일을 넣으면 돼요.</p>
+      <div id="clRows"></div>
+    </details>
+    <div class="earn-opts"><label class="earn-chk"><input type="checkbox" id="cdHi" checked>연회비 10만원 넘는 카드만 있는 이벤트 빼기</label><label class="earn-chk" id="cdCanL" hidden><input type="checkbox" id="cdCan" checked>지금 참여 못 하는 카드사 빼기</label></div>
     <div id="cdRows" class="er-list"></div>
     <p class="hint" style="margin-top:12px">카드고릴라·뱅크샐러드·아정당의 공개 이벤트 안내와, 네이버 카드검색에 실린 카드사 홈페이지 단독 행사(대부분 첫해 연회비 돌려주기)를 매시간 읽어요. 같은 카드사라도 채널마다 금액·조건이 달라서, 카드사마다 <b>받는 돈 − 가장 싼 대상 카드 연회비</b>가 가장 큰 채널을 위에 올려요. 금액·기간은 원문에서 그대로 찾은 것만 보여 주고, 못 찾으면 "원문 확인"으로 둬요. 광고의 "최대 OO만원"은 해외·고액 이용까지 다 채운 값이라 따로 적었어요. 네이버페이(로그인 필요)·카카오페이·토스(앱 안에서만 보임) 이벤트는 공개 페이지가 없어 못 읽어요. 신청 전에 원문을 꼭 다시 확인하세요.</p>
   </section>
@@ -3615,7 +3633,7 @@ if (!document.getElementById('tab-etf').hidden) window.etfShow();
 (function(){
 const $ = id => document.getElementById(id);
 const PROXY = 'https://sunset-fx.ghlckd01.workers.dev';
-const KEYS = ['kimp-pf1', 'us-pf1', 'ipo-acc2', 'ipo-res1'];
+const KEYS = ['kimp-pf1', 'us-pf1', 'ipo-acc2', 'ipo-res1', 'card-log1'];
 const LS = window.localStorage, rawSet = Storage.prototype.setItem;
 const get = k => { try { return LS.getItem(k); } catch(e) { return null; } };
 const put = (k, v) => { try { rawSet.call(LS, k, v); } catch(e) {} };
@@ -4719,7 +4737,53 @@ function fee(x){
   return y ? y.feemin : null;
 }
 const net = x => got(x) - (fee(x) || 0);
-function ok(x){ return x.cash != null && !(hiOut && (fee(x) ?? 0) >= 10); }
+// ---- 내 카드 기록 → 참여 가능 판정 ----
+// 기록 한 줄: {id, co 카드사, name, got 발급·참여일, amt 만원, paid 보상 받은 날, last 마지막 결제일, close 해지일}. 마지막 결제일·해지일이 없으면 '사용 중'
+const LK = 'card-log1';
+let LOG = []; try { LOG = JSON.parse(localStorage.getItem(LK) || '[]'); } catch(e){}
+let canOnly = true; try { canOnly = localStorage.getItem('cd-can') !== '0'; } catch(e){}
+const saveLog = () => { try { localStorage.setItem(LK, JSON.stringify(LOG)); } catch(e){} };
+const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
+const addM = (d, n) => { const t = new Date(d + 'T00:00:00Z'); const day = t.getUTCDate(); t.setUTCDate(1); t.setUTCMonth(t.getUTCMonth() + n); const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(day, last)); return t.toISOString().slice(0,10); };
+const dot = d => d ? d.slice(2).replace(/-/g, '.') : '';
+// 원문에서 못 읽을 때 쓰는 카드사 기본값(2026-12-10 card.json 212건 원문 집계): [개월, 기준] 기준 use=그 카드사 결제 이력, close=탈회(해지) 이력
+const DEF = {'신한카드':[6,'use'], 'KB국민카드':[6,'use'], '삼성카드':[6,'use'], 'NH농협카드':[6,'use'], 'IBK기업은행':[6,'use'], '현대카드':[12,'close'], '우리카드':[6,'close'], '롯데카드':[6,'close']};
+// 받은 뒤 이 기간 안에 해지하면 환수(원문 집계: 현대 12~13개월, IBK 12개월)
+const CLAW = {'현대카드':13, 'IBK기업은행':12};
+function rule(x){
+  if (x._r !== undefined) return x._r;
+  const S = String(x.sum || '').split(/\n|(?<=[다요])\.\s/).filter(t => /결제 ?이력|이용 ?이력|이용 및 탈회|무실적|탈회|해지 이력|재가입|보유하지 않은|최초 ?(?:신규|발급)/.test(t) && !/청구|환수|자동 ?출금|받은 달|제공받은|제공 전|혜택 제공 시점|기간 중 해지|이후 기존 카드/.test(t));
+  let n = null, basis = null;
+  for (const t of S){
+    const mm = t.match(/(\d{1,2})\s*개월|(\d)\s*년/);
+    const b = /재가입|탈회 후/.test(t) ? 'close' : /결제 ?이력|이용 ?이력|이용 및 탈회|무실적/.test(t) ? 'use' : /보유하지 않은|최초 ?(?:신규|발급)/.test(t) && !mm ? 'first' : /탈회|해지/.test(t) ? 'close' : null;
+    if (!b) continue;
+    const v = mm ? (mm[1] ? +mm[1] : +mm[2] * 12) : null;
+    if (v && v <= 24 && (n == null || v > n)) { n = v; basis = b; } else if (!basis) basis = b;
+  }
+  if (basis === 'first' && n == null) return (x._r = {n: null, basis: 'first', src: '원문'});
+  if (n == null && DEF[x.co]) return (x._r = {n: DEF[x.co][0], basis: basis || DEF[x.co][1], src: '카드사 기본값'});
+  return (x._r = n == null ? null : {n, basis: basis || 'use', src: '원문'});
+}
+// → {s:'ok'|'no'|'chk', t:설명}
+function elig(x){
+  const L = LOG.filter(r => r.co === x.co);
+  if (!L.length) return {s: 'ok', t: '기록 없음 → 참여 가능'};
+  const r = rule(x), now = today();
+  const inUse = L.filter(r => !r.last && !r.close);
+  if (!r) return {s: 'chk', t: '기록 있음 · 대상 조건 원문 확인'};
+  if (r.basis === 'first') return {s: 'no', t: '처음 발급하는 사람만(예전에 쓴 기록 있음)'};
+  if (r.basis === 'use'){
+    if (inUse.length) return {s: 'no', t: '사용 중 → ' + r.n + '개월 결제 없으면 가능'};
+    const ref = L.map(r => r.last || r.close).sort().pop(), from = addM(ref, r.n), how = L.some(r => r.last === ref) ? '마지막 결제 ' : '해지 ';
+    return from <= now ? {s: 'ok', t: how + dot(ref) + ' → ' + r.n + '개월 지나 참여 가능'} : {s: 'no', t: dot(from) + '부터 가능(결제 없이 ' + r.n + '개월)'};
+  }
+  // close: 탈회 기준
+  if (inUse.length || L.some(r => !r.close)) return x.co === '현대카드' || /재가입|최초/.test(x.sum || '') ? {s: 'no', t: '카드를 다 해지하고 ' + r.n + '개월 지나야 가능'} : {s: 'chk', t: '보유 중 · 원문은 탈회 ' + r.n + '개월 기준이라 확인 필요'};
+  const ref = L.map(r => r.close).sort().pop(), from = addM(ref, r.n);
+  return from <= now ? {s: 'ok', t: '해지 ' + dot(ref) + ' → ' + r.n + '개월 지나 참여 가능'} : {s: 'no', t: dot(from) + '부터 가능(해지 후 ' + r.n + '개월)'};
+}
+function ok(x){ return x.cash != null && !(hiOut && (fee(x) ?? 0) >= 10) && !(canOnly && LOG.length && elig(x).s === 'no'); }
 function row(x, i, k, others){
   const f = fee(x), o = open === k;
   const tags = [x.src];
@@ -4727,10 +4791,11 @@ function row(x, i, k, others){
   else if (f != null) tags.push('연회비 ' + m(f) + (x.feemax > f ? '~' : '') + ' → 실속 ' + m(net(x)));
   else tags.push('연회비 원문 확인');
   if (x.inst) tags.push('할부 결제 조건');
+  if (LOG.length) { const e = elig(x); tags.splice(1, 0, {cls: 'cl-' + e.s, t: (e.s === 'ok' ? '✓ ' : e.s === 'no' ? '✕ ' : '? ') + e.t}); }
   for (const c of x.chk || []) if (['리볼빙 신청', '카드론 이용동의'].includes(c)) tags.push(c);
   if (others) { const big = others.filter(y => y.official && got(y) > got(x)).sort((a, b) => got(b) - got(a))[0]; if (big) tags.push('카드사 공식 게시판에 최대 ' + m(got(big)) + '(' + m(big.spend) + ' 쓰면, 연회비 미확인) 행사도 있어요'); }
   let h = '<div class="rt-row" data-k="' + esc(k) + '" aria-expanded="' + o + '"><div class="rt-no">' + (i ?? '') + '</div><div><b>' + esc(x.co) + '</b> <span class="rt-np">' + esc(x.src) + '</span><div class="hint" style="margin:2px 0 0">' + esc(x.title) + '</div>'
-    + '<div class="rt-tags">' + tags.slice(1).map(t => '<span>' + esc(t) + '</span>').join('') + '</div></div>'
+    + '<div class="rt-tags">' + tags.slice(1).map(t => typeof t === 'object' ? '<span class="' + t.cls + '">' + esc(t.t) + '</span>' : '<span>' + esc(t) + '</span>').join('') + '</div></div>'
     + '<div class="rt-r">' + (x.refund ? '연회비<small>' + (x.spend ? m(x.spend) + ' 쓰면 ' : '') + '돌려받음</small>' : x.cash != null ? (x.upto ? '<small style="display:inline;margin:0">최대 </small>' : '') + m(got(x)) + '<small>' + m(x.spend) + ' 쓰면</small>' : '<small style="font-size:14px">' + esc(x.head || '원문 확인') + '</small>') + '</div>';
   if (o){
     h += '<div class="rt-more"><table>'
@@ -4743,7 +4808,7 @@ function row(x, i, k, others){
     if (others && others.length) h += '<b>다른 채널 같은 카드사</b><ul style="margin:4px 0 8px;padding-left:18px">' + others.map(y => '<li>' + esc(y.src) + ' · ' + esc(y.title) + ' — ' + (y.refund ? (y.spend ? m(y.spend) + ' 쓰면 ' : '') + '첫해 연회비 ' + m(y.cash) + ' 돌려받음' : y.cash != null ? m(y.spend) + ' 쓰면 ' + (y.upto ? '최대 ' : '') + m(got(y)) + (fee(y) != null ? ' (연회비 ' + m(fee(y)) + '~)' : '') : esc(y.head)) + ' <a href="' + esc(y.url) + '" target="_blank" rel="noopener">원문</a></li>').join('') + '</ul>';
     if (x.chk && x.chk.length) h += '<b>신청 전 확인</b><ul style="margin:4px 0 8px;padding-left:18px">' + x.chk.map(c => '<li>' + esc(c) + (c === '리볼빙 신청' ? ' — 리볼빙은 수수료가 큰 빚이에요. 받은 뒤 바로 해지할 수 있는지 확인' : c === '카드론 이용동의' ? ' — 대출을 받는 게 아니라 이용 동의만. 혜택 받은 뒤 철회 가능 여부 확인' : c === '12개월 내 해지 시 환수' ? ' — 1년 안에 해지하면 받은 돈을 돌려줘야 해요' : c === '직전 6개월 무실적' ? ' — 최근 6개월 그 카드사 신용카드를 안 쓴 사람만' : '') + '</li>').join('') + '</ul>';
     h += '<details><summary>원문 요약 보기</summary><div style="white-space:pre-wrap;font-size:12.5px;max-height:320px;overflow:auto;margin-top:6px">' + esc(x.sum) + '</div></details>'
-      + '<p style="margin:8px 0 0"><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.src) + '에서 원문 보기 ↗</a></p></div>';
+      + '<p style="margin:8px 0 0"><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.src) + '에서 원문 보기 ↗</a> · <button type="button" class="linkbtn" data-log="' + esc(x._k) + '" style="border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:0">이 이벤트 참여 기록하기</button></p></div>';
   }
   return h + '</div>';
 }
@@ -4751,6 +4816,8 @@ function render(){
   if (!D) return;
   for (const b of $('cdView').children) b.setAttribute('aria-pressed', b.dataset.v === view);
   $('cdHi').checked = hiOut;
+  $('cdCan').checked = canOnly; $('cdCanL').hidden = !LOG.length;
+  renderLog();
   const ev = D.ev.map((x, i) => Object.assign(x, {_k: 'e' + i}));
   let h = '';
   if (view === 'best'){
@@ -4762,10 +4829,12 @@ function render(){
     }
     best.sort((a, b) => net(b[0]) - net(a[0]));
     h = best.map(([x, others], i) => row(x, i + 1, x._k, others)).join('');
-    const none = cos.filter(c => !best.some(b => b[0].co === c));
+    const blocked = canOnly && LOG.length ? cos.filter(c => !best.some(b => b[0].co === c) && ev.some(x => x.co === c && x.cash != null && elig(x).s === 'no')) : [];
+    const none = cos.filter(c => !best.some(b => b[0].co === c) && !blocked.includes(c));
+    if (blocked.length) h += '<p class="hint" style="margin-top:8px">지금 참여 못 해서 뺀 카드사: ' + blocked.map(c => { const x = ev.find(y => y.co === c && y.cash != null); return esc(c) + '(' + esc(elig(x).t) + ')'; }).join(', ') + '</p>';
     if (none.length) h += '<p class="hint" style="margin-top:8px">금액을 원문에서 못 읽은 곳: ' + none.map(esc).join(', ') + ' — "전체 목록"에서 원문을 보세요.</p>';
   } else {
-    const L = ev.filter(x => !(hiOut && (fee(x) ?? 0) >= 10)).sort((a, b) => a.co.localeCompare(b.co) || (b.cash != null) - (a.cash != null) || net(b) - net(a));
+    const L = ev.filter(x => !(hiOut && (fee(x) ?? 0) >= 10) && !(canOnly && LOG.length && elig(x).s === 'no')).sort((a, b) => a.co.localeCompare(b.co) || (b.cash != null) - (a.cash != null) || net(b) - net(a));
     h = L.map(x => row(x, '', x._k, null)).join('');
   }
   $('cdRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
@@ -4783,6 +4852,49 @@ async function load(){
 $('cdView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; open = null; render(); });
 $('cdHi').addEventListener('change', e => { hiOut = e.target.checked; try { localStorage.setItem('cd-hi', hiOut ? '1' : '0'); } catch(e){} render(); });
 $('cdRows').addEventListener('click', e => { const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a') || e.target.closest('.rt-more')) return; open = open === r.dataset.k ? null : r.dataset.k; render(); });
+let editId = null;
+function renderLog(){
+  const cos = [...new Set([...(D ? D.ev.map(x => x.co) : []), ...LOG.map(r => r.co), '신한카드','KB국민카드','삼성카드','현대카드','롯데카드','우리카드','하나카드','NH농협카드','IBK기업은행','BC 바로카드'])].sort();
+  const cur = $('clCo').value; $('clCo').innerHTML = cos.map(c => '<option>' + esc(c) + '</option>').join(''); if (cur) $('clCo').value = cur;
+  const now = today(), yr = now.slice(0, 4);
+  const L = LOG.slice().sort((a, b) => (b.got || '').localeCompare(a.got || ''));
+  const got = LOG.filter(r => r.paid && r.paid.slice(0, 4) === yr).reduce((a, r) => a + (+r.amt || 0), 0);
+  const wait = LOG.filter(r => r.amt && !r.paid);
+  $('clSum').textContent = LOG.length ? '· ' + LOG.length + '장 · 사용 중 ' + LOG.filter(r => !r.last && !r.close).length + ' · ' + yr + '년 받은 돈 ' + m(got) + (wait.length ? ' · 보상 기다리는 것 ' + wait.length : '') : '· 아직 없음(적어 두면 참여 가능한 이벤트만 골라 보여요)';
+  $('clRows').innerHTML = L.length ? '<table class="cl-t">' + L.map(r => {
+    const st = r.close ? '해지 ' + dot(r.close) : r.last ? '안 씀(마지막 결제 ' + dot(r.last) + ')' : '사용 중';
+    const notes = [];
+    if (r.amt && !r.paid) notes.push('보상 기다리는 중 — 받기 전에 해지하면 못 받아요');
+    if (r.paid && CLAW[r.co] && !r.close) { const until = addM(r.paid.slice(0, 7) + '-01', CLAW[r.co]); if (until > now) notes.push(dot(until) + ' 전에 해지하면 환수될 수 있어요(' + r.co + ' 원문 ' + CLAW[r.co] + '개월)'); }
+    return '<tr><td><b>' + esc(r.co) + '</b>' + (r.name ? '<div class="hint" style="margin:0">' + esc(r.name) + '</div>' : '') + (notes.length ? '<div class="hint" style="margin:2px 0 0;color:var(--down,#c62828)">' + notes.map(esc).join('<br>') + '</div>' : '') + '</td>'
+      + '<td style="white-space:nowrap">' + (r.got ? '발급 ' + dot(r.got) : '') + (r.amt ? '<br>' + m(+r.amt) + (r.paid ? ' 받음 ' + dot(r.paid) : ' 예정') : '') + '</td>'
+      + '<td style="white-space:nowrap">' + esc(st) + '</td>'
+      + '<td style="white-space:nowrap;text-align:right"><button type="button" class="linkbtn" data-ed="' + r.id + '" style="border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit">고치기</button> <button type="button" data-del="' + r.id + '" style="border:0;background:none;color:var(--muted);cursor:pointer;font:inherit" aria-label="삭제">✕</button></td></tr>';
+  }).join('') + '</table>' : '';
+  $('clBtn').textContent = editId ? '고친 내용 저장' : '기록 추가';
+}
+const F = ['co', 'name', 'got', 'amt', 'paid', 'last', 'close'], FID = {co: 'clCo', name: 'clName', got: 'clGot', amt: 'clAmt', paid: 'clPaid', last: 'clLast', close: 'clClose'};
+function fill(r){ for (const k of F) $(FID[k]).value = r[k] ?? ''; }
+$('clForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = {id: editId || Date.now().toString(36)};
+  for (const k of F) { const v = $(FID[k]).value.trim(); if (v) r[k] = k === 'amt' ? +v : v; }
+  if (!r.co) return;
+  const i = LOG.findIndex(x => x.id === r.id); if (i >= 0) LOG[i] = r; else LOG.push(r);
+  editId = null; fill({co: r.co}); saveLog(); render();
+});
+$('clRows').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'), ed = e.target.closest('[data-ed]');
+  if (d) { const r = LOG.find(x => x.id === d.dataset.del); if (r && confirm((r.co + ' ' + (r.name || '')).trim() + ' 기록을 지울까요?')) { LOG = LOG.filter(x => x !== r); saveLog(); render(); } }
+  if (ed) { const r = LOG.find(x => x.id === ed.dataset.ed); if (r) { editId = r.id; fill(r); renderLog(); $('clForm').scrollIntoView({block: 'center'}); } }
+});
+$('cdRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-log]'); if (!b) return;
+  const x = D.ev.find(y => y._k === b.dataset.log); if (!x) return;
+  editId = null; fill({co: x.co, name: x.title + ' (' + x.src + ')', got: today(), amt: x.cash != null ? got(x) : ''});
+  $('clBox').open = true; renderLog(); $('clBox').scrollIntoView({block: 'start'});
+});
+$('cdCan').addEventListener('change', e => { canOnly = e.target.checked; try { localStorage.setItem('cd-can', canOnly ? '1' : '0'); } catch(e){} render(); });
 window.cardShow = load;
 if (!$('tab-card').hidden) load();
 })();
