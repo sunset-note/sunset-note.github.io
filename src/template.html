@@ -2345,7 +2345,8 @@ function scoreTag(v, u){
 function stat(L){
   const n = L.length; if (!n) return {n};
   const s = f => L.reduce((a, l) => a + f(l), 0);
-  return {n, o: s(ro)/n, c: s(rc)/n, ow: L.filter(l => l.open > l.price).length/n*100, cw: L.filter(l => l.close > l.price).length/n*100,
+  const C = L.filter(l => l.close != null), nc = C.length;   // 상장 당일 장중엔 종가가 아직 없음 → 종가 통계에서만 뺀다(−100%로 세지 않게)
+  return {n, o: s(ro)/n, c: nc ? C.reduce((a, l) => a + rc(l), 0)/nc : null, ow: L.filter(l => l.open > l.price).length/n*100, cw: nc ? C.filter(l => l.close > l.price).length/nc*100 : null,
     d2: L.filter(l => ro(l) >= 100).length, d4: L.filter(l => ro(l) >= 300).length};
 }
 const pool = (period, spac) => all.filter(l => l.list >= PSTART[period] && (spac || !isSpac(l.name)));
@@ -2560,7 +2561,7 @@ $('calNext').addEventListener('click', () => shiftM(1));
 function renderStats(){
   const P = pool(ACC.period, ACC.spac === '1');
   const row = (lab, s, extra) => `<tr><td style="font-family:var(--font)">${lab}</td><td>${s.n}</td>` + (s.n ?
-    `<td class="${cls(s.o)}">${pct(s.o)}</td><td class="${cls(s.c)}">${pct(s.c)}</td><td>${s.ow.toFixed(1)}%</td><td>${s.cw.toFixed(1)}%</td>${extra ? `<td>${s.d2}</td><td>${s.d4}</td>` : ''}` :
+    `<td class="${cls(s.o)}">${pct(s.o)}</td><td class="${cls(s.c)}">${pct(s.c)}</td><td>${s.ow.toFixed(1)}%</td><td>${s.cw == null ? '–' : s.cw.toFixed(1) + '%'}</td>${extra ? `<td>${s.d2}</td><td>${s.d4}</td>` : ''}` :
     `<td>–</td><td>–</td><td>–</td><td>–</td>${extra ? '<td>–</td><td>–</td>' : ''}`) + '</tr>';
   $('ipoInst').innerHTML = INST_B.map(b => row(b[2], stat(P.filter(l => l.inst != null && inB(INST_B, l.inst) === b)))).join('');
   $('ipoLock').innerHTML = LOCK_B.map(b => row(b[2], stat(P.filter(l => l.lock != null && inB(LOCK_B, l.lock) === b)))).join('');
@@ -3993,9 +3994,12 @@ function renderTop(T, k, L, A){
   const hu = (() => { try { const pf = JSON.parse(localStorage.getItem('kimp-pf1') || 'null'), pos = {};   // 테더 매매 기록에서 지금 들고 있는 수량
     for (const t of ((pf && pf.trades) || []).slice().sort((a, b) => a.t - b.t)) { if (t.side !== 'buy' && t.side !== 'sell') continue; const q = t.ex + '|' + t.fund; pos[q] = Math.max(0, (pos[q] || 0) + (t.side === 'buy' ? 1 : -1) * (+t.qty || 0)); }
     return Math.floor(Object.values(pos).reduce((a, b) => a + b, 0)); } catch(e) { return 0; } })();
-  const kz = k == null ? '시세 연결 중' : !L ? '' : k <= L[0] ? '매수 구간' : k >= L[1] ? (hu > 0 ? '매도선 위' : '매도선 위 · 보유 없음') : `매수선까지 ${(k - L[0]).toFixed(2)}%p`;
+  // 매수선은 김프 탭 점검(chkState)과 같은 단계 기준: 1차 L[0], 2차 L[2], 다 샀으면(3단계) 매수 안내 없음
+  const XS = (() => { try { return window.chkStateNow && window.chkStateNow(); } catch(e) { return null; } })();
+  const BL = !L ? null : XS ? (XS.stage === 3 ? null : XS.stage === 1 ? L[0] : L[2]) : L[0];
+  const kz = k == null ? '시세 연결 중' : !L ? '' : BL != null && k <= BL ? '매수 구간' : k >= L[1] ? (hu > 0 ? '매도선 위' : '매도선 위 · 보유 없음') : BL == null ? '다 산 상태 · 매도선 대기' : `매수선까지 ${(k - BL).toFixed(2)}%p`;
   // 할 일은 내 테더 매매 기록(kimp-pf1)으로 판단: 매도선은 보유가 있을 때만, 매수선은 언제나(대기 현금으로 살 수 있으니)
-  if (k != null && L && (k <= L[0] || (k >= L[1] && hu > 0))) { todo++; TD.push(k <= L[0] ? '김프 매수선 아래' + (hu > 0 ? ` (보유 ${hu.toLocaleString('ko-KR')} USDT)` : '') : `김프 매도선 위 · 보유 ${hu.toLocaleString('ko-KR')} USDT 매도 점검`); }
+  if (k != null && L && ((BL != null && k <= BL) || (k >= L[1] && hu > 0))) { todo++; TD.push(BL != null && k <= BL ? '김프 매수선 아래' + (hu > 0 ? ` (보유 ${hu.toLocaleString('ko-KR')} USDT)` : '') : `김프 매도선 위 · 보유 ${hu.toLocaleString('ko-KR')} USDT 매도 점검`); }
   const LVk = window.LIVE, pk0 = LVk && LVk.tick.bithumb, fx0 = LVk && LVk.fx;
   R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
   const td = E.filter(e => e[0] === T && e[2]);   // 할 일은 청약할 종목(등급 l·p)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
@@ -4022,7 +4026,8 @@ window.todayRender = function(){
     const LV = window.LIVE, p = LV && LV.tick.bithumb, fx = LV && LV.fx, k = p && fx ? (p/fx-1)*100 : null;
     const X = window.chkStateNow && window.chkStateNow(), L = X ? X.L : null;
     let badge = '';
-    if (k != null && L) badge = k <= L[0] ? '<span class="badge down">매수 구간</span>' : k >= L[1] ? '<span class="badge up">매도선 위</span>' : `<span class="badge">매수선까지 ${(k - L[0]).toFixed(2)}%p</span>`;
+    const BL2 = !L ? null : X ? (X.stage === 3 ? null : X.stage === 1 ? L[0] : L[2]) : L[0];
+    if (k != null && L) badge = BL2 != null && k <= BL2 ? '<span class="badge down">매수 구간</span>' : k >= L[1] ? '<span class="badge up">매도선 위</span>' : BL2 == null ? '<span class="badge">다 산 상태</span>' : `<span class="badge">매수선까지 ${(k - BL2).toFixed(2)}%p</span>`;
     let ks = `<div class="td-sec k-kimp${US_LAST ? '' : ' wide'}"><h3><span class="ic">💹</span>빗썸 테더 김프</h3><div class="td-hero"><span class="big ${k == null ? '' : k > 0 ? 'up' : 'down'}">${k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%'}</span>${badge}<span class="sub">${p && fx ? `USDT ${p.toLocaleString('ko-KR')}원 · 환율 ${fx.toFixed(2)}` : '시세 연결 중…'}</span></div>`;
     if (X) { const top = X.R.filter(r => r.st !== 'info' && !/지금 김프/.test(r.t)).slice(0, 4);
       ks += `<p class="hint" style="margin:10px 0 0;font-weight:600;color:var(--ink)">${esc(X.big)}</p>${top.length ? `<ul class="chk">${top.map(window.chkLi).join('')}</ul>` : ''}<p class="hint" style="margin-top:8px"><a href="#kimp">매수 전 점검 전체 보기 →</a></p>`; }
@@ -4256,7 +4261,7 @@ let view = 'prod', lpMode = 'ev';
 function renderEv(){
   const onlyS = $('evStable').checked, now = Date.now() / 1000, wantPool = view === 'pool';
   const all = (window.__ev || []).filter(e => e.end > now && !off.has(e.x));
-  const list = all.filter(e => (e.k === 'pool') === wantPool && (!coin || !wantPool && e.c.includes(coin) || wantPool && (!onlyS || e.c.some(c => STABLE.has(c)))) && (wantPool || !coin || e.c.includes(coin)));
+  const list = all.filter(e => (e.k === 'pool') === wantPool && (wantPool ? (!onlyS || e.c.some(c => STABLE.has(c))) : (!coin || e.c.includes(coin))));   // 런치풀 보기에선 '스테이블 풀만'이, 이벤트 보기에선 코인 선택이 걸러냄
   const pv = q => q.exp == null ? -1 : q.exp, best = e => Math.max(-1, ...(e.pools || []).map(pv));
   list.sort(wantPool ? (a, b) => best(b) - best(a) || a.end - b.end : (a, b) => a.end - b.end);
   for (const e of list) if (e.pools) e.pools.sort((a, b) => pv(b) - pv(a) || b.ap - a.ap);
@@ -4411,7 +4416,10 @@ async function bybitEv(){
     }
     const h = await (await fetch('https://api.bybit.com/spot/api/launchpool/v1/home')).json();
     const live = (h.result && h.result.list) || [];
-    if (live.length) add.push({x: 'bybit', k: 'pool', ti: `런치풀 ${live.length}개 진행 중`, c: [], end: Date.now() / 1000 + 86400 * 7, cd: [], url: 'https://www.bybit.com/en/trade/spot/launchpool'});
+    // 진짜 마감 시각을 못 찾으면 카드를 만들지 않는다(예전엔 '지금+7일'을 지어내 남은 기간·진행 막대가 가짜였음). 런치풀 공지는 위 공지 목록에서 실제 마감으로 들어옴
+    const ts = v => { v = +v; return v > 1e12 ? v / 1000 : v > 1e9 ? v : 0; };
+    const ends = live.map(p => Math.max(...['endTime', 'stakeEndTime', 'end_time', 'endAt', 'stakeEnd'].map(f => ts(p[f])))).filter(v => v > Date.now() / 1000);
+    if (ends.length) add.push({x: 'bybit', k: 'pool', ti: `런치풀 ${live.length}개 진행 중`, c: [], end: Math.min(...ends), cd: [], url: 'https://www.bybit.com/en/trade/spot/launchpool'});
   } catch(e) {}
   window.__ev = (window.__ev || []).concat(add);
 }

@@ -39,7 +39,7 @@ def listing(bgn, end, **kw):
     return out
 
 def collect(tot):
-    today = dt.date.today(); seen = {r["rcept"] for r in tot}; eq = set(); rep = []
+    today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date(); seen = {r["rcept"] for r in tot}; eq = set(); rep = []
     for k in range(2):   # 최근 180일: 지분증권 발행조건확정 신고서를 낸 회사 / 최근 30일 발행실적보고서
         e = today - dt.timedelta(days=90 * k); b = e - dt.timedelta(days=89)
         for r in listing(b, e, pblntf_ty="C"):
@@ -185,7 +185,8 @@ def main():
     best = best if t >= 2 else cur
     c = CANDS[best]; E = sorted(score[best]["E"][-100:])
     lo, hi = E[int(len(E) * 0.2)], E[int(len(E) * 0.8)]   # 범위도 학습 오차가 아니라 실제로 맞혀 본 최근 100종목 오차의 가운데 60%
-    today = dt.date.today().isoformat(); tomorrow = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+    kd = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()   # GitHub(UTC)에서도 한국 날짜로
+    today = kd.isoformat(); tomorrow = (kd + dt.timedelta(days=1)).isoformat()
     b, eff, fit = train(c, tomorrow); pred = {}
     log = json.load(open(LOG, encoding="utf-8")) if os.path.exists(LOG) else {}
     for u in D["upcoming"] + D["listed"]:

@@ -13,7 +13,10 @@ def post(u, body, t=40):
             with urllib.request.urlopen(urllib.request.Request(u, data=data, headers=UA), timeout=t) as r:
                 body, final = r.read(), r.geturl()
             if "503" in final or body[:1] not in (b"{", b"["):
-                raise RuntimeError("저축은행중앙회 점검 중(공시 대신 안내 페이지)")
+                txt = body[:4000].decode("utf-8", "ignore")
+                # 점검 안내 문구가 있을 때만 '점검'으로 본다. 그 밖의 비정상 응답(해외 IP 차단 등)은 일반 실패로 남겨 운영 탭에 경고가 뜨게
+                raise RuntimeError("저축은행중앙회 점검 중(공시 대신 안내 페이지)" if re.search(r"점검|서비스\s*준비|일시\s*중단", txt)
+                                   else "공시 대신 다른 응답(해외 접속 차단 가능) " + final[:60])
             return json.loads(body)
         except Exception as e:
             err = e; time.sleep(3)
@@ -58,6 +61,11 @@ def tiers(text):
     return [[None if c == float("inf") else int(c), r] for c, r in clean]
 
 BIZ = re.compile(r"법인|기업|사업자|개인사업|단체|임의단체|모임통장|급여통장전용")
+
+def collect():
+    """맥미니(kr.py)용: 국내 회선으로 저축은행 파킹통장 공시를 받는다(해외 GitHub에선 막힘)"""
+    return parking()
+
 
 def parking():
     d = post("https://www.fsb.or.kr/ratanym_0100.jct", {
@@ -137,6 +145,10 @@ def main(path):
                 have = {x.get(key) for x in got.get(k, [])}
                 add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if x.get(key) not in have]
                 if add: got.setdefault(k, []).extend(add)
+            # 저축은행 파킹통장: GitHub에서 못 받았으면 맥미니가 받은 것으로(한 번에 전체 목록이라 통째로)
+            if not got.get("park") and kr.get("park"):
+                got["park"] = [dict(x, at=kr["t"], kr=1) for x in kr["park"]]
+                fails = {fk: fv for fk, fv in fails.items() if fk[0] != "park"}
             # 코인 이벤트: 업비트 공지 서버는 해외(GitHub) 접속을 403으로 막아서 맥미니가 읽은 것으로 채운다(같은 url이면 이번 값 우선)
             have = {x.get("url") for x in got.get("cx", [])}
             add = [dict(x, at=kr["t"], kr=1) for x in kr.get("cx", []) if x.get("url") not in have]
@@ -162,9 +174,11 @@ def main(path):
             continue
         # 이번에 빠진 회사(사이트 일시 오류·점검)는 지난 값을 남겨 둔다. 이벤트는 끝난 것 빼고
         if k != "park" and k in old:
-            key = "bank" if k == "bank" else "co"
-            have = {x.get(key) for x in v}
-            v = v + [x for x in old[k] if x.get(key) not in have and (k != "ev" or (x.get("end") or "9") >= today)]
+            # 회사가 아니라 상품(회사+상품명, 이벤트는 url) 단위로 남긴다: 한 회사에서 일부 상품만 실패해도 빠지지 않게
+            # 이벤트는 회사 목록이 통째로 오므로 회사 단위. 상품은 7일 넘게 못 받은 건 버린다(단종 상품이 계속 남지 않게)
+            key = (lambda x: x.get("co")) if k == "ev" else (lambda x: (x.get("bank" if k == "bank" else "co"), x.get("n")))
+            have = {key(x) for x in v}
+            v = v + [x for x in old[k] if key(x) not in have and ((x.get("end") or "9") >= today if k == "ev" else (x.get("at") or now) > now - 7 * 86400)]
         elif k == "park" and not v:
             v = old.get("park", [])
         if v: res[k] = v

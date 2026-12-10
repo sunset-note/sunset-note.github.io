@@ -31,7 +31,7 @@ def main():
     if not E.K: return print("DART_KEY 없음")
     html = open(os.path.join(E.ROOT, "index.html"), encoding="utf-8").read()
     D = json.loads(re.search(r'<script[^>]*id="ipodata"[^>]*>(.*?)</script>', html, re.S).group(1))
-    today = dt.date.today(); iso = today.isoformat()
+    today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date(); iso = today.isoformat()   # GitHub(UTC)에서도 한국 날짜로
     T = [u for u in D["upcoming"] if u.get("inst") is None and u.get("sub") and u["sub"][1] >= iso and not re.search("스팩|기업인수목적", u["name"])]
     fc = json.load(open(FC, encoding="utf-8")) if os.path.exists(FC) else {}
     T = [u for u in T if str(u["no"]) not in fc]

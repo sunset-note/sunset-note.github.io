@@ -65,7 +65,7 @@ CATS = [("금융·보험", r"리볼빙|일부결제금액이월|카드론|대출
         ("쇼핑·생활", r"쇼핑|마트|백화점|쿠팡|G마켓|컬리|배달|편의점|커피|아울렛|홈쇼핑|이마트|트레이더스|올리브영|다이소|CU|GS25|요기요|스타벅스|메가|주유"),
         ("문화·레저", r"롯데월드|에버랜드|서울랜드|공연|영화|골프|CC|스파|워터파크|야구|배구|베어스|콘서트|오케스트라|뮤지컬|전시"),
         ("응모·챌린지", r"응모|챌린지|출석|미션|룰렛|랜덤|경품|추첨|퀴즈|트리")]
-MONEY = re.compile(r"(\d+(?:[.,]\d+)?)\s*(만|천)?\s*(?:원|(?:네이버페이|Npay|N페이|면세)?\s*포인트|P\b|하나머니|머니|마이신한포인트|M포인트|L\.?POINT|엘포인트)")
+MONEY = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(만|천)?\s*(?:원|(?:네이버페이|Npay|N페이|면세)?\s*포인트|P\b|하나머니|머니|마이신한포인트|M포인트|L\.?POINT|엘포인트)")
 
 
 def _amt(s):
@@ -253,6 +253,50 @@ def _txt(h):
     return re.sub(r"\n\s*\n+", "\n", t).strip()
 
 
+# ---- 이미지로만 안내한 본문(NH 등) 글자 인식: 맥미니(macOS Vision)에서만. 이벤트당 한 번 읽고 dtl=2로 캐시
+_OCR_SRC = r"""
+import Foundation
+import Vision
+import AppKit
+for path in CommandLine.arguments.dropFirst() {
+    guard let img = NSImage(contentsOfFile: path), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
+    let req = VNRecognizeTextRequest()
+    req.recognitionLevel = .accurate
+    req.recognitionLanguages = ["ko-KR", "en-US"]
+    req.usesLanguageCorrection = true
+    try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([req])
+    for o in (req.results ?? []) { if let t = o.topCandidates(1).first { print(t.string) } }
+}
+"""
+NEED_OCR = [False]
+OCR_LEFT = [8]   # 실행당 OCR할 이벤트 수 상한(이미지당 10~20초)
+
+
+def _ocr(o, urls):
+    import os, subprocess, tempfile, shutil
+    if os.environ.get("GITHUB_ACTIONS") or sys.platform != "darwin" or not urls or OCR_LEFT[0] <= 0 or time.time() > BUDGET[0] - 120:
+        return ""
+    d = os.path.expanduser("~/Library/Application Support/sunset-kr")
+    exe = os.path.join(d, "ocr")
+    if not os.path.exists(exe):
+        if not shutil.which("swiftc"): return ""
+        src = os.path.join(tempfile.gettempdir(), "sunset_ocr.swift"); open(src, "w").write(_OCR_SRC)
+        os.makedirs(d, exist_ok=True)
+        if subprocess.run(["swiftc", "-O", "-o", exe, src], capture_output=True, timeout=300).returncode: return ""
+    OCR_LEFT[0] -= 1
+    with tempfile.TemporaryDirectory() as td:
+        paths = []
+        for i, u in enumerate(urls):
+            p = os.path.join(td, "%d.png" % i)
+            try:
+                with o.open(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=T) as r: open(p, "wb").write(r.read())
+                paths.append(p)
+            except Exception: pass
+        if not paths: return ""
+        r = subprocess.run([exe] + paths, capture_output=True, text=True, timeout=240)
+        return r.stdout.strip()
+
+
 def detail(x):
     co, u = x["co"], x["url"]
     q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query))
@@ -280,12 +324,25 @@ def detail(x):
         return _txt(_rd(o, u, enc="euc-kr"))
     if co == "NH농협카드":
         _rd(o, "https://card.nonghyup.com/servlet/IpCo0001M.act")
-        return _txt(_rd(o, "https://card.nonghyup.com/servlet/IpCb2002R.act", {"EVT_CRT_SQNO": q["EVT_CRT_SQNO"], "OBJ_DSC": "A", "menu_id": "IPCB010501"},
-                        {"Referer": "https://card.nonghyup.com/servlet/IPCB010501.menu"}))
+        h = _rd(o, "https://card.nonghyup.com/servlet/IpCb2002R.act", {"EVT_CRT_SQNO": q["EVT_CRT_SQNO"], "OBJ_DSC": "A", "menu_id": "IPCB010501"},
+                {"Referer": "https://card.nonghyup.com/servlet/IPCB010501.menu"})
+        t = _txt(h)
+        imgs = [m.group(2) for m in re.finditer(r'<img\s+alt="([^"]*)"\s+src="(/images/IP/cc/event/\d+_promotion[^"]*)"', h) if m.group(1) not in ("카드상세보기", "응모하기")]
+        own = [u for u in imgs if re.search(r"/%s_promotion" % q["EVT_CRT_SQNO"], u)] or imgs   # 이 이벤트 전용 이미지 우선(카드 소개 이미지는 재사용됨)
+        if own and not re.search(r"이상\s*(?:이용|결제|사용)", t):   # 본문에 조건 문장이 없으면 이미지 안내
+            ot = _ocr(o, ["https://card.nonghyup.com" + u for u in own[:4]])
+            if not ot: NEED_OCR[0] = True   # GitHub 등 OCR 못 하는 곳: 다 읽은 걸로 표시하지 않아 맥미니가 다시 읽게
+            t = ot + "\n" + t   # 판정은 앞부분(head)을 보므로 앞에 붙인다
+        return t
     if co == "BC 바로카드":
         h = _rd(o, u); i = h.find("eventData")
         if i < 0: return _txt(h)
         d = json.JSONDecoder().raw_decode(h[h.find("{", i):])[0]; parts = []
+        if d.get("hwtScrtUrlAddr"):   # 2026-12: 신규 발급 이벤트 본문은 CDN 정적 HTML(eventDetailsGroup 비어 있음)
+            try:
+                t = _txt(_rd(o, d["hwtScrtUrlAddr"]))
+                if len(t) > 200: return t
+            except Exception: pass
         for g in d.get("eventDetailsGroupBaseDtoList") or []:
             parts.append(g.get("evntDtGrpNm") or "")
             parts += [c.get("cntnDtCtnt") or "" for c in g.get("eventDetailGroupContentDtoList") or []]
@@ -296,14 +353,14 @@ def detail(x):
 
 # 본문에 '처음 발급하는 사람만'이라는 문장이 있으면 신규, 오래 안 쓴 보유 회원 대상이면 휴면
 NEWB = re.compile(r"신규\s*(?:회원|고객|손님|신청|발급\s*(?:회원|고객|손님|건))|최초\s*(?:발급|가입|신규)|첫\s*발급|(?:카드|신용카드)를?\s*(?:보유하지|소지하지)\s*않|미\s*(?:보유|소지)\s*(?:고객|회원|손님)|탈회\s*후\s*\d+\s*개월|재가입|신규\s*(?:발급|가입)\s*(?:후|시|하고|하신|한)")
-DORMB = re.compile(r"(?:직전|최근)\s*\d+\s*개월[^\n]{0,90}?(?:이용|결제|사용)\s*(?:이력|실적|금액|내역)[^\n]{0,30}?(?:없|0원)|한번\s*써\s*보세요")
+DORMB = re.compile(r"(?:직전|최근|이벤트\s*전)\s*\d+\s*개월[^\n]{0,90}?(?:이용|결제|사용)\s*(?:이력|실적|금액|내역)[^\n]{0,30}?(?:없|0원)|한번\s*써\s*보세요")
 BENL = re.compile(r"캐시백|청구\s*할인|결제일\s*할인|즉시\s*할인|적립|증정|드려|드립|지급|포인트|머니|쿠폰|상품권|할인")
 
 
 def judge(x, t):
     """상세 본문 t로 대상(신규/휴면/기존)·응모 여부·이용 조건·혜택 줄을 채운다(원문 문장 그대로)"""
     if not t: return x
-    head = t[:5000]
+    head = re.sub(r"[ \t]*\n[ \t]*", " ", t[:6000])   # 줄바꿈(이미지 글자 인식 포함)으로 끊긴 문장을 이어 붙여 판정
     if NEWB.search(head) and not re.search(r"(?:기존|보유)\s*회원\s*(?:및|도|포함|누구나)|신규\s*(?:및|·|/)\s*기존", head): x["tgt"] = "신규"
     elif DORMB.search(head): x["tgt"] = "휴면"
     ben = []
@@ -313,13 +370,20 @@ def judge(x, t):
             ben.append(line)
         if len(ben) >= 4: break
     x["ben"] = " / ".join(ben)[:300]
-    m = re.search(r"(\d+(?:[.,]\d+)?)(?:/[\d,./]+)?\s*(만|천)?\s*원\s*이상\s*(?:\S{0,6}\s*)?(?:이용|결제|사용|구매)", head)   # '100/300/500만원 이상'이면 첫 단계
+    head = re.sub(r"(\d)\s*만\s*원\s*/\s*(?=\d)", r"\1/", head)   # '30만원/300만원 이상' → '30/300만원 이상'(첫 단계)
+    pat = r"(\d+(?:[.,]\d+)?)(?:/[\d,./]+)?\s*(만|천)?\s*원\s*이상\s*(?:\S{0,6}\s*)?(?:이용|결제|사용|구매)"   # '100/300/500만원 이상'이면 첫 단계
+    m = re.search(r"혜택\s*1\s*\]?\s*" + pat, head) or next((k for k in re.finditer(pat, head)
+                                                          if not re.search(r"전월\s*(?:이용\s*)?(?:금액|실적)?\s*$", head[max(0, k.start() - 12):k.start()])), None)   # 카드 소개의 '전월 실적 30만원 이상'은 건너뜀
     if m:
         v = float(m.group(1).replace(",", "")); x["spend"] = round(v if m.group(2) == "만" else v / 10 if m.group(2) == "천" else v / 10000, 2)
     x["apply"] = bool(re.search(r"응모\s*(?:필수|하기|버튼|후|하신|해야|한\s*고객|대상)|이벤트\s*응모|참여\s*신청", head))
-    x["dtl"] = 1
+    x["dtl"] = 2   # 2: 혜택1 기본금액·단계 조건 파싱(2026-12) 반영본. 1이면 다시 읽는다
     # 제목이 'N만원 상당 혜택'(연간 할인까지 더한 광고 금액)이면 본문의 캐시백 최대 금액을 쓴다
-    if "상당" in x["title"]:
+    # '최대 108만원 혜택'처럼 해외·리볼빙까지 더한 금액이면 본문 '혜택1'의 기본 금액(청구할인·캐시백)을 쓴다
+    m1 = re.search(r"혜택\s*1\s*\]?\s*(?:\n\s*|[^\n]{0,30}?이상\s*이용\s*시\s*)(\d+(?:\.\d+)?)\s*만\s*원\s*(?:청구\s*할인|캐시백|결제일\s*할인)", t)
+    if m1 and 0 < float(m1.group(1)) < (x.get("amt") or 0):
+        x["adv"], x["amt"] = x["amt"], float(m1.group(1))
+    elif "상당" in x["title"]:
         c = max([float(v) for l in ben for v in re.findall(r"최대\s*(\d+(?:\.\d+)?)\s*만\s*원?\s*캐시백", l)] or [0]) \
             or max([float(v) for l in ben for v in re.findall(r"(\d+(?:\.\d+)?)\s*만\s*원?\s*캐시백", l)] or [0])
         if c: x["adv"], x["amt"] = x["amt"], c
@@ -337,14 +401,16 @@ def enrich(L, known=None, cap=150):
     for x in L:
         if x.get("dtl"): continue   # 맥미니가 이미 읽어 온 것
         k = known.get(x["url"])
-        if k and k.get("dtl"):
-            for f in ("tgt", "ben", "spend", "apply", "dtl"):
+        if k and k.get("dtl") == 2:
+            for f in ("tgt", "ben", "spend", "apply", "dtl", "adv"):
                 if f in k: x[f] = k[f]
-            if not x["amt"] and k.get("amt"): x["amt"] = k["amt"]
+            if k.get("adv") or (not x["amt"] and k.get("amt")): x["amt"] = k["amt"]
             continue
         if n >= cap or not worth(x) or time.time() > BUDGET[0]: continue
         n += 1
-        try: judge(x, detail(x))
+        try:
+            NEED_OCR[0] = False; judge(x, detail(x))
+            if NEED_OCR[0] and x.get("dtl"): x["dtl"] = 1
         except Exception as e: print(f"[ev_card] 상세 {x['co']} {x['url'][-30:]}: {type(e).__name__}: {str(e)[:80]}", file=sys.stderr)
         time.sleep(0.3)
     return L

@@ -223,8 +223,9 @@ def ev_binance(now, cache):
             try:
                 body = get(f'{base}/detail/query?articleCode={code}')['data']['body']
             except Exception as e:
-                print('바이낸스 공지 중단:', repr(e)[:80])
-                cache.update(keep)
+                print('바이낸스 공지 중단:', repr(e)[:80], file=sys.stderr)
+                # 중간에 막혀도 지난번에 읽어 둔 공지는 버리지 않는다(아직 안 본 앞쪽 공지만 다음 실행으로 미룸)
+                for k2, v2 in cache.items(): keep.setdefault(k2, v2)
                 return bn_live(keep, now), keep
             text = re.sub(r'\s+', ' ', html.unescape(' '.join(nodes(json.loads(body), []))))
             coins = coins_in(t) or sorted(set(re.findall(r'\b(' + '|'.join(COINS) + r') Flexible', text)))
@@ -361,7 +362,7 @@ def main(path):
         old = json.load(open(path))
     except Exception:
         old = {}
-    res = {}
+    res, failed = {}, []
     now = int(time.time())
     for name, label, fn in (('binance', '바이낸스', binance), ('okx', 'OKX', okx), ('bybit', '바이비트', bybit), ('bitget', '비트겟', bitget), ('gate', '게이트', gate)):
         try:
@@ -377,7 +378,8 @@ def main(path):
             res[name] = dict(at=now, label=label, items=uniq)
             print(name, '성공', len(uniq), '개')
         except Exception as e:
-            print(name, '실패:', repr(e)[:200])
+            print(name, '실패:', repr(e)[:200], file=sys.stderr)
+            failed.append(name)
             if name in old:
                 res[name] = old[name]
     evs, cache = events(old.get('_ev', []), {k: v for k, v in old.get('_bn', {}).items() if 'ends' in v}, now)
@@ -386,5 +388,7 @@ def main(path):
     res['_bn'] = cache
     with open(path, 'w') as f:
         json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
+    if failed:   # 파일은 지난 값으로 채워 썼지만, 운영 탭에 실패로 보이게 0이 아닌 코드로 끝낸다
+        sys.exit('거래소 예치 일부 실패(지난 값 유지): ' + ', '.join(failed))
 
 main(sys.argv[1])

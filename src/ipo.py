@@ -99,6 +99,11 @@ for p in range(1, 60):
     if old:
         break
 
+# 38이 표 없는 200 페이지(점검·차단)를 주면 위 두 목록이 비고, 그대로 쓰면 공모주 탭·캘린더가 통째로 비어 버린다.
+# 평소 상장 이력은 수백 건이므로 그보다 훨씬 적으면 실패로 끝내 기존 ipo.json·cal.json을 유지한다(build.sh가 페이지 갱신을 건너뜀)
+if not sched or len(listed) < 100:
+    sys.exit("ipo: 38 표를 못 읽음(청약 %d건, 상장 %d건) — 점검·차단 페이지로 보임" % (len(sched), len(listed)))
+
 # 2b) 수요예측 결과 (o=r1): 기관경쟁률·의무보유확약·주간사
 demand = {}
 for p in range(1, 60):

@@ -203,13 +203,14 @@ def cardev(old, path):
     import ev_card
     ev_card.BUDGET[0] = time.time() + int(os.environ.get("CEV_SEC", "150"))   # 목록+상세 합쳐 2분 30초까지
     L = ev_card.collect()
+    fresh = bool(L)   # 이번 실행(GitHub)이나 3시간 안의 맥미니 값에서 실제로 받은 게 있어야 '수집 시각'을 새로 찍는다
     try:
         kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json")))
         if time.time() - kr.get("t", 0) < 3 * 3600:
             have = {x["co"] for x in L}
             add = [x for x in kr.get("cev") or [] if x["co"] not in have]
             if add: print("[card] 카드사 이벤트 국내(맥미니) 값으로 채움:", sorted({x["co"] for x in add}), file=sys.stderr)
-            L += add
+            L += add; fresh = fresh or bool(add)
     except Exception as e:
         print(f"[card] kr.json cev 못 읽음: {e}", file=sys.stderr)
     # 미국에서도 맥미니에서도 못 읽은 카드사는 지난 값을 남긴다(끝난 것 빼고)
@@ -220,7 +221,7 @@ def cardev(old, path):
     if not L:   # 전부 실패하면 지난 값(끝난 것 빼고)
         today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
         return [x for x in old.get("cev") or [] if (x.get("end") or "9") >= today], old.get("cev_t")
-    return L, int(time.time())
+    return L, int(time.time()) if fresh else old.get("cev_t")
 
 def main(path):
     out, fails = [], []
@@ -247,11 +248,11 @@ def main(path):
     # 가전·렌탈·사업자·월 할인처럼 발급 캐시백이 아닌 것은 뺀다. 연회비·세부 조건은 게시판 목록에 없어서 원문 확인 표시를 단다
     seen = {x["url"] for x in out}
     for x in cev:
-        if x.get("tgt") != "신규" or (x.get("amt") or 0) < 5 or (x.get("spend") or 0) < 1 or x.get("url") in seen: continue
+        if x.get("tgt") not in ("신규", "휴면") or (x.get("amt") or 0) < 5 or (x.get("spend") or 0) < 1 or x.get("url") in seen: continue
         if x.get("cat") in ("금융·보험", "무이자 할부") or re.search(r"가전|렌탈|한샘|월\s*최대|BUSINESS|비즈니스|사업자|법인|체크|구매\s*시", x["title"]): continue
         out.append({"src": "카드사 공식", "co": x["co"], "title": x["title"][:60], "head": "최대 %g만원" % x["amt"], "url": x["url"],
                     "sum": x.get("ben") or x["title"], "cash": float(x["amt"]), "plus": 0, "spend": float(x["spend"]), "upto": True,
-                    "chk": ["연회비·세부 조건 원문 확인"], "end": x.get("end") or None, "at": now, "official": 1})
+                    "chk": ["연회비·세부 조건 원문 확인"] + (["최근 몇 개월 이 카드사 결제 이력 없어야(원문 확인)"] if x.get("tgt") == "휴면" else []), "end": x.get("end") or None, "at": now, "official": 1})
     json.dump({"t": now, "ev": out, "cev": cev, "cev_t": cev_t}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지", "카드사 공식")}, "/ 카드사 게시판:", len(cev), "개(상세 읽음", sum(1 for x in cev if x.get("dtl")), ")")
 
