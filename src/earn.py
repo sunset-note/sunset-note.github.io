@@ -262,7 +262,11 @@ def ev_okx(now):
 def ev_flash(now):
     # OKX Flash Earn 화면에 함께 실려 오는 진행 중 풀 자료
     h = urllib.request.urlopen(urllib.request.Request('https://www.okx.com/flash-earn', headers=UA), timeout=25).read().decode('utf8', 'ignore')
-    d = json.loads(re.search(r'<script[^>]*id="appState"[^>]*>(.*?)</script>', h, re.S).group(1))
+    m = re.search(r'<script[^>]*id="appState"[^>]*>(.*?)</script>', h, re.S)
+    if m:
+        d = json.loads(m.group(1))
+    else:   # 2026-12 화면 개편: window.__INIT_STATE__.appContext = parseData("이스케이프된 JSON", ...)
+        d = next(json.loads(json.loads('"' + x + '"')) for x in re.findall(r'parseData\("((?:[^"\\]|\\.)*)"', h) if 'flashEarnStore' in x)
     projects = d['appContext']['initialProps']['preData']['flashEarnStore']['flashEarnData']['ongoingProjects']
     def price(c):
         if c in COINS:
@@ -357,6 +361,25 @@ def link_events(res, evs):
                 it['end'], it['cd'], it['url'] = e['end'], e['cd'], e['url']
                 break
 
+def collect():
+    # 맥미니(kr.py)용: 바이비트는 2026-12-10부터 미국 IP(GitHub 빌드 서버)를 403으로 막아 한국 회선에서 받는다
+    return bybit()
+
+def from_kr(path, name, now):
+    import os
+    try:
+        kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), 'kr.json')))
+        if now - kr.get('t', 0) < 3 * 3600 and kr.get(name):
+            seen, uniq = set(), []
+            for it in kr[name]:
+                key = (it['c'], it['n'], it['a'], it['l'])
+                if key not in seen:
+                    seen.add(key); uniq.append(it)
+            return kr['t'], uniq
+    except Exception as e:
+        print('kr.json 못 읽음:', e, file=sys.stderr)
+    return None
+
 def main(path):
     try:
         old = json.load(open(path))
@@ -379,6 +402,11 @@ def main(path):
             print(name, '성공', len(uniq), '개')
         except Exception as e:
             print(name, '실패:', repr(e)[:200], file=sys.stderr)
+            kr = from_kr(path, name, now)
+            if kr:   # 해외(GitHub)에서 막힌 거래소는 맥미니(한국 회선)가 3시간 안에 받아 올린 값으로
+                res[name] = dict(at=kr[0], label=label, items=kr[1], kr=1)
+                print(name, '맥미니 값 사용', len(kr[1]), '개')
+                continue
             failed.append(name)
             if name in old:
                 res[name] = old[name]
@@ -391,4 +419,5 @@ def main(path):
     if failed:   # 파일은 지난 값으로 채워 썼지만, 운영 탭에 실패로 보이게 0이 아닌 코드로 끝낸다
         sys.exit('거래소 예치 일부 실패(지난 값 유지): ' + ', '.join(failed))
 
-main(sys.argv[1])
+if __name__ == '__main__':
+    main(sys.argv[1])

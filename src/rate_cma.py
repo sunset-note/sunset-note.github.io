@@ -145,7 +145,9 @@ def samsung():
                 out.append(_rec("삼성증권", "CMA 발행어음형", "발행어음", float(x["frst_SHRT_BILL_ANCT_YILD"]), url, d=d))
                 break
     except Exception as e:
-        print("  삼성 발행어음형 실패:", e)
+        # 점검시간(평일 19~08시 KST·주말)엔 JSON 대신 안내 페이지가 와서 실패하는 게 정상: 실패가 아니라 점검으로 남긴다
+        kst = time.gmtime(time.time() + 9 * 3600)
+        print("  삼성 발행어음형", "건너뜀: 점검 시간" if kst.tm_hour >= 19 or kst.tm_hour < 8 or kst.tm_wday >= 5 else "실패: %s" % e)
     _need(out, "삼성 CMA 수익률")
     return out
 
