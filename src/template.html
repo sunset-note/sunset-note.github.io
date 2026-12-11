@@ -365,7 +365,7 @@ input[type=datetime-local]{width:100%;font:500 14px var(--mono);color:var(--ink)
 .sc{cursor:help;font:700 12.5px var(--font);border-radius:6px;padding:1px 6px;flex:none;border:1.5px solid currentColor;background:var(--card, transparent)}
 .sc-a{color:#1f9d6b}.sc-b{color:#3b82c4}.sc-c{color:#c07a12}.sc-d{color:#d0455b}
 .yt{font:700 12.5px var(--font);border-radius:6px;padding:1px 6px;flex:none;border:1.5px dashed currentColor;text-decoration:none}
-.yt-S{color:#8a4fd0}.yt-A{color:#1f9d6b}.yt-B{color:#3b82c4}.yt-C{color:#c07a12}.yt-D{color:#d0455b}
+.yt-L{color:#d0455b;border-style:solid}.yt-S{color:#8a4fd0}.yt-A{color:#1f9d6b}.yt-B{color:#3b82c4}.yt-C{color:#c07a12}.yt-D{color:#d0455b}
 .rec{cursor:help;font:700 12.5px var(--font);border-radius:6px;padding:2px 7px;flex:none;color:#fff}
 .rec-x{background:color-mix(in srgb,#9a93a0 20%,transparent);color:#76707c} .rec-e{background:color-mix(in srgb,#1f9d6b 18%,transparent);color:#178a5c}
 .rec-c{background:color-mix(in srgb,#d08a1a 20%,transparent);color:#a96b0e} .rec-p{background:color-mix(in srgb,#3b82c4 18%,transparent);color:#2f6fae}
@@ -2297,7 +2297,11 @@ const YR = {'S': [200, 300], 'A+': [150, 200], 'A': [100, 150], 'B+': [50, 100],
 const yrTxt = g => { const r = YR[g]; return !r ? '–' : r[0] === -Infinity ? `${r[1]}% 이하` : `${r[0] > 0 ? '+' : ''}${r[0]}% ~ ${r[1] > 0 ? '+' : ''}${r[1]}%`; };
 const yHit = (g, v) => { const r = YR[g]; return !r || v == null ? null : v < r[0] ? '아래' : v > r[1] ? '위' : '적중'; };
 let YT = {};   // 종목 번호 → {g, v(영상 ID)}
-const ytTag = no => YT[no] ? `<a class="yt yt-${YT[no].g[0]}" href="https://youtu.be/${YT[no].v}" target="_blank" rel="noopener" title="공모주린이 유튜브 종합점수 · 누르면 영상">공모주린이 ${YT[no].g}</a>` : '';
+let YTL = {};  // 종목 번호 → 경쟁률 라이브 Q&A {k, f, t(글 목록), at, v}. 맥미니가 화면을 읽어 올린 것, 주인 기기만 받는다
+const ytTag = no => (YT[no] ? `<a class="yt yt-${YT[no].g[0]}" href="https://youtu.be/${YT[no].v}" target="_blank" rel="noopener" title="공모주린이 유튜브 종합점수 · 누르면 영상">공모주린이 ${YT[no].g}</a>` : '') + ytlTag(no);
+const ytlTag = no => { const y = YTL[no]; if (!y) return '';
+  const k = {l: '대출', p: '비례', e: '균등', x: '안 함'}[y.k] || 'Q&A';
+  return `<a class="yt yt-L" href="https://youtu.be/${esc(y.v)}" target="_blank" rel="noopener" title="${esc('공모주린이 경쟁률 라이브 Q&A (' + y.at.slice(5) + ' 화면)\n' + (y.t || []).map(l => '• ' + l).join('\n'))}">라이브 ${k}${y.f ? '?' : ''}</a>`; };
 const SETUP = '#setup=';
 if (location.hash.startsWith(SETUP)) {
   try {
@@ -2804,6 +2808,8 @@ function renderYt(){
     const nm = s => (s || '').replace(/\(.*?\)|\s|주식회사|㈜/g, ''), by = {};
     for (const [v, x] of Object.entries(await r.json()).sort((a, b) => a[1].d.localeCompare(b[1].d))) by[nm(x.n)] = {g: x.g, v};
     for (const u of BYNO.values()) if (by[nm(u.name)]) YT[u.no] = by[nm(u.name)];
+    try { const rl = await fetch(`https://sunset-fx.ghlckd01.workers.dev/ytlv/${sid}`, {cache: 'no-store'});
+      if (rl.ok) { const lv = await rl.json(); for (const u of BYNO.values()) if (lv[nm(u.name)]) YTL[u.no] = lv[nm(u.name)]; } } catch(e){}
     renderUp(); renderYt();
   } catch(e){}
 })();
