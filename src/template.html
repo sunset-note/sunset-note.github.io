@@ -1050,14 +1050,14 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
         <div><dt>기관경쟁률</dt><dd>수요예측에서 기관이 공모 물량의 몇 배를 신청했는지. 높을수록 상장일 수요가 많다는 뜻이라 시초가가 높게 나오는 편입니다. 아래 '상장일 수익률 통계'에서 구간별 실제 성적을 볼 수 있습니다.</dd></div>
         <div><dt>확약(의무보유확약)</dt><dd>기관이 받은 주식을 일정 기간 안 팔겠다고 약속한 비율. 높을수록 상장일에 쏟아지는 물량이 적습니다. 2025년 7월 개편 뒤 확약 비율이 전반적으로 크게 올라서, 개편 전후를 따로 봅니다.</dd></div>
         <div><dt>상장일 유통</dt><dd>상장 첫날 팔 수 있는 주식 비율과 금액. 적을수록 가격이 덜 눌립니다.</dd></div>
-        <div><dt>등급 (비례 · 대출 · 패스 권장 · 패스)</dt><dd>기관경쟁률과 확약이 같은 구간이었던 과거 종목의 시초가 성적으로 정합니다. 비례 = 돈을 많이 넣을수록 많이 받는 방식으로 청약, 대출 = 마통까지 써서 비례, 패스 권장 = 손해 볼 확률이 높아 안 함, 패스 = 청약 안 함. 등급에 마우스를 올리거나 누르면 근거가 나옵니다.</dd></div>
+        <div><dt>등급 (대출 · 비례 · 균등 · 패스)</dt><dd>기관경쟁률과 확약이 같은 구간이었던 과거 종목의 시초가 성적으로 정합니다. 비례 = 돈을 많이 넣을수록 많이 받는 방식으로 청약, 대출 = 마통까지 써서 비례, 균등 = 손실 확률은 30~40%지만 균등 최소 수량은 평균 이득이라 최소만 넣음, 패스 = 청약 안 함. 등급에 마우스를 올리거나 누르면 근거가 나옵니다.</dd></div>
         <div><dt>점수 (100점 만점)</dt><dd>기관경쟁률·확약·유통금액이 비슷한 과거 종목들의 시초가 성적. 그 종목 상장 전에 나온 결과만으로 계산해서, 미리 알 수 없었던 성적표입니다.</dd></div>
         <div><dt>시초 손실 확률</dt><dd>같은 등급 종목 중 시초가가 공모가보다 낮았던 비율. 균등(최소 금액) 청약이라도 이만큼은 손해 볼 수 있다는 뜻입니다.</dd></div>
         <div><dt>균등 최소 증거금</dt><dd>균등 배정을 받으려면 넣어야 하는 최소 금액(공모가 × 10주 × 증거금률). 계좌마다 따로 넣어야 해서, 청약 가능한 계좌 수만큼 곱해 보여 줍니다.</dd></div>
         <div><dt>환불</dt><dd>배정받지 못한 증거금이 돌아오는 날. 그전까지 그 돈은 다른 데 못 씁니다.</dd></div>
       </dl></details>
       <div id="ipoUp"></div>
-      <p class="hint" style="margin-top:6px">종목을 누르면 추천 이유, 배정 물량, 증거금이 나옵니다. 등급 옆 점수(100점 만점)는 기관경쟁률·확약·상장일 유통금액이 비슷한 과거 종목의 시초가 성적으로 매기며, 마우스를 올리면 같은 점수대의 실제 성적이 나옵니다. 종목 이름 옆 ☆를 누르면 내 청약(★)으로 표시되어 등급과 상관없이 구글 캘린더에 등록됩니다. 추천은 2023.6.26 이후 상장한 종목(스팩 제외) 중 기관경쟁률·확약 구간이 같은 종목의 시초가 성적으로 정합니다. 패스=청약 안 함, 패스 권장=손실 확률이 높고 균등 1주 기대값도 수수료 빼면 2천원 안팎이라 안 함, 비례=여유자금으로 비례, 대출=마통까지 써서 비례. 예전 균등 등급은 비례로 넣어도 95%가 이득이라 2026-11-01부터 비례로 합쳤습니다. 같은 종목은 한 사람이 한 증권사에서만 청약할 수 있습니다(중복청약 금지).</p>
+      <p class="hint" style="margin-top:6px">종목을 누르면 추천 이유, 배정 물량, 증거금이 나옵니다. 등급 옆 점수(100점 만점)는 기관경쟁률·확약·상장일 유통금액이 비슷한 과거 종목의 시초가 성적으로 매기며, 마우스를 올리면 같은 점수대의 실제 성적이 나옵니다. 종목 이름 옆 ☆를 누르면 내 청약(★)으로 표시되어 등급과 상관없이 구글 캘린더에 등록됩니다. 추천은 2023.6.26 이후 상장한 종목(스팩 제외) 중 기관경쟁률·확약 구간이 같은 종목의 시초가 성적으로 정합니다. 패스=청약 안 함, 균등=손실 확률 30~40%라 비례는 안 하고 균등 최소만(2024년 이후 3주 배정 시 수수료 빼고 평균 +7천원, 2026-12-11까지는 '패스 권장'이었음), 비례=여유자금으로 비례, 대출=마통까지 써서 비례. 예전 균등 등급은 비례로 넣어도 95%가 이득이라 2026-11-01부터 비례로 합쳤습니다. 같은 종목은 한 사람이 한 증권사에서만 청약할 수 있습니다(중복청약 금지).</p>
       <p class="hint" style="margin-top:4px;font-size:13px">※ 등급은 과거 상장 결과를 통계로 정리한 참고 자료이며, 투자 권유나 수익 보장이 아닙니다. 청약과 매도 판단, 그에 따른 손익은 본인 책임입니다.</p>
     </section>
     <section class="card">
@@ -2381,7 +2381,8 @@ function recKind(i, lk, sc){
   // 예전 균등(기관 500~1,000·확약 2~5%, 기관 100~500·확약 25%↑)은 2026-11-01부터 비례로 합침: 2023-07~2026-10 22건 중 95%가 마통 비례로도 이득
   // 등급은 기관·확약으로 정하고(손실 피하기는 이쪽이 낫다), 비례 중 점수 80점 이상만 대출로 올린다: 2023-10~2026-10 11건 전부 시초 +49% 이상, 중앙 +123%
   if ((i >= 500 && lk >= 2) || (i >= 1000 && lk >= 1) || (i < 500 && lk >= 25)) return sc >= 80 ? 'l' : 'p';
-  return 'c';
+  // 예전 '패스 권장'은 2026-12-11부터 균등으로: 2024~2026.12 28건, 손실 36%지만 균등 3주면 수수료(2천원) 빼고 평균 +7천원(중앙 본전). 패스(x)는 같은 계산이 평균 마이너스라 그대로
+  return 'e';
 }
 function rec(u){
   // 38에 기관경쟁률이 아직 안 올라왔어도 확정 공모가가 밴드 하단 이하이고 확약이 나왔으면, 기관 수요가 약했던 것(500:1 미만)으로 보고 잠정 등급을 낸다
@@ -2402,8 +2403,7 @@ function rec(u){
   if (k === 'e' || k === 'c') {
     const S = HINT.filter(l => l.inst != null && recKind(l.inst, l.lock ?? 0) === k);
     why += ` 같은 ${REC[k][0]} 등급 <b>${gtxt(gstat(S.filter(isPost)), '개편 후')}</b> · ${gtxt(gstat(S.filter(l => !isPost(l))), '개편 전')}.`;
-    why += k === 'e' ? ' 기관 수요와 확약이 받쳐 줘서 최소 수량(균등)은 넣는 쪽을 추천합니다.'
-      : (i >= 500 ? ' 기관경쟁률은 괜찮지만 확약이 2% 미만이라 상장일 매물이 많을 수 있습니다.' : ' 확약은 있지만 기관경쟁률이 500:1 미만이라 수요가 약합니다.') + ' 개편 후 손실 확률이 40% 안팎이고 중앙값도 한 자릿수라 <b>패스를 권장</b>합니다. 넣는다면 균등 최소 수량만, 시초가에 바로 파세요.';
+    why += (i >= 500 ? ' 기관경쟁률은 괜찮지만 확약이 2% 미만이라 상장일 매물이 많을 수 있습니다.' : ' 확약은 있지만 기관경쟁률이 500:1 미만이라 수요가 약합니다.') + ' 손실 확률이 30~40%라 비례는 안 되지만, <b>균등 최소 수량은 넣습니다</b>. 2024년 이후 28건 기준 균등 3주면 수수료 빼고 평균 +7천원(절반은 몇천원 손해, 가끔 +2~7만원). 시초가에 바로 파세요.';
   }
   if (k === 'l' && recKind(i, lk) !== 'l') why += ' 기관·확약 기준으로는 비례지만 점수가 80점 이상이라 <b>대출로 올렸습니다</b>(과거 같은 경우 11건 모두 시초 +49% 이상).';
   if ((k === 'p' || k === 'l') && med > 0) {
@@ -2475,7 +2475,7 @@ function itemHTML(u){
   const bks = (u.alloc && u.alloc.length ? u.alloc : u.brokers.map(b => ({name:b}))).map(a =>
     `<span class="pill">${esc(a.name)}${a.shares ? ' ' + (a.shares/1e4).toFixed(a.shares<1e5?1:0) + '만주' : ''}${a.limit && a.limit !== '-' ? ' · 한도 ' + esc(a.limit) : ''}</span>`).join('');
   // 등급별 할 일. 김프로 금액을 정하는 기준은 주인 기기에만(kimpGate). 패스는 카드를 흐리고 작게 보여 눈에 덜 띄게 한다
-  const ACT = {l: `👉 마감일 ${sd(u.sub[1])} 14~15시에 마통까지 써서 비례 <small class="kg">${kimpGate()}</small>`, p: `👉 마감일에 여유자금으로 비례 <small class="kg">${kimpGate()}</small>`,
+  const ACT = {l: `👉 마감일 ${sd(u.sub[1])} 14~15시에 마통까지 써서 비례 <small class="kg">${kimpGate()}</small>`, p: `👉 마감일에 여유자금으로 비례 <small class="kg">${kimpGate()}</small>`, e: '👉 균등 최소 수량만 청약, 상장일 시초가에 매도',
     w: `⏳ 수요예측 결과가 나오면 등급을 매깁니다${u.fc ? ` <small>· ${md(u.fc[0])}~${md(u.fc[1])}</small>` : ''}`}[R.k] || '';
   const ph = phase(u), dl = ph === 'wait' ? `청약 ${sd(u.sub[0])}~${sd(u.sub[1])} · 상장 <b>${u.list ? sd(u.list) : '미정'}</b>` : `청약 <b>${sd(u.sub[0])}~${sd(u.sub[1])}</b> · 상장 ${u.list ? sd(u.list) : '미정'}`;
   return `<details class="ir g-${R.k}${ph === 'live' ? ' now' : ''}${mine ? ' my' : ''}" data-no="${u.no}"><summary>
@@ -2590,7 +2590,7 @@ function renderStats(){
 }
 
 const RULE_DATE = '2026-11-01';
-const RULE_TXT = {x:'기관 100 미만, 또는 확약 1% 미만(기관 500~1,000 제외), 또는 기관 500 미만·확약 5% 미만', c:'기관 500~1,000·확약 2% 미만, 또는 기관 100~500·확약 5~25%',
+const RULE_TXT = {x:'기관 100 미만, 또는 확약 1% 미만(기관 500~1,000 제외), 또는 기관 500 미만·확약 5% 미만', e:'기관 500~1,000·확약 2% 미만, 또는 기관 100~500·확약 5~25%',
   p:'기관 500 이상·확약 2~15%, 또는 기관 1,000 이상·확약 1~2%, 또는 기관 100~500·확약 25% 이상', l:'기관 500 이상·확약 15% 이상, 또는 비례 조건에 점수 80점 이상'};
 // 등급별 시초 손실 확률: 2023-06-26 이후 상장(스팩 제외). 시초가가 공모가보다 낮으면 손실, 수수료·이자는 뺀다. cal.py의 loss와 같은 계산
 const LOSS = {};
@@ -2602,13 +2602,13 @@ const GSTAT = {};
 function recTip(k, i, lk){
   if (k === 'w' || i == null) return '수요예측 결과(기관경쟁률·확약)가 나오면 등급을 매깁니다.';
   if (!GSTAT[k]) { const G = HINT.filter(l => l.inst != null && recKind(l.inst, l.lock ?? 0, l.score) === k); GSTAT[k] = {post: gstat(G.filter(isPost)), pre: gstat(G.filter(l => !isPost(l)))}; }
-  const g = GSTAT[k], act = {l:'여유자금+마통으로 비례', p:'여유자금으로 비례', e:'균등 최소 수량', c:'패스 권장 (균등 1주 기대값이 수수료 빼면 2천원 안팎)', x:'청약 안 함'}[k];
+  const g = GSTAT[k], act = {l:'여유자금+마통으로 비례', p:'여유자금으로 비례', e:'균등 최소 수량 (시초가 매도)', c:'패스 권장', x:'청약 안 함'}[k];
   return `${REC[k][0]}: 기관 ${won(i)}:1 · 확약 ${(lk ?? 0).toFixed(1)}%\n기준: ${RULE_TXT[k]}\n같은 등급 ${gtxt(g.post, '개편 후')}\n같은 등급 ${gtxt(g.pre, '개편 전')}\n→ ${act}`;
 }
 function renderGrade(){
   const H = HINT.filter(l => l.inst != null), Y = addDays(T, -365);
   const f = (L) => { const r = L.map(ro).sort((a, b) => a - b), n = r.length, ls = r.filter(v => v < 0).length; return {n, ls, lp: n ? ls / n * 100 : null, med: n ? r[n >> 1] : null}; };
-  $('ipoGrade').innerHTML = ['l','p','c','x'].map(k => {
+  $('ipoGrade').innerHTML = ['l','p','e','x'].map(k => {
     const G = H.filter(l => recKind(l.inst, l.lock ?? 0, l.score) === k), a = f(G.filter(l => !isPost(l))), y = f(G.filter(isPost)), z = f(G.filter(l => l.list > RULE_DATE));
     const bad = k !== 'x' && y.n >= 5 && y.lp - a.lp >= 15;
     const td = (s) => s.n ? `<td>${s.n}</td><td>${s.lp.toFixed(0)}%</td><td class="${cls(s.med)}">${pct(s.med)}</td>` : '<td>0</td><td>–</td><td>–</td>';
@@ -3998,7 +3998,7 @@ function renderTop(T, k, L, A){
   const E = [];
   if (A) { const nm = u => u.name.replace(/\s*\(.*?\)/g, '');
     for (const u of A.upcoming.filter(u => !A.isSpac(u.name))) {
-      let go = false, rk = ''; try { rk = (A.rec(u) || {}).k || ''; go = ['l', 'p'].includes(rk) || (A.mine() || []).includes(u.no); } catch(e){}
+      let go = false, rk = ''; try { rk = (A.rec(u) || {}).k || ''; go = ['l', 'p', 'e'].includes(rk) || (A.mine() || []).includes(u.no); } catch(e){}
       const push = (d, t) => { if (d && d >= T && d <= add(T, 7)) E.push([d, t, go, rk]); };
       if (u.sub) { push(u.sub[0], nm(u) + ' 청약 시작'); if (u.sub[1] !== u.sub[0]) push(u.sub[1], nm(u) + ' 청약 마감 16시'); }
       push(u.refund, nm(u) + ' 환불'); push(u.list, nm(u) + ' 상장');
@@ -4021,7 +4021,7 @@ function renderTop(T, k, L, A){
   if (k != null && L && ((BL != null && k <= BL) || (k >= L[1] && hu > 0))) { todo++; TD.push(BL != null && k <= BL ? '김프 매수선 아래' + (hu > 0 ? ` (보유 ${hu.toLocaleString('ko-KR')} USDT)` : '') : `김프 매도선 위 · 보유 ${hu.toLocaleString('ko-KR')} USDT 매도 점검`); }
   const LVk = window.LIVE, pk0 = LVk && LVk.tick.bithumb, fx0 = LVk && LVk.fx;
   R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
-  const td = E.filter(e => e[0] === T && e[2]);   // 할 일은 청약할 종목(등급 l·p)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
+  const td = E.filter(e => e[0] === T && e[2]);   // 할 일은 청약할 종목(등급 l·p·e)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
   todo += td.length; for (const e of td) TD.push(e[1]);
   const tdA = E.filter(e => e[0] === T);
   const nx = E.find(e => e[0] > T);
