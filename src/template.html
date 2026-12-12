@@ -575,6 +575,11 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .card.hero .cp-seg{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25)}
 .card.hero .cp-seg button{color:rgba(255,255,255,.85)}
 .card.hero .cp-seg button[aria-pressed=true]{background:#fff;color:var(--ac);box-shadow:none}
+/* 12-12 사용자 요청: 시장 탭 '시장 한눈에' 띠는 연한 파스텔로(진한 남보라가 부담) */
+#tab-market .card.hero{background:linear-gradient(135deg,#e7eafc 0%,#ece6fb 55%,#f4e8fb 100%);color:var(--ink);box-shadow:0 8px 22px rgba(75,95,224,.10)}
+#tab-market .card.hero h2{color:var(--ink)} #tab-market .card.hero .hint{color:var(--muted)}
+#tab-market .card.hero .up{color:var(--up)} #tab-market .card.hero .down{color:var(--down)}
+#tab-market .card.hero .mk-mood .pill{background:rgba(255,255,255,.75);border-color:rgba(84,70,200,.14);color:var(--ink)}
 .kpis.glow{background:rgba(255,255,255,.22);border:0;background-image:var(--hero);box-shadow:0 14px 30px color-mix(in srgb,var(--ac,#000) 28%,transparent)}
 .kpis.glow .kpi{background:transparent;color:#fff}
 .kpis.glow .kpi .k,.kpis.glow .kpi .s,.kpis.glow .kpi .s *{color:rgba(255,255,255,.82)}
@@ -628,24 +633,18 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .tdi .mine{margin-left:auto;color:#e0a100}
 .td-us{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:2px}
 .td-us .kpi{border:1px solid var(--line);border-radius:12px}
-.us-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 16px;padding:16px 18px;border-radius:16px;background:var(--soft)}
-.us-hero.up{background:linear-gradient(135deg,color-mix(in srgb,var(--up) 16%,transparent),color-mix(in srgb,var(--up) 5%,transparent))}
-.us-hero.down{background:linear-gradient(135deg,color-mix(in srgb,var(--down) 16%,transparent),color-mix(in srgb,var(--down) 5%,transparent))}
-.us-hero .l,.us-hero .r{display:flex;flex-direction:column;gap:2px}.us-hero .r{align-items:flex-end}
-.us-hero .k{font:700 13px var(--font);color:var(--muted)}
-.us-hero .big{font:800 38px/1.1 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.us-hero.up .big{color:var(--up)} .us-hero.down .big{color:var(--down)}
-.us-hero .s{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-.us-hero .chip{font:800 18px var(--mono);padding:4px 12px;border-radius:999px;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.us-sum{display:grid;grid-template-columns:1fr 1fr;margin:12px 0 4px}
-.us-sum>div{display:flex;flex-direction:column;gap:1px;padding:2px 14px}.us-sum>div+div{border-left:1px solid var(--line)}.us-sum>div:first-child{padding-left:4px}
-.us-sum .k{font-size:13px;color:var(--muted)} .us-sum b{font:800 21px var(--mono);letter-spacing:-.02em} .us-sum .s{font-size:12.5px;color:var(--muted)}
+.us-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;border-radius:16px;padding:12px 6px;background:linear-gradient(135deg,#fbe3ea 0%,#fce8e6 50%,#fdeedd 100%)}
+.us-strip .c{display:flex;flex-direction:column;gap:2px;padding:2px 12px;min-width:0}.us-strip .c+.c{border-left:1px solid rgba(184,64,106,.12)}
+.us-strip .k{font:700 12.5px var(--font);color:#9a5a6e} .us-strip .v{font:800 21px/1.25 var(--mono);letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.us-strip .v.up{color:var(--up)} .us-strip .v.down{color:var(--down)}
+.us-strip .s{font-size:12px;color:#8c6f78;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.us-strip{grid-template-columns:1fr 1fr;row-gap:10px}.us-strip .c:nth-child(3){border-left:0}}
 .us-mv{margin-top:10px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-top:8px}
 .us-mv .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:6px 0;font-size:14.5px}.us-mv .row+.row{border-top:1px dashed color-mix(in srgb,var(--line) 60%,transparent)}
 .us-mv .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .us-mv .n small{display:block;color:var(--muted);font-size:12px;margin-top:1px} .us-mv .n .mk{font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--soft);color:var(--muted);margin-left:4px}
 .us-mv .p{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft)}.us-mv .p.up{background:color-mix(in srgb,var(--up) 12%,transparent)}.us-mv .p.down{background:color-mix(in srgb,var(--down) 12%,transparent)}
 .us-mv .p,.us-mv .m{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums} .us-mv .m{min-width:64px;font-weight:700}
-@media (max-width:520px){.us-hero .big{font-size:32px}.us-mv .row{gap:8px}}
+@media (max-width:520px){.us-mv .row{gap:8px}}
 .td-mv{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;font-size:14px;margin-top:10px;align-items:baseline}
 .td-mv span:nth-child(3n+1){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .td-mv span:nth-child(3n+2),.td-mv span:nth-child(3n){text-align:right;font-family:var(--mono)}
@@ -3654,7 +3653,7 @@ window.usToday = async (force) => {
   if (!PF.trades.length) return null;
   if (force || Date.now() - usAt > 60000) { usAt = Date.now(); if (!on) await refresh(); }
   const c = calc(); if (!c.H.length) return null;
-  return {val: c.val, valU: c.valU, cost: c.cost, costU: c.costU, day: c.day, dayU: c.dayU, fx: FX, have: c.have,
+  return {val: c.val, valU: c.valU, cost: c.cost, costU: c.costU, day: c.day, dayU: c.dayU, fx: FX, fxPnl: c.fxPnl, have: c.have,
     rows: c.H.map(p => { const q = Q[p.sym]; return {name: nameOf(p.sym), sym: p.sym, day: p.day, dayU: p.dayU, val: p.val, pct: q && q.prev ? q.px / q.prev - 1 : null, kr: isKR(p.sym), mt: q && q.mt}; })};
 };
 document.addEventListener('visibilitychange', () => { if (on && !document.hidden) refresh(); });
@@ -4106,12 +4105,11 @@ window.todayRender = function(){
       const R = Object.values(GI).filter(g => g.val > 0).sort((a, b) => OI[a.i] - OI[b.i] || b.kr - a.kr || b.val - a.val)
         .map(g => ({...g, pct: g.ok && g.val - g.day ? g.day / (g.val - g.day) : null, w: u.val ? g.val / u.val : 0}));
       // 12-12 디자인: 하루 손익을 큰 숫자 + 부호 색 배경으로, 평가액·총손익은 한 줄 요약, 종목은 등락률 색 배지(막대는 사용자가 별로라 뺌)
-      const tone = u.day > 0 ? 'up' : u.day < 0 ? 'down' : '';
       S.push(`<div class="td-sec k-us"><h3><span class="ic">🇺🇸</span>미국주식 · 최근 거래일 손익</h3>
-        <div class="us-hero ${tone}"><div class="l"><span class="k">하루 손익</span><span class="big">${u.day > 0 ? '▲ ' : u.day < 0 ? '▼ ' : ''}${mw(u.day)}</span><span class="s">${pc(u.day, base)} · 환율 변동 포함</span></div>
-          <div class="r"><span class="chip ${cl(u.dayU)}">${ud(u.dayU)}</span><span class="s">달러 기준 ${pc(u.dayU, baseU)}</span></div></div>
-        <div class="us-sum"><div><span class="k">평가액</span><b>${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원</b><span class="s">$${Math.round(u.valU).toLocaleString('en-US')}${u.fx ? ` · 환율 ${u.fx.toFixed(1)}` : ''}</span></div>
-          <div><span class="k">총 평가손익</span><b class="${cl(u.val - u.cost)}">${mw(u.val - u.cost)}</b><span class="s">${pc(u.val - u.cost, u.cost)} · 달러 ${ud(u.valU - u.costU)}</span></div></div>
+        <div class="us-strip"><div class="c"><span class="k">하루 손익</span><span class="v ${cl(u.day)}">${mw(u.day)}</span><span class="s">${pc(u.day, base)} · 달러 ${ud(u.dayU)}</span></div>
+          <div class="c"><span class="k">평가액</span><span class="v">${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원</span><span class="s">$${Math.round(u.valU).toLocaleString('en-US')}${u.fx ? ` · 환율 ${u.fx.toFixed(1)}` : ''}</span></div>
+          <div class="c"><span class="k">평가손익</span><span class="v ${cl(u.val - u.cost)}">${mw(u.val - u.cost)}</span><span class="s">${pc(u.val - u.cost, u.cost)} · 달러 ${ud(u.valU - u.costU)}</span></div>
+          <div class="c"><span class="k">그중 환차손익</span><span class="v ${cl(u.fxPnl)}">${mw(u.fxPnl)}</span><span class="s">달러 종목 기준</span></div></div>
         ${R.length ? `<div class="us-mv">${R.map(r => `<div class="row"><span class="n"><b>${r.i}</b> <span class="mk">${esc(r.m)}</span><small>${dlab(r.mt, r.kr)}${r.mt ? ' · ' : ''}비중 ${(r.w * 100).toFixed(0)}% · ${Math.round(r.val / 1e4).toLocaleString('ko-KR')}만원</small></span><span class="p ${cl(r.pct)}">${r.pct == null ? '–' : (r.pct >= 0 ? '+' : '') + (r.pct * 100).toFixed(2) + '%'}</span><span class="m ${cl(r.day)}">${r.ok ? mw(r.day) : '–'}</span></div>`).join('')}</div>` : ''}<p class="hint" style="margin-top:10px"><a href="#etf">미국 ETF 탭에서 자세히 →</a></p></div>`);
     }
     // 공모주: 오늘 일이 있는 종목과 7일 안 일정을 카드로(주관사·공모가·기관경쟁률·확약·최소 증거금·등급)
