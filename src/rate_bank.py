@@ -123,7 +123,9 @@ def tiers(text):
         if not rates: continue
         amts = [amount(a) for a in re.findall(AMT, line) if re.search(r"(억|만|천|원)", a) and amount(a) >= 1000]
         if not amts: continue
-        r = max(float(x) for x in rates if float(x) < 20)
+        rs = [float(x) for x in rates if float(x) < 20]
+        if not rs: continue
+        r = max(rs)
         if "이하" in line or "까지" in line or "미만" in line:
             out.append(("le", max(amts), r))
         elif "초과" in line or "이상" in line:

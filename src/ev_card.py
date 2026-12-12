@@ -47,7 +47,9 @@ def _span(s):
     st = _ymd(a)
     if re.search(r"\d{4}", b): return st, _ymd(b)
     m = re.search(r"(\d{1,2})\s*[.\-/월]\s*(\d{1,2})", b)
-    return st, (f"{st[:4]}-{int(m.group(1)):02d}-{int(m.group(2)):02d}" if m and st else "")
+    if not (m and st): return st, ""
+    y = int(st[:4]) + (1 if (int(m.group(1)), int(m.group(2))) < (int(st[5:7]), int(st[8:10])) else 0)
+    return st, f"{y}-{int(m.group(1)):02d}-{int(m.group(2)):02d}"
 
 
 def _d8(s):

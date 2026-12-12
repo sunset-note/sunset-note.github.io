@@ -59,7 +59,7 @@ for u in D["upcoming"]:
         lines.append("같은 등급 과거 %d건: 시초 중앙값 %+.0f%%, 공모가 밑 %d건" % (len(G), 100 * G[len(G) // 2], sum(v < 0 for v in G)))
     if med is not None:
         lines.append("같은 구간(기관·확약) 과거 %d건: 시초 중앙값 %+.0f%%" % (len(B), 100 * med))
-    if k in ("p", "l") and med and rf:
+    if k in ("p", "l") and med and med > 0 and rf:
         days = (dt.date.fromisoformat(rf) - dt.date.fromisoformat(u["sub"][1])).days
         lc, ic = 0.05 * days / 365, 0.025 * days / 365
         lines.append("마통 5%% 이자: 1억당 약 %s원 (%d일)" % ("{:,.0f}".format(1e8 * lc), days))

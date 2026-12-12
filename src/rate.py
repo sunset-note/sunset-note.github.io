@@ -44,7 +44,9 @@ def tiers(text):
         if not rates: continue
         amts = [amount(a) for a in re.findall(AMT, line) if re.search(r"(억|만|천|원)", a) and amount(a) >= 1000]
         if not amts: continue
-        r = max(float(x) for x in rates if float(x) < 20)
+        rs = [float(x) for x in rates if float(x) < 20]
+        if not rs: continue
+        r = max(rs)
         if "이하" in line or "까지" in line or "미만" in line:
             out.append(("le", max(amts), r))
         elif "초과" in line or "이상" in line:
@@ -126,11 +128,6 @@ def main(path):
         for line in buf.getvalue().splitlines():
             r = fail_line(line, k, KIND)
             if r: fails[(k, r[0])] = r[1]
-    # 증권사 이벤트 받는 방식: 수집기가 못 정한 것 중 '신청하면 누구나 받는' 형태(수수료·금리·한도 우대, 조건 충족 지원금 등)는 전원으로
-    ALL = re.compile(r"수수료.{0,10}(우대|할인|무료|0원|0%|면제)|우대\s*(수수료|금리|수익률)|한도.{0,6}우대|특판|캐시백|투자\s*지원금|조건\s*충족\s*시|구간별|1인\s*1회")
-    for x in got.get("ev", []):
-        if not x.get("how") and ALL.search((x.get("title") or "") + " " + (x.get("ben") or "")):
-            x["how"] = "전원"
     now = int(time.time())
     for k, v in got.items():
         for x in v: x["at"] = now      # 이번에 새로 받은 값(남겨 둔 지난 값과 구별)
@@ -143,7 +140,8 @@ def main(path):
             for k in ("bank", "cma", "rp", "ev"):
                 key = "bank" if k == "bank" else "co"
                 have = {x.get(key) for x in got.get(k, [])}
-                add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if x.get(key) not in have]
+                kt = time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600))
+                add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if x.get(key) not in have and (k != "ev" or (x.get("end") or "9") >= kt)]
                 if add: got.setdefault(k, []).extend(add)
             # 저축은행 파킹통장: GitHub에서 못 받았으면 맥미니가 받은 것으로(한 번에 전체 목록이라 통째로)
             if not got.get("park") and kr.get("park"):
@@ -155,13 +153,18 @@ def main(path):
             if add: got.setdefault("cx", []).extend(add)
             # 해외에서도 국내(맥미니)에서도 못 받은 곳은 국내 쪽 이유가 진짜 이유다(예: 해외 410 = 국내에선 주말 점검)
             for line in kr.get("warn", []):
-                mm = re.match(r"\[(rate_bank|rate_cma|rate_rp|ev_\w)\]", line.strip())
+                mm = re.match(r"\[(rate_bank|rate_cma|rate_rp|rate\.py|ev_\w)\]", line.strip())
                 if not mm: continue
-                k = {"rate_bank": "bank", "rate_cma": "cma", "rate_rp": "rp"}.get(mm.group(1), "ev")
+                k = {"rate_bank": "bank", "rate_cma": "cma", "rate_rp": "rp", "rate.py": "park"}.get(mm.group(1), "ev")
                 r = fail_line(line, k, KIND)
                 if r and (k, r[0]) in fails: fails[(k, r[0])] = "국내에서도 실패: " + r[1]
     except Exception as e:
         print(f"kr.json 못 읽음: {e}", file=sys.stderr)
+    # 증권사 이벤트 받는 방식: 수집기가 못 정한 것 중 '신청하면 누구나 받는' 형태(수수료·금리·한도 우대, 조건 충족 지원금 등)는 전원으로
+    ALL = re.compile(r"수수료.{0,10}(우대|할인|무료|0원|0%|면제)|우대\s*(수수료|금리|수익률)|한도.{0,6}우대|특판|캐시백|투자\s*지원금|조건\s*충족\s*시|구간별|1인\s*1회")
+    for x in got.get("ev", []):
+        if not x.get("how") and ALL.search((x.get("title") or "") + " " + (x.get("ben") or "")):
+            x["how"] = "전원"
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
     for k in ("park", "bank", "cma", "rp", "ev", "cx"):
         v = got.get(k, [])
@@ -197,7 +200,7 @@ def main(path):
 CO = {"kb": "KB증권", "kis": "한국투자증권", "samsung": "삼성증권", "daishin": "대신증권", "mirae": "미래에셋증권",
       "shinhan": "신한투자증권", "hanwha": "한화투자증권", "hana": "하나증권", "yuanta": "유안타증권", "woori": "우리투자증권",
       "meritz": "메리츠증권", "kiwoom": "키움증권", "nh": "NH투자증권"}
-MAINT = re.compile(r"점검|운영시간 외|영업시간 외|비영업일")
+MAINT = re.compile(r"점검\s*(?:시간|중|페이지)|운영시간 외|영업시간 외|비영업일")
 
 def fail_line(line, k, KIND):
     """수집기가 남긴 '[모듈] 회사 건너뜀: 이유' 한 줄 → (회사, 이유)"""

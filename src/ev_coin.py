@@ -31,7 +31,7 @@ def _period(t):
         m = re.search(lab + r"\s*[:：]?\s*" + _D + r".{0,40}?~\s*" + r"(?:(20\d\d)[-.\s]+)?(\d{1,2})[-.\s]+(\d{1,2})", t)
         if m:
             y, mo, d = m.group(1), int(m.group(2)), int(m.group(3))
-            y2 = m.group(4) or y
+            y2 = m.group(4) or (str(int(y) + 1) if (int(m.group(5)), int(m.group(6))) < (mo, d) else y)
             return "%s-%02d-%02d" % (y, mo, d), "%s-%02d-%02d" % (y2, int(m.group(5)), int(m.group(6)))
     return "", ""
 
