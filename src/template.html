@@ -642,7 +642,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .us-sum .k{font-size:13px;color:var(--muted)} .us-sum b{font:800 21px var(--mono);letter-spacing:-.02em} .us-sum .s{font-size:12.5px;color:var(--muted)}
 .us-mv{margin-top:10px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-top:8px}
 .us-mv .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:6px 0;font-size:14.5px}.us-mv .row+.row{border-top:1px dashed color-mix(in srgb,var(--line) 60%,transparent)}
-.us-mv .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .us-mv .n small{color:var(--muted);font-size:11.5px}
+.us-mv .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .us-mv .n small{display:block;color:var(--muted);font-size:12px;margin-top:1px} .us-mv .n .mk{font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--soft);color:var(--muted);margin-left:4px}
 .us-mv .p{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft)}.us-mv .p.up{background:color-mix(in srgb,var(--up) 12%,transparent)}.us-mv .p.down{background:color-mix(in srgb,var(--down) 12%,transparent)}
 .us-mv .p,.us-mv .m{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums} .us-mv .m{min-width:64px;font-weight:700}
 @media (max-width:520px){.us-hero .big{font-size:32px}.us-mv .row{gap:8px}}
@@ -3150,7 +3150,7 @@ let divSel = null;
 async function quote(s){
   const r = await fetch(`${PROXY}/chart/${encodeURIComponent(s)}?range=5d&interval=1d`); if (!r.ok) throw new Error(s);
   const x = (await r.json()).chart.result[0], m = x.meta;
-  const q = {px: m.regularMarketPrice, prev: prevClose(x), cur: m.currency, name: m.shortName || m.longName || s};
+  const q = {px: m.regularMarketPrice, prev: prevClose(x), cur: m.currency, name: m.shortName || m.longName || s, mt: m.regularMarketTime};
   if (!isKR(s)) try {   // 미국 종목: 개장 전·장 마감 후 시세가 있으면 그 가격, 오늘 변동은 마지막 정규장 종가 대비
     const y = (await fetch(`${PROXY}/chart/${encodeURIComponent(s)}?range=1d&interval=5m&includePrePost=true`).then(r => r.json())).chart.result[0], n = y.meta, tp = n.currentTradingPeriod;
     const ts = y.timestamp || [], cl = ((y.indicators.quote[0] || {}).close) || [];
@@ -3655,7 +3655,7 @@ window.usToday = async (force) => {
   if (force || Date.now() - usAt > 60000) { usAt = Date.now(); if (!on) await refresh(); }
   const c = calc(); if (!c.H.length) return null;
   return {val: c.val, valU: c.valU, cost: c.cost, costU: c.costU, day: c.day, dayU: c.dayU, fx: FX, have: c.have,
-    rows: c.H.map(p => { const q = Q[p.sym]; return {name: nameOf(p.sym), sym: p.sym, day: p.day, dayU: p.dayU, val: p.val, pct: q && q.prev ? q.px / q.prev - 1 : null}; })};
+    rows: c.H.map(p => { const q = Q[p.sym]; return {name: nameOf(p.sym), sym: p.sym, day: p.day, dayU: p.dayU, val: p.val, pct: q && q.prev ? q.px / q.prev - 1 : null, kr: isKR(p.sym), mt: q && q.mt}; })};
 };
 document.addEventListener('visibilitychange', () => { if (on && !document.hidden) refresh(); });
 if (!document.getElementById('tab-etf').hidden) window.etfShow();
@@ -4094,10 +4094,16 @@ window.todayRender = function(){
       const mw = v => v == null || !isFinite(v) ? '–' : sg(v) + Math.round(Math.abs(v) / 1e4).toLocaleString('ko-KR') + '만원';
       const ud = v => v == null || !isFinite(v) ? '–' : sg(v) + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
       const base = u.val - u.day, baseU = u.valU - u.dayU, pc = (a, b) => b ? ((a / b >= 0 ? '+' : '') + (a / b * 100).toFixed(2) + '%') : '';
-      // 12-12: 종목이 많아 지수별(나스닥100·S&P500)로 묶어 보여 준다. 이름·종목코드로 분류, 둘 다 아니면 '기타'
+      // 12-12: 지수 × 상장 시장으로 묶는다. 국내상장 ETF의 하루는 한국장(전날 밤 미국장 반영), 직상장은 미국장 하루라 섞으면 다른 날 손익이 섞인다
       const ix = r => /나스닥|nasdaq|QQQ/i.test(r.name + ' ' + r.sym) ? '나스닥100' : /S&P|SPY|VOO|IVV|SPLG/i.test(r.name + ' ' + r.sym) ? 'S&P500' : '기타';
-      const GI = {}; for (const r of u.rows) { const g = GI[ix(r)] = GI[ix(r)] || {n: ix(r), day: 0, val: 0, ok: false}; g.val += r.val || 0; if (r.day != null) { g.day += r.day; g.ok = true; } }
-      const R = Object.values(GI).filter(g => g.val > 0).sort((a, b) => (a.n === '기타') - (b.n === '기타') || b.val - a.val)
+      const WDK = ['일', '월', '화', '수', '목', '금', '토'];
+      const dlab = (t, kr) => { if (!t) return ''; const d = new Date(t * 1000), z = kr ? 'Asia/Seoul' : 'America/New_York';
+        const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: z, month: 'numeric', day: 'numeric', weekday: 'short'}).formatToParts(d).map(x => [x.type, x.value]));
+        return `${p.month}/${p.day}(${WDK[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday)]}) ${kr ? '한국장' : '미국장'}`; };
+      const GI = {}; for (const r of u.rows) { const k = ix(r) + '|' + (r.kr ? '국내상장' : r.sym);
+        const g = GI[k] = GI[k] || {i: ix(r), m: r.kr ? '국내상장' : r.sym, kr: r.kr, day: 0, val: 0, ok: false, mt: 0}; g.val += r.val || 0; if (r.day != null) { g.day += r.day; g.ok = true; } if (r.mt > g.mt) g.mt = r.mt; }
+      const OI = {'S&P500': 0, '나스닥100': 1, '기타': 2};
+      const R = Object.values(GI).filter(g => g.val > 0).sort((a, b) => OI[a.i] - OI[b.i] || b.kr - a.kr || b.val - a.val)
         .map(g => ({...g, pct: g.ok && g.val - g.day ? g.day / (g.val - g.day) : null, w: u.val ? g.val / u.val : 0}));
       // 12-12 디자인: 하루 손익을 큰 숫자 + 부호 색 배경으로, 평가액·총손익은 한 줄 요약, 종목은 등락률 색 배지(막대는 사용자가 별로라 뺌)
       const tone = u.day > 0 ? 'up' : u.day < 0 ? 'down' : '';
@@ -4106,7 +4112,7 @@ window.todayRender = function(){
           <div class="r"><span class="chip ${cl(u.dayU)}">${ud(u.dayU)}</span><span class="s">달러 기준 ${pc(u.dayU, baseU)}</span></div></div>
         <div class="us-sum"><div><span class="k">평가액</span><b>${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원</b><span class="s">$${Math.round(u.valU).toLocaleString('en-US')}${u.fx ? ` · 환율 ${u.fx.toFixed(1)}` : ''}</span></div>
           <div><span class="k">총 평가손익</span><b class="${cl(u.val - u.cost)}">${mw(u.val - u.cost)}</b><span class="s">${pc(u.val - u.cost, u.cost)} · 달러 ${ud(u.valU - u.costU)}</span></div></div>
-        ${R.length ? `<div class="us-mv">${R.map(r => `<div class="row"><span class="n"><b>${r.n}</b> <small>비중 ${(r.w * 100).toFixed(0)}% · ${Math.round(r.val / 1e4).toLocaleString('ko-KR')}만원</small></span><span class="p ${cl(r.pct)}">${r.pct == null ? '–' : (r.pct >= 0 ? '+' : '') + (r.pct * 100).toFixed(2) + '%'}</span><span class="m ${cl(r.day)}">${r.ok ? mw(r.day) : '–'}</span></div>`).join('')}</div>` : ''}<p class="hint" style="margin-top:10px"><a href="#etf">미국 ETF 탭에서 자세히 →</a></p></div>`);
+        ${R.length ? `<div class="us-mv">${R.map(r => `<div class="row"><span class="n"><b>${r.i}</b> <span class="mk">${esc(r.m)}</span><small>${dlab(r.mt, r.kr)}${r.mt ? ' · ' : ''}비중 ${(r.w * 100).toFixed(0)}% · ${Math.round(r.val / 1e4).toLocaleString('ko-KR')}만원</small></span><span class="p ${cl(r.pct)}">${r.pct == null ? '–' : (r.pct >= 0 ? '+' : '') + (r.pct * 100).toFixed(2) + '%'}</span><span class="m ${cl(r.day)}">${r.ok ? mw(r.day) : '–'}</span></div>`).join('')}</div>` : ''}<p class="hint" style="margin-top:10px"><a href="#etf">미국 ETF 탭에서 자세히 →</a></p></div>`);
     }
     // 공모주: 오늘 일이 있는 종목과 7일 안 일정을 카드로(주관사·공모가·기관경쟁률·확약·최소 증거금·등급)
     if (A) {
