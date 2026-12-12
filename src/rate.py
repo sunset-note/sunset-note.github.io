@@ -139,9 +139,11 @@ def main(path):
         if kr_age < 3 * 3600:
             for k in ("bank", "cma", "rp", "ev"):
                 key = "bank" if k == "bank" else "co"
-                have = {x.get(key) for x in got.get(k, [])}
+                # 금리는 상품(회사+상품명) 단위로: GitHub가 한 회사의 일부 상품만 받아도 맥미니가 받은 나머지 상품은 살린다. 이벤트는 회사 목록이 통째로 오므로 회사 단위
+                kf = (lambda x: x.get(key)) if k == "ev" else (lambda x: (x.get(key), x.get("n")))
+                have = {kf(x) for x in got.get(k, [])}
                 kt = time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600))
-                add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if x.get(key) not in have and (k != "ev" or (x.get("end") or "9") >= kt)]
+                add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if kf(x) not in have and (k != "ev" or (x.get("end") or "9") >= kt)]
                 if add: got.setdefault(k, []).extend(add)
             # 저축은행 파킹통장: GitHub에서 못 받았으면 맥미니가 받은 것으로(한 번에 전체 목록이라 통째로)
             if not got.get("park") and kr.get("park"):
