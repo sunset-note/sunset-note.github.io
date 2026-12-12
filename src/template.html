@@ -4094,16 +4094,19 @@ window.todayRender = function(){
       const mw = v => v == null || !isFinite(v) ? '–' : sg(v) + Math.round(Math.abs(v) / 1e4).toLocaleString('ko-KR') + '만원';
       const ud = v => v == null || !isFinite(v) ? '–' : sg(v) + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
       const base = u.val - u.day, baseU = u.valU - u.dayU, pc = (a, b) => b ? ((a / b >= 0 ? '+' : '') + (a / b * 100).toFixed(2) + '%') : '';
-      const R = u.rows.filter(r => r.day != null).sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 5);
+      // 12-12: 종목이 많아 지수별(나스닥100·S&P500)로 묶어 보여 준다. 이름·종목코드로 분류, 둘 다 아니면 '기타'
+      const ix = r => /나스닥|nasdaq|QQQ/i.test(r.name + ' ' + r.sym) ? '나스닥100' : /S&P|SPY|VOO|IVV|SPLG/i.test(r.name + ' ' + r.sym) ? 'S&P500' : '기타';
+      const GI = {}; for (const r of u.rows) { const g = GI[ix(r)] = GI[ix(r)] || {n: ix(r), day: 0, val: 0, ok: false}; g.val += r.val || 0; if (r.day != null) { g.day += r.day; g.ok = true; } }
+      const R = Object.values(GI).filter(g => g.val > 0).sort((a, b) => (a.n === '기타') - (b.n === '기타') || b.val - a.val)
+        .map(g => ({...g, pct: g.ok && g.val - g.day ? g.day / (g.val - g.day) : null, w: u.val ? g.val / u.val : 0}));
       // 12-12 디자인: 하루 손익을 큰 숫자 + 부호 색 배경으로, 평가액·총손익은 한 줄 요약, 종목은 등락률 색 배지(막대는 사용자가 별로라 뺌)
-      const dup = n => R.filter(x => x.name === n).length > 1;
       const tone = u.day > 0 ? 'up' : u.day < 0 ? 'down' : '';
       S.push(`<div class="td-sec k-us"><h3><span class="ic">🇺🇸</span>미국주식 · 최근 거래일 손익</h3>
         <div class="us-hero ${tone}"><div class="l"><span class="k">하루 손익</span><span class="big">${u.day > 0 ? '▲ ' : u.day < 0 ? '▼ ' : ''}${mw(u.day)}</span><span class="s">${pc(u.day, base)} · 환율 변동 포함</span></div>
           <div class="r"><span class="chip ${cl(u.dayU)}">${ud(u.dayU)}</span><span class="s">달러 기준 ${pc(u.dayU, baseU)}</span></div></div>
         <div class="us-sum"><div><span class="k">평가액</span><b>${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원</b><span class="s">$${Math.round(u.valU).toLocaleString('en-US')}${u.fx ? ` · 환율 ${u.fx.toFixed(1)}` : ''}</span></div>
           <div><span class="k">총 평가손익</span><b class="${cl(u.val - u.cost)}">${mw(u.val - u.cost)}</b><span class="s">${pc(u.val - u.cost, u.cost)} · 달러 ${ud(u.valU - u.costU)}</span></div></div>
-        ${R.length ? `<div class="us-mv">${R.map(r => `<div class="row"><span class="n">${esc(r.name)}${dup(r.name) ? ` <small>${esc(r.sym)}</small>` : ''}</span><span class="p ${cl(r.pct)}">${r.pct == null ? '–' : (r.pct >= 0 ? '+' : '') + (r.pct * 100).toFixed(2) + '%'}</span><span class="m ${cl(r.day)}">${mw(r.day)}</span></div>`).join('')}</div>` : ''}<p class="hint" style="margin-top:10px"><a href="#etf">미국 ETF 탭에서 자세히 →</a></p></div>`);
+        ${R.length ? `<div class="us-mv">${R.map(r => `<div class="row"><span class="n"><b>${r.n}</b> <small>비중 ${(r.w * 100).toFixed(0)}% · ${Math.round(r.val / 1e4).toLocaleString('ko-KR')}만원</small></span><span class="p ${cl(r.pct)}">${r.pct == null ? '–' : (r.pct >= 0 ? '+' : '') + (r.pct * 100).toFixed(2) + '%'}</span><span class="m ${cl(r.day)}">${r.ok ? mw(r.day) : '–'}</span></div>`).join('')}</div>` : ''}<p class="hint" style="margin-top:10px"><a href="#etf">미국 ETF 탭에서 자세히 →</a></p></div>`);
     }
     // 공모주: 오늘 일이 있는 종목과 7일 안 일정을 카드로(주관사·공모가·기관경쟁률·확약·최소 증거금·등급)
     if (A) {
