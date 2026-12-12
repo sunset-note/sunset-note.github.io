@@ -2090,10 +2090,12 @@ function cycles(){
       tot += t.qty;
     } else if (cur) {
       const q = Math.min(t.qty, tot); if (!q) continue;
+      // 마통 이자: 파는 비율만큼 그 몫의 이자를 이때 확정(부분 매도 뒤 남은 몫만 계속 이자) — 투자일지 pfCalc와 같은 방식
+      const sh = q/tot; cur.li += sh*(cur.lc*t.t - cur.lct) * rate / (365*DAY); cur.lc *= 1-sh; cur.lct *= 1-sh;
       const pr = q*t.px*(1-fee); cur.sp += pr; cur.sq += q; if (t.k != null){ cur.sk += pr*t.k; cur.skc += pr; }
       if (t.hedge && t.hp && fq){ const n = Math.min(t.hedge, fq), avg = fcost/fq; cur.fut += n*1e4*(avg - t.hp); fq -= n; fcost -= n*avg; }
       tot -= q;
-      if (tot < 1){ tot = 0; cur.b = t.t; cur.li = (cur.lc*t.t - cur.lct) * rate / (365*DAY); }
+      if (tot < 1){ tot = 0; cur.b = t.t; }
     }
   }
   return C;
