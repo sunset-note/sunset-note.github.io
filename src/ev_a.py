@@ -432,51 +432,71 @@ def _ev_miraeasset():
 
 # ================================================================ 삼성증권
 def _ev_samsung():
-    """삼성증권: 20:00~07:30 KST 및 휴일에는 점검 페이지로 리다이렉트 → skip.
-    주의: 개발 시점(심야 점검)에는 실제 목록 구조를 확인하지 못했다. 목록 HTML 안의
-    MenuSeqNo 링크 + 인접 제목/기간을 느슨하게 파싱한다. 구조가 다르면 0건/skip."""
+    """삼성증권: 이벤트 목록 페이지(cmd=eventList)가 스스로 부르는 목록 XHR(cmd=getEventList, JSON)을 읽는다.
+    목록 HTML에는 이벤트가 없고 이 XHR이 채운다(2026-12 웹 아카이브 보관본으로 구조 확인).
+    홈페이지는 평일 20:00~07:30 KST·휴일 전일 점검 페이지로 리다이렉트 → 그때는 skip(점검)."""
     co = "삼성증권"
     base = "https://www.samsungpop.com/mbw/customer/noticeEvent.do"
-    h, final = _get(base + "?cmd=eventList")
+    _, final = _get(base + "?cmd=eventList")
     if "index_info" in final or "maintenance" in final.lower():
         raise RuntimeError("점검 시간(점검 페이지로 리다이렉트)")
+    hd = {"X-Requested-With": "XMLHttpRequest", "Referer": base + "?cmd=eventList",
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"}
+    rows, tot = [], 0
+    for page in range(1, 6):
+        form = {"cmd": "getEventList", "currentPage": page, "rowsPerPage": 50, "finNews": "", "sd01": "1",
+                "SearchText": "", "searchStartDate": "", "searchEndDate": "", "ntcSect": "3", "utm_id": "",
+                "cust_id": "", "cate1": "", "cate2": "", "todayEnd": "0", "searchType": "0", "siteGubun": "H24",
+                "CustNo1": "", "CustNo2": "", "CustNo3": "", "CustNm": ""}
+        raw, f2 = _get(base, data=form, headers=hd)
+        if "index_info" in f2:
+            raise RuntimeError("점검 시간(점검 페이지로 리다이렉트)")
+        j = json.loads(raw)
+        if j.get("errorMsg"):
+            raise RuntimeError("목록 오류: %s" % j["errorMsg"])
+        tot = int(j.get("totalCount") or 0)
+        got = j.get("list") or []
+        rows += got
+        if not got or len(rows) >= tot:
+            break
+    if not rows and tot:
+        raise RuntimeError("목록 구조 인식 실패(파서 점검 필요)")
+    hint_of = {"1": "국내주식", "2": "해외주식", "3": "연금", "4": "금융상품/ISA", "5": "파생"}
     out, seen, nd = [], set(), 0
-    # MenuSeqNo 링크(href 또는 JS 호출) 단위로 주변 블록 파싱
-    for m in re.finditer(r"MenuSeqNo=(\d+)|(?:eventView|goView|fnView|goDetail)\w*\(\s*'?(\d{3,})", h):
-        seq = m.group(1) or m.group(2)
-        if seq in seen:
+    for x in rows:
+        seq = str(x.get("menuSeqNo") or "")
+        title = _html.unescape(x.get("ntcTitle1") or "").strip()
+        if not seq or seq in seen or not title:
             continue
         seen.add(seq)
-        blk = h[max(0, m.start() - 200): m.end() + 1500]
-        nxt = re.search(r"MenuSeqNo=(?!%s)\d+" % seq, blk[200 + (m.end() - m.start()):])
-        if nxt:
-            blk = blk[: 200 + (m.end() - m.start()) + nxt.start()]
-        st, en = _range(_text(blk))
-        tm = re.search(r'class="[^"]*(?:tit|subject|title)[^"]*"[^>]*>(.*?)</', blk, re.S)
-        title = _text(tm.group(1)) if tm else ""
-        if not title:
-            al = _alts(blk, 4)
-            title = al[0] if al else ""
-        if not title or not (st or en):
+        st, en = _range(x.get("period") or "")
+        if not _alive(en, True):
             continue
-        if not _alive(en, "진행" in blk):
-            continue
-        url = base + "?cmd=eventView&MenuSeqNo=" + seq
-        r = _rec(co, title, st, en, url)
-        blob = ""
+        url = base + "?cmd=eventView&MenuSeqNo=%s&EduSeqNo=%s&ContentType=%s" % (
+            seq, x.get("InvstOpinConts") or "", x.get("Etcconts3") or "H")
+        summ = _html.unescape(x.get("Etcconts1") or "").strip()      # 목록 요약 문구
+        alt = _html.unescape(x.get("EtcConts5") or "").strip()       # 배너 이미지 설명(대상·신청 필수 등)
+        r = _rec(co, title, st, en, url, ben=summ)
+        if x.get("InvstOpinConts"):   # 목록에 '신청하기' 버튼이 붙는 이벤트
+            r["apply"] = True
+        blob = alt + " " + summ
         if nd < MAX_DETAIL:
             nd += 1
             try:
-                d, f2 = _get(url)
-                if "index_info" not in f2:
-                    blob = _text(d) + " " + " ".join(_alts(d, 15))
-                    r["ben"] = _ben_from_text(blob, title)
+                d, f3 = _get(url)
+                if "index_info" not in f3:
+                    i = d.find('id="zoomCont"')
+                    k = d.find("준법감시인", i) if i >= 0 else -1
+                    body = d[i:k] if i >= 0 and k > i else (d[i:] if i >= 0 else "")
+                    blob += " " + _text(body) + " " + " ".join(_alts(body, 15))
+                    if not r["ben"]:
+                        r["ben"] = _cut(_ben_from_text(blob, title))
             except Exception as e:
                 _warn(co + " 상세", e)
-        r["cat"] = _cat(title, "", blob)
+        if not r["ben"]:
+            r["ben"] = _cut(re.sub(r"\(기간\s*:[^)]*\)\s*$", "", alt))
+        r["cat"] = _cat(title, hint_of.get(str(x.get("Etc1") or ""), ""), blob)
         out.append(_finish(r, blob))
-    if not out and not seen:
-        raise RuntimeError("목록 구조 인식 실패(파서 점검 필요)")
     return out
 
 

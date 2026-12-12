@@ -217,10 +217,14 @@ def daishin():
 
 
 def samsung():
-    # 금리는 XHR(JSON) getForeign.do 로 채워짐(2026-12 확인). rec1=외화수시RP, rec2List=약정RP 기간별, rec3=기간 경계.
+    # 금리는 XHR(JSON) getForeign.do 로 채워짐(2026-12 확인). rec1=외화수시RP(개인 약정이율), rec2List=약정RP 기간별
+    # (a_VLTN_YL01~04 = 1~10만/10만~50만/50만~100만/100만달러 이상 구간), rec3=기간 경계. 페이지 setForeignData()와 같은 필드.
     url = "https://www.samsungpop.com/ux/kor/finance/rp/rpinfo/rp.do?purpose=1"
-    s = _fetch("https://www.samsungpop.com/ux/kor/finance/rp/rpinfo/getForeign.do?crnyCode=USD", data=b"",
-               headers={"X-Requested-With": "XMLHttpRequest", "Referer": url})
+    # 점검시간(평일 20:00~07:30 KST·휴일 전일)엔 안내 페이지(index_info.html)로 넘어감 → 실패가 아니라 점검으로 남긴다
+    s, fin = _fetch("https://www.samsungpop.com/ux/kor/finance/rp/rpinfo/getForeign.do?crnyCode=USD", data=b"",
+                    headers={"X-Requested-With": "XMLHttpRequest", "Referer": url}, want_url=True)
+    if "index_info" in fin:
+        raise RuntimeError("점검 시간(점검 페이지로 리다이렉트)")
     j = json.loads(s)
     r1 = j.get("rec1") or {}
     r = _f(r1.get("A_CTRT_INTT_RATE"))
@@ -234,7 +238,7 @@ def samsung():
             terms.append((start, row.get("a_VLTN_YL01")))
     bd = r1.get("BSNS_DATE", "")
     d = _ymd(bd[:4], bd[4:6], bd[6:8]) if len(bd) >= 8 else ""
-    return [_rec("삼성증권", "외화RP(USD)", r, terms, d, url, "수시형(개인), 약정형 7~365일(1천~10만달러 구간 금리)")]
+    return [_rec("삼성증권", "외화RP(USD)", r, terms, d, url, "수시형(개인), 약정형 7~365일(10만달러 미만 구간 금리)")]
 
 
 def yuanta():
