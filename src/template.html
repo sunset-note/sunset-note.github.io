@@ -628,6 +628,25 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .tdi .mine{margin-left:auto;color:#e0a100}
 .td-us{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:2px}
 .td-us .kpi{border:1px solid var(--line);border-radius:12px}
+.us-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 16px;padding:16px 18px;border-radius:16px;background:var(--soft)}
+.us-hero.up{background:linear-gradient(135deg,color-mix(in srgb,var(--up) 16%,transparent),color-mix(in srgb,var(--up) 5%,transparent))}
+.us-hero.down{background:linear-gradient(135deg,color-mix(in srgb,var(--down) 16%,transparent),color-mix(in srgb,var(--down) 5%,transparent))}
+.us-hero .l,.us-hero .r{display:flex;flex-direction:column;gap:2px}.us-hero .r{align-items:flex-end}
+.us-hero .k{font:700 13px var(--font);color:var(--muted)}
+.us-hero .big{font:800 38px/1.1 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.us-hero.up .big{color:var(--up)} .us-hero.down .big{color:var(--down)}
+.us-hero .s{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.us-hero .chip{font:800 18px var(--mono);padding:4px 12px;border-radius:999px;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.us-sum{display:grid;grid-template-columns:1fr 1fr;margin:12px 0 4px}
+.us-sum>div{display:flex;flex-direction:column;gap:1px;padding:2px 14px}.us-sum>div+div{border-left:1px solid var(--line)}.us-sum>div:first-child{padding-left:4px}
+.us-sum .k{font-size:13px;color:var(--muted)} .us-sum b{font:800 21px var(--mono);letter-spacing:-.02em} .us-sum .s{font-size:12.5px;color:var(--muted)}
+.us-mv{margin-top:10px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-top:8px}
+.us-mv .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(40px,1fr) auto auto;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.us-mv .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .us-mv .n small{color:var(--muted);font-size:11.5px}
+.us-mv .bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.us-mv .bar i{display:block;height:100%;border-radius:99px;background:var(--muted)}
+.us-mv .bar i.up{background:var(--up)} .us-mv .bar i.down{background:var(--down)}
+.us-mv .p,.us-mv .m{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums} .us-mv .m{min-width:64px;font-weight:700}
+@media (max-width:520px){.us-hero .big{font-size:32px}.us-mv .row{grid-template-columns:minmax(0,1fr) 56px auto auto;gap:8px}}
 .td-mv{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;font-size:14px;margin-top:10px;align-items:baseline}
 .td-mv span:nth-child(3n+1){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .td-mv span:nth-child(3n+2),.td-mv span:nth-child(3n){text-align:right;font-family:var(--mono)}
@@ -2429,8 +2448,12 @@ function whoGroups(){
   for (const p of ACC.people) { const B = useB(p), k = B.slice().sort().join(','); if (!G.has(k)) G.set(k, {names: [], b: B}); G.get(k).names.push(p.name); }
   return [...G.values()].map((g, i) => Object.assign(g, {c: WHO_C[i % WHO_C.length]}));
 }
-const whoDots = (u, mini) => { const G = whoGroups(); return G.length ? `<span class="who${mini ? ' mini' : ''}">${G.map(g => { const ok = u.brokers.some(b => g.b.includes(b));
-  return `<i class="${ok ? 'on' : ''}" style="--c:${g.c}" title="${esc(g.names.join('·'))} ${ok ? '청약 가능' : '계좌 없음'}"></i>`; }).join('')}</span>` : ''; };
+const WHO_N = ['보라', '초록', '주황', '청록', '황토'];
+// 12-12: 점 뜻을 처음 보는 사람도 알게, 점 묶음에 마우스를 올리거나(폰은 누르면) 설명이 뜬다
+const whoDots = (u, mini) => { const G = whoGroups(); if (!G.length) return '';
+  const st = G.map(g => u.brokers.some(b => g.b.includes(b)));
+  const tip = `가족 계좌 표시 (이 종목 주관사 기준)\n● 색이 찬 점 = 계좌 있음, 청약 가능\n○ 빈 점 = 계좌 없음\n\n` + G.map((g, i) => `${st[i] ? '●' : '○'} ${WHO_N[WHO_C.indexOf(g.c)] || ''} ${g.names.join('·')}: ${st[i] ? '청약 가능' : '계좌 없음'}`).join('\n');
+  return `<span class="who${mini ? ' mini' : ''}" data-tip="${esc(tip)}" style="cursor:help">${G.map((g, i) => `<i class="${st[i] ? 'on' : ''}" style="--c:${g.c}"></i>`).join('')}</span>`; };
 function phase(u){
   const T = today();   // 자정을 넘겨도 날짜가 밀리지 않게 매번 다시 계산
   if (T < u.sub[0]) return 'pre';
@@ -4073,12 +4096,15 @@ window.todayRender = function(){
       const ud = v => v == null || !isFinite(v) ? '–' : sg(v) + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
       const base = u.val - u.day, baseU = u.valU - u.dayU, pc = (a, b) => b ? ((a / b >= 0 ? '+' : '') + (a / b * 100).toFixed(2) + '%') : '';
       const R = u.rows.filter(r => r.day != null).sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 5);
-      S.push(`<div class="td-sec k-us"><h3><span class="ic">🇺🇸</span>미국주식 · 최근 거래일 손익</h3><div class="td-us">
-        <div class="kpi"><span class="k">하루 손익 (원화)</span><span class="v ${cl(u.day)}">${mw(u.day)}</span><span class="s">${pc(u.day, base)} · 환율 변동 포함</span></div>
-        <div class="kpi"><span class="k">하루 손익 (달러)</span><span class="v ${cl(u.dayU)}">${ud(u.dayU)}</span><span class="s">${pc(u.dayU, baseU)} · 환율 빼고</span></div>
-        <div class="kpi"><span class="k">평가액</span><span class="v">${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원</span><span class="s">$${Math.round(u.valU).toLocaleString('en-US')}${u.fx ? ` · 환율 ${u.fx.toFixed(1)}` : ''}</span></div>
-        <div class="kpi"><span class="k">총 평가손익</span><span class="v ${cl(u.val - u.cost)}">${mw(u.val - u.cost)}</span><span class="s">${pc(u.val - u.cost, u.cost)} · 달러 ${ud(u.valU - u.costU)}</span></div>
-      </div>${R.length ? `<div class="td-mv">${R.map(r => `<span>${esc(r.name)}</span><span class="${cl(r.pct)}">${r.pct == null ? '–' : (r.pct >= 0 ? '+' : '') + (r.pct * 100).toFixed(2) + '%'}</span><span class="${cl(r.day)}">${mw(r.day)}</span>`).join('')}</div>` : ''}<p class="hint" style="margin-top:8px"><a href="#etf">미국 ETF 탭에서 자세히 →</a></p></div>`);
+      // 12-12 디자인: 하루 손익을 큰 숫자 + 부호 색 배경으로, 평가액·총손익은 한 줄 요약, 종목은 손익 크기 막대
+      const mx = Math.max(1, ...R.map(r => Math.abs(r.day))), dup = n => R.filter(x => x.name === n).length > 1;
+      const tone = u.day > 0 ? 'up' : u.day < 0 ? 'down' : '';
+      S.push(`<div class="td-sec k-us"><h3><span class="ic">🇺🇸</span>미국주식 · 최근 거래일 손익</h3>
+        <div class="us-hero ${tone}"><div class="l"><span class="k">하루 손익</span><span class="big">${u.day > 0 ? '▲ ' : u.day < 0 ? '▼ ' : ''}${mw(u.day)}</span><span class="s">${pc(u.day, base)} · 환율 변동 포함</span></div>
+          <div class="r"><span class="chip ${cl(u.dayU)}">${ud(u.dayU)}</span><span class="s">달러 기준 ${pc(u.dayU, baseU)}</span></div></div>
+        <div class="us-sum"><div><span class="k">평가액</span><b>${Math.round(u.val / 1e4).toLocaleString('ko-KR')}만원</b><span class="s">$${Math.round(u.valU).toLocaleString('en-US')}${u.fx ? ` · 환율 ${u.fx.toFixed(1)}` : ''}</span></div>
+          <div><span class="k">총 평가손익</span><b class="${cl(u.val - u.cost)}">${mw(u.val - u.cost)}</b><span class="s">${pc(u.val - u.cost, u.cost)} · 달러 ${ud(u.valU - u.costU)}</span></div></div>
+        ${R.length ? `<div class="us-mv">${R.map(r => `<div class="row"><span class="n">${esc(r.name)}${dup(r.name) ? ` <small>${esc(r.sym)}</small>` : ''}</span><span class="bar"><i class="${cl(r.day)}" style="width:${Math.max(4, Math.abs(r.day) / mx * 100).toFixed(0)}%"></i></span><span class="p ${cl(r.pct)}">${r.pct == null ? '–' : (r.pct >= 0 ? '+' : '') + (r.pct * 100).toFixed(2) + '%'}</span><span class="m ${cl(r.day)}">${mw(r.day)}</span></div>`).join('')}</div>` : ''}<p class="hint" style="margin-top:10px"><a href="#etf">미국 ETF 탭에서 자세히 →</a></p></div>`);
     }
     // 공모주: 오늘 일이 있는 종목과 7일 안 일정을 카드로(주관사·공모가·기관경쟁률·확약·최소 증거금·등급)
     if (A) {
