@@ -151,6 +151,9 @@ def main(path):
             have = {x.get("url") for x in got.get("cx", [])}
             add = [dict(x, at=kr["t"], kr=1) for x in kr.get("cx", []) if x.get("url") not in have]
             if add: got.setdefault("cx", []).extend(add)
+            # 해외에서 막힌 코인 거래소라도 맥미니가 오류 없이 읽었으면(진행 중 이벤트 0건 포함) 실패가 아니다
+            kfail = {fail_line(l, "cx", KIND)[0] for l in kr.get("warn", []) if l.strip().startswith("[ev_coin]") and fail_line(l, "cx", KIND)}
+            fails = {fk: fv for fk, fv in fails.items() if fk[0] != "cx" or fk[1] in kfail}
             # 해외에서도 국내(맥미니)에서도 못 받은 곳은 국내 쪽 이유가 진짜 이유다(예: 해외 410 = 국내에선 주말 점검)
             for line in kr.get("warn", []):
                 mm = re.match(r"\[(rate_bank|rate_cma|rate_rp|rate\.py|ev_\w)\]", line.strip())
@@ -204,7 +207,7 @@ MAINT = re.compile(r"점검\s*(?:시간|중|페이지)|운영시간 외|영업�
 
 def fail_line(line, k, KIND):
     """수집기가 남긴 '[모듈] 회사 건너뜀: 이유' 한 줄 → (회사, 이유)"""
-    m = re.match(r"\[(\w+)\]\s*(.+?)(?:\s+(?:건너뜀|skip))?\s*:\s*(.*)$", line.strip())
+    m = re.match(r"\[([\w.]+)\]\s*(.+?)(?:\s+(?:건너뜀|skip))?\s*:\s*(.*)$", line.strip())
     if not m: return None
     nm = m.group(2).split()[0] if m.group(2) else m.group(1)
     nm = CO.get(nm.lower(), nm)
