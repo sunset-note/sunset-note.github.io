@@ -1920,21 +1920,21 @@ function pfCalc(){
       if (fq){ const n = Math.min(t.hedge, fq), d = t.hp2 - t.hp; fcost += n*d; fRoll += n*1e4*d; }
       continue;
     }
-    const key = t.ex+'|'+t.fund, p = pos[key] || (pos[key] = {ex:t.ex, fund:t.fund, qty:0, cost:0, kc:0, since:null});
+    const key = t.ex+'|'+t.fund, p = pos[key] || (pos[key] = {ex:t.ex, fund:t.fund, qty:0, cost:0, kc:0, ct:0, since:null});   // ct: Σ(매수금액×매수시각) — 마통 이자를 lot별 매수 시각부터 계산
     const fee = FEE[t.ex]/100;
     if (t.side==='buy'){
       if (!p.qty) p.since = t.t;
-      const c = t.qty*t.px*(1+fee); p.qty += t.qty; p.cost += c; if (t.k!=null) p.kc += c*t.k;
+      const c = t.qty*t.px*(1+fee); p.qty += t.qty; p.cost += c; p.ct += c*t.t; if (t.k!=null) p.kc += c*t.k;
       hedge += t.hedge||0;
       if (t.hedge && t.hp){ fq += t.hedge; fcost += t.hedge*t.hp; }
     } else {
       const q = Math.min(t.qty, p.qty); if (!q) continue;
       const share = q/p.qty, c = p.cost*share;
-      if (t.fund==='loan' && p.since!=null) interest += c * rate * (t.t - p.since) / (365*DAY);
+      if (t.fund==='loan') interest += share * (p.cost*t.t - p.ct) * rate / (365*DAY);
       realized += q*t.px*(1-fee) - c; sells++; { const y = new Date((t.t+KST)*1000).getUTCFullYear(); ry[y] = (ry[y]||0) + q*t.px*(1-fee) - c; }
-      p.qty -= q; p.cost -= c; p.kc -= p.kc*share; hedge -= t.hedge||0;
+      p.qty -= q; p.cost -= c; p.ct -= p.ct*share; p.kc -= p.kc*share; hedge -= t.hedge||0;
       if (t.hedge && t.hp && fq){ const n = Math.min(t.hedge, fq), avg = fcost/fq; fReal += n*1e4*(avg - t.hp); fq -= n; fcost -= n*avg; if (!fq) fRoll = 0; }
-      if (p.qty < 1e-9){ p.qty = 0; p.cost = 0; p.kc = 0; p.since = null; }
+      if (p.qty < 1e-9){ p.qty = 0; p.cost = 0; p.ct = 0; p.kc = 0; p.since = null; }
     }
   }
   let qty=0, cost=0, kc=0, value=0, own=0, loan=0, hedgedPnl=0, haveK=0;
@@ -1942,7 +1942,7 @@ function pfCalc(){
     const px = LIVE.tick[p.ex] || null, fee = FEE[p.ex]/100;
     qty += p.qty; cost += p.cost; kc += p.kc; if (p.fund==='loan') loan += p.qty; else own += p.qty;
     value += p.qty * (px || p.cost/p.qty) * (1-fee);
-    if (p.fund==='loan' && p.since!=null) interest += p.cost * rate * (now - p.since) / (365*DAY);
+    if (p.fund==='loan') interest += (p.cost*now - p.ct) * rate / (365*DAY);
     if (px && LIVE.fx && p.kc){ const kb = p.kc/p.cost, kn = (px/LIVE.fx-1)*100; hedgedPnl += p.cost*((1+kn/100)/(1+kb/100)*(1-fee)-1); haveK++; }
   }
   const fAvg = fq ? fcost/fq : null, fPnl = fq && LIVE.fx ? fq*1e4*(fAvg - LIVE.fx) : null;
@@ -2430,6 +2430,7 @@ function whoGroups(){
 const whoDots = (u, mini) => { const G = whoGroups(); return G.length ? `<span class="who${mini ? ' mini' : ''}">${G.map(g => { const ok = u.brokers.some(b => g.b.includes(b));
   return `<i class="${ok ? 'on' : ''}" style="--c:${g.c}" title="${esc(g.names.join('·'))} ${ok ? '청약 가능' : '계좌 없음'}"></i>`; }).join('')}</span>` : ''; };
 function phase(u){
+  const T = today();   // 자정을 넘겨도 날짜가 밀리지 않게 매번 다시 계산
   if (T < u.sub[0]) return 'pre';
   if (T <= u.sub[1]) return 'live';
   return 'wait';
@@ -2626,6 +2627,7 @@ function renderScore(){
     return `<tr><td style="text-align:left"><span class="sc ${b[2]}">${b[0]}~${b[1] > 100 ? 100 : b[1] - 1}점</span></td>${f(A)}${f(A.filter(isPost))}</tr>`; }).join('');
 }
 function status(u){
+  const T = today();   // 자정을 넘겨도 날짜가 밀리지 않게 매번 다시 계산
   if (T < u.sub[0]) { const n = dday(u.sub[0]); return ['청약 D-' + n, '']; }
   if (T <= u.sub[1]) return [T === u.sub[1] ? '청약 마감일' : '청약 중', 'up'];
   if (u.list && T === u.list) return ['오늘 상장', 'up'];
@@ -3651,7 +3653,12 @@ const hm = ms => ms ? new Date(ms + 9 * 3600e3).toISOString().slice(5, 16).repla
 function bundle(){ const d = {}; for (const k of KEYS) { const v = get(k); if (v != null) d[k] = v; } return {v: ver() || Date.now(), d}; }
 async function push(){
   if (!sid) return;
-  try { const r = await fetch(`${PROXY}/sync/${sid}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(bundle())});
+  try { // 올리기 전에 서버 버전 확인: 다른 기기가 더 최근에 올렸으면 덮어쓰지 않고 먼저 받아옴
+    const g = await fetch(`${PROXY}/sync/${sid}`, {cache: 'no-store'});
+    if (!g.ok) throw new Error(g.status === 501 ? '중계 서버에 저장소가 아직 연결되지 않았습니다.' : '서버 확인 실패 (' + g.status + ')');
+    const s = await g.json().catch(() => null);
+    if (s && s.v && s.v > ver()) { err = ''; await pull(true); return; }
+    const r = await fetch(`${PROXY}/sync/${sid}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(bundle())});
     if (!r.ok) throw new Error(r.status === 501 ? '중계 서버에 저장소가 아직 연결되지 않았습니다.' : '저장 실패 (' + r.status + ')');
     last = Date.now(); put('sync-at', String(last)); err = ''; }
   catch(e) { err = e.message || '저장 실패'; }
@@ -3694,7 +3701,7 @@ $('syncBody').addEventListener('click', async e => {
     put('sync-id', sid); put('sync-ver', String(Date.now())); await push();
   }
   if (a.dataset.a === 'copy') { try { await navigator.clipboard.writeText(link()); $('syncState').textContent = '링크를 복사했습니다. 폰으로 보내서(나에게 카톡 등) 한 번 여세요.'; } catch(err) { prompt('아래 링크를 복사하세요', link()); } return; }
-  if (a.dataset.a === 'now') { await push(); await pull(true); }
+  if (a.dataset.a === 'now') { await pull(true); await push(); }
   if (a.dataset.a === 'off') { if (!confirm('이 기기의 연동을 끌까요? 기록은 이 기기에 그대로 남습니다.')) return; sid = null; try { LS.removeItem('sync-id'); } catch(err) {} }
   ui();
 });
@@ -3787,7 +3794,7 @@ function renderMap(){
 const TZ = s => /^(\^KS11|\^KQ11|\^N225|\^HSI|000001\.SS)$/.test(s) ? 'Asia/Seoul' : s === '^STOXX50E' ? 'Europe/Berlin' : 'America/New_York';
 const CK = {'extreme fear': '극단적 공포', 'fear': '공포', 'neutral': '중립', 'greed': '탐욕', 'extreme greed': '극단적 탐욕'};
 const fgc = v => v <= 45 ? 'down' : v >= 55 ? 'up' : '';   // 공포는 파랑, 탐욕은 빨강(하락·상승 색과 같은 규칙)
-const fresh = s => { const q = D && D.q[s]; return !!q && (/-USD$/.test(s) || Date.now() / 1000 - q.t < 3 * 3600); };
+const fresh = s => { const q = D && D.q[s]; return !!q && Date.now() / 1000 - q.t < (/-USD$/.test(s) ? 3600 : 3 * 3600); };   // 코인도 1시간 넘게 멈춘 값이면 오래된 값
 const dayOf = s => { const q = D && D.q[s]; return q ? new Date(q.t * 1000).toLocaleDateString('ko-KR', {weekday: 'short', timeZone: TZ(s)}) : ''; };
 const basis = s => fresh(s) ? '' : `${dayOf(s)}요일 마감`;
 function renderMood(){
@@ -3945,12 +3952,15 @@ async function renderIssues(){
   const R = await Promise.all(ISS.map(([, q]) => news(q)));
   $('mkNews').innerHTML = ISS.map(([h], i) => `<div><h3>${h}</h3>${nl(R[i], 4)}</div>`).join('');
 }
+// 받은 시각이 10분보다 오래됐으면(/mkt 실패로 저장해 둔 값) 날짜까지 보여 주고 '이전 값'이라고 알림
+const tLbl = () => { const s = new Date(D.at * 1000 + 9 * 3600e3).toISOString();
+  return Date.now() / 1000 - D.at > 600 ? `${s.slice(5, 10)} ${s.slice(11, 16)} 기준 · 이전 값` : `${s.slice(11, 16)} 기준 · 1분마다 갱신`; };
 async function load(){
   if (busy || document.hidden || $('tab-market').hidden) return; busy = true;
   try { const j = await fetch(PROXY + '/mkt').then(r => r.ok ? r.json() : null);
     if (j && j.q) { D = j; await loadAdd(); try { localStorage.setItem('mkt-last', JSON.stringify(j)); } catch(e){} }
-    $('mkTime').textContent = D ? `${new Date(D.at * 1000 + 9 * 3600e3).toISOString().slice(11, 16)} 기준 · 1분마다 갱신` : '시세를 받지 못했어요';
-  } catch(e) { $('mkTime').textContent = '시세를 받지 못했어요'; }
+    $('mkTime').textContent = D ? tLbl() : '시세를 받지 못했어요';
+  } catch(e) { $('mkTime').textContent = D ? tLbl() : '시세를 받지 못했어요'; }
   busy = false; renderMood(); renderRead(); renderMap(); renderWhy();
 }
 try { D = JSON.parse(localStorage.getItem('mkt-last') || 'null'); } catch(e){}
@@ -4503,6 +4513,8 @@ const TGT = /청년|만\s?(1[0-9]|2[0-9]|3[0-9])\s?세\s?(이하|미만|~)|군�
 const tgtLimited = x => TGT.test(x.tgt || '') && !/제한\s?없/.test(x.tgt || '');
 // 통장 하나의 금액 구간별 금리 [[구간 크기, 금리]]: 구간표 + 우대(최고금리 - 구간 최고)는 최고금리 적용 금액까지
 function segs(x, cond){
+  // 우대 미충족인데 구간표 금리가 모두 기본금리보다 높으면 구간표가 우대 포함 금리 → 기본금리로 계산
+  if (!cond && x.t && x.t.length && x.hi > x.lo && Math.min(...x.t.map(v => v[1])) > x.lo) return [[Infinity, x.lo]];
   if (x.t && x.t.length){
     const out = []; let low = 0, top = 0; for (const [, r] of x.t) top = Math.max(top, r);
     // 최고금리 적용 금액이 공시에 없으면(0) 우대가 어디까지 붙는지 몰라 더하지 않는다(보수 계산)
