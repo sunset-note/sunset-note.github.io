@@ -3900,9 +3900,6 @@ function renderRead(){
   if (D.cnn && D.cnn.v >= 75) W.push(`미국주식 공포·탐욕 ${Math.round(D.cnn.v)}(극단적 탐욕): 주식 시장 과열 구간이에요.`);
   if (fg && fg.v <= 20) W.push(`코인 공포·탐욕 ${fg.v}(극단적 공포): 투매가 나오는 구간이라 하루 폭이 커요. 하락 중에 서둘러 판단하지 않기.`);
   if (fg && fg.v >= 80) W.push(`코인 공포·탐욕 ${fg.v}(극단적 탐욕): 과열 구간이에요. 추격 매수 주의.`);
-  if (dB && dB.hf > 30) W.push(`BTC 펀딩비 연 ${dB.hf.toFixed(0)}%: 롱이 많이 쌓여 있어서 급락하면 강제 청산이 연쇄로 나올 수 있어요.`);
-  if (dB && dB.hf < -10) W.push(`BTC 펀딩비 연 ${dB.hf.toFixed(0)}%: 숏이 몰려 있어서 반등하면 급등(숏 청산)이 나올 수 있어요.`);
-  if (dB && dB.top && dB.all) { const lp = r => r / (1 + r) * 100; if (lp(dB.all) - lp(dB.top) >= 5 && lp(dB.all) >= 70) W.push(`일반 계정 롱 ${lp(dB.all).toFixed(0)}% > 고수 ${lp(dB.top).toFixed(0)}%: 개인이 더 롱에 쏠려 있어요. 더 빠지면 개인 청산 물량이 나올 수 있어요.`); }
   if (ok('KRW=X') && Math.abs(z('KRW=X')) >= 1.5) W.push(`원/달러가 평소의 ${Math.abs(z('KRW=X')).toFixed(1)}배 움직였어요(${f(c('KRW=X'))}). 미국주식 원화 손익이 크게 흔들려요.`);
   if (wkd) W.push('주말이라 주식·선물 장이 닫혀 있고 코인만 움직여요. 월요일 장이 열릴 때 그 사이 움직임이 한꺼번에 반영될 수 있어요.');
   // 결론: 분위기 + 주도 자산 + 주의 개수
