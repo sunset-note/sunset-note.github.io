@@ -144,6 +144,9 @@ def main(path):
                 have = {kf(x) for x in got.get(k, [])}
                 kt = time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600))
                 add = [dict(x, at=kr["t"], kr=1) for x in kr.get(k, []) if kf(x) not in have and (k != "ev" or (x.get("end") or "9") >= kt)]
+                if k == "ev":   # 주소만 다른 같은 이벤트(회사·제목이 같음)는 한 번만
+                    tt = {(x.get("co"), re.sub(r"\s", "", x.get("title") or "")) for x in got.get(k, [])}
+                    add = [x for x in add if (x.get("co"), re.sub(r"\s", "", x.get("title") or "")) not in tt]
                 if add: got.setdefault(k, []).extend(add)
             # 저축은행 파킹통장: GitHub에서 못 받았으면 맥미니가 받은 것으로(한 번에 전체 목록이라 통째로)
             if not got.get("park") and kr.get("park"):
