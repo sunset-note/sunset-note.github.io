@@ -12,7 +12,7 @@ import html as _html, json, os, re, subprocess, sys, tempfile, time, urllib.pars
 
 UA = "Mozilla/5.0"
 OCR = os.path.expanduser("~/Library/Application Support/sunset-kr/evocr")
-V = 2   # 요약 방식 버전. 올리면 전부 다시 읽는다(2: 표를 줄 단위로 읽고 조건·금액 짝을 확인)
+V = 3   # 요약 방식 버전. 올리면 전부 다시 읽는다(2: 표를 줄 단위로 읽고 조건·금액 짝을 확인)
 # 같은 높이의 글자를 한 줄로 묶는다. 안 묶으면 '조건' 열과 '금액' 열이 따로 읽혀 짝이 어긋난다
 _OCR_SRC = r"""
 import Foundation
@@ -236,14 +236,27 @@ def _fm(title, L):
     def money_ok(l):   # 금액은 단위와 '이상·미만'까지 원문과 같아야 한다(3천만원 이상 → 3만원 이상 같은 실수 막기)
         return all(c in cash for c in MONEY.findall(re.sub(r"[\s,()~]", "", l)))
     FL = [re.sub(r"[\s,()]", "", l) for l in L]
-    def near(a, b):   # 두 금액이 원문의 같은 줄이나 바로 아랫줄에 있는지
-        return any(a in x and b in "".join(FL[i:i + 2]) for i, x in enumerate(FL))
+    TIER = re.compile(r"이상|미만|이하|초과|~")
+    def multi(x):   # 보상 칸이 둘 이상인 줄: 어느 칸이 내 조건인지 알 수 없다
+        c = [tuple(MONEY.findall(v)) for v in x.split("|") if MONEY.search(v) and not TIER.search(v)]
+        return len(set(c)) > 1
+    def has(x, b, top):   # 그 줄에 보상 금액이 있는지. '최대 3만원'은 요약도 '최대'라고 할 때만 인정
+        return any(top or not x[:m.start()].endswith("최대") for m in re.finditer(r"(?<![\d.])" + re.escape(b), x))
+    def near(a, b, top):   # 두 금액이 원문의 같은 줄이나 바로 아랫줄에 있는지
+        for i, x in enumerate(FL):
+            if not re.search(r"(?<![\d.])" + re.escape(a), x): continue
+            for y in FL[i:i + 2]:
+                if y is not x and TIER.search(y) and MONEY.search(y) and not re.match(r"~", y): break   # 아랫줄이 다른 구간이면 그만
+                if has(y, b, top) and not multi(y): return True
+        return False
     def pair_ok(l):   # 'A 이상 → B' 짝: 앞쪽 조건 금액과 뒤쪽 보상 금액이 원문에서 붙어 있어야 한다
         c = re.sub(r"[\s,()]", "", l); th = [m for m in re.finditer(r"(?<![\d.])\d[\d.]*(?:조|억|천만|백만|십만|만|천|백)*원?(?=이상|~|초과)", c)]
         for m in MONEY.finditer(c):
             if re.search(r"(?:이상|미만|이하|초과)$", m.group()) or c[m.end():m.end() + 1] == "~": continue
             pre = [t for t in th if t.end() <= m.start()]
-            if pre and not near(pre[-1].group(), m.group()): return False
+            ar = c.find("→")
+            if not pre and 0 <= ar < m.start(): pre = [t for t in MONEY.finditer(c) if t.end() <= ar]
+            if pre and not near(pre[-1].group(), m.group(), c[:m.start()].endswith("최대")): return False
             q = re.match(r"(\d+)원$", m.group())
             if q and q.group(1) + "%" in flat: return False   # '300%'를 '300원'으로 잘못 읽은 경우
         return True
@@ -254,7 +267,7 @@ def _fm(title, L):
     out = {}
     w = _clean(str(d.get("who") or ""))
     if w and ok(w): out["who"] = [w[:90]]
-    for k, mx in (("get", 10), ("how", 4)):
+    for k, mx in (("get", 14), ("how", 4)):
         r = []
         for l in d.get(k) or []:
             l = _clean(str(l))[:500 if k == "get" else 110]   # 혜택은 금액 중간에서 잘리지 않게 넉넉히
@@ -314,13 +327,13 @@ def tidy(sm):
     """군더더기 줄을 걸러낸다: 인증·조회수·'당사 사정으로 변경' 같은 상투구, 거의 같은 주의 문장, 한 줄에 몰린 1. 2. 3."""
     o = {k: v for k, v in sm.items() if k in ("ai", "im", "part")}; o["v"] = V
     bad = re.compile(r"인증\s*범위|마이데이터|유효기간\s*:|조회\s*(?:수)?\s*:?\s*\d|목록\s*보기|^\(?단,|문의$|\d{4}-\d{4}|재산상\s*이익|사정(?:에|으로|상).{0,40}(?:변경|중단|종료)|금융당국|아래\s*조건을|불공정\s*거래|허수성")
-    for k, n in (("who", 2), ("get", 10), ("how", 5), ("pay", 1), ("note", 3)):
+    for k, n in (("who", 2), ("get", 14), ("how", 5), ("pay", 1), ("note", 3)):
         r = []
         for l in sm.get(k) or []:
             for q in (re.split(r"\s+(?=\d\.\s)", l) if k == "how" else re.split(r",\s+(?=[^,→]{2,40}(?:이상|~|초과)[^,→]{0,30}→)", l) if k == "get" else [l]):
                 q = re.sub(r"^(?:\d\.\s+|조건\s*→\s*|혜택\s*\d\s*→\s*)", "", q).strip(" ,·")
                 if len(q) < 4 or bad.search(q): continue
-                if k == "get" and re.search(r"제세공과금|자격\s*상실|^\d[\d,]*\s*(?:억|천만|백만|만)?\s*원$", q): continue
+                if k == "get" and re.search(r"제세공과금|자격\s*상실|원금\s*손실|손실\s*\(|^미적용|^\d[\d,]*\s*(?:억|천만|백만|만)?\s*원$", q): continue
                 if k == "get" and (q.endswith("→") or re.match(r"(?:전원|모두|누구나)\s*→", q) and any(q.split("→")[1].strip() in e for e in sm["get"] if e != l)): continue   # 표의 최고 금액을 '전원'으로 잘못 읽은 줄
                 if k == "pay" and not re.search(r"지급|발송|입금|제공|발표", q): continue
                 if k == "note" and (len(q) < 12 or not _NOTE.search(q)): continue
