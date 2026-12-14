@@ -5053,7 +5053,7 @@ const dleft = d => Math.round((Date.parse(d) - Date.parse(today())) / 864e5), dd
 // 해지해도 환수되지 않는 첫날: 혜택 받은 달 + 12개월이 지난 다음 달 1일(KB 원문 예시: 27년 3월 수령 → 28년 3월 31일까지 해지 시 환수)
 function freeOn(r){ const b = r.paid || r.due; return b && r.claw !== 0 ? addM(mon1(b), (r.claw ?? 12) + 1) : null; }
 // 그 카드사 발급 이벤트에 다시 참여할 수 있는 날(예상). 이벤트는 매달 새로 나오고 기간 조건은 '직전 N개월'이 같이 밀린다고 본다.
-// 채널마다 조건을 줄여 쓰므로 조건 종류별로 가장 느슨한 것을 찾고, 그중 가장 늦은 날을 쓴다
+// 행사마다 기간이 달라(현대: 대부분 12개월, 일부 6개월) 조건 종류별로 가장 많은 행사가 쓰는 날을 고르고(같으면 늦은 날), 그중 가장 늦은 날을 쓴다
 function plan(co){
   const T = today(), L = LOG.filter(r => r.co === co), cards = L.filter(r => r.kind !== 'ben'), inUse = cards.some(r => !r.last && !r.close);
   const evs = D.ev.filter(x => x.co === co && (x.cash || 0) >= 7 && x.spend > 0 && !x.refund && (fee(x) ?? 0) < 10);
@@ -5063,7 +5063,8 @@ function plan(co){
   if (!L.length) return res;
   const K = {}, NEVER = '9999-12-31', md = d => (+T.slice(0, 4) - +d.slice(0, 4)) * 12 + (+T.slice(5, 7) - +d.slice(5, 7));
   const maxD = a => a.filter(Boolean).sort().pop();
-  for (const {x} of E) for (const c of CDN.parse(x)) {
+  for (const {x} of E) { const M = {};
+   for (const c of CDN.parse(x)) {
     const far = c.since && md(c.since) > 15, w = c.n || (c.since && !far ? (md(c.since) <= 7 ? 6 : 12) : null);
     let d = '0', why = '';
     if (c.k === 'use') { const u = maxD(cards.map(r => r.last || r.close)); if (inUse) { res.stop = true; res.sw = Math.min(res.sw || 99, w || 6); } else if (u) d = addM(mon1(u), (w || 6) + 1); }
@@ -5074,9 +5075,10 @@ function plan(co){
     else if (c.k === 'anyNew') { const y = T.slice(0, 4); if (LOG.some(r => r.kind !== 'ben' && (r.got || '').slice(0, 4) === y)) d = (+y + 1) + '-01-01'; }
     else if (c.k === 'ev') { const u = maxD(L.map(r => CDN.paidOn(r, T) || (r.amt ? r.due || addM(r.got || T, 3) : null)));
       if (u) { if (w) d = addM(mon1(u), w + 1); else if (!c.since || u >= c.since) { d = NEVER; why = c.since ? c.since.slice(0, 4) + '년부터 혜택 받은 사람 제외' : '예전에 혜택 받은 사람 제외'; } } }
-    if (!K[c.k] || d < K[c.k].d) K[c.k] = {d, why};
-  }
-  const worst = Object.values(K).sort((a, b) => a.d < b.d ? 1 : -1)[0];
+    if (!M[c.k] || d > M[c.k].d) M[c.k] = {d, why};
+   }
+   for (const k in M) { const g = (K[k] = K[k] || {}), q = g[M[k].d] = g[M[k].d] || {...M[k], n: 0}; q.n++; } }
+  const worst = Object.values(K).map(g => Object.values(g).sort((a, b) => b.n - a.n || (a.d < b.d ? 1 : -1))[0]).sort((a, b) => a.d < b.d ? 1 : -1)[0];
   if (!worst) return res;
   if (worst.d === NEVER) { res.never = worst.why; return res; }
   let open = worst.d;
