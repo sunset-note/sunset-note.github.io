@@ -243,13 +243,20 @@ def main(path):
         cev, cev_t = cardev(old, path)
     except Exception as e:
         print(f"[card] 카드사 이벤트 건너뜀: {type(e).__name__}: {e}", file=sys.stderr); cev, cev_t = old.get("cev") or [], old.get("cev_t")
+    # 맥미니가 만든 이벤트 요약(ev_sum.py)을 붙인다
+    import os
+    sm = {x["url"]: x["sm"] for x in old.get("cev") or [] if "sm" in x}
+    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json"))).get("evs") or []})
+    except Exception as e: print(f"[card] 이벤트 요약 못 읽음: {e}", file=sys.stderr)
+    for x in cev or []:
+        if x.get("url") in sm: x["sm"] = sm[x["url"]]
     # 카드사 공식 게시판(cev) 중 신규 발급 캐시백으로 보이는 것도 "새로 발급" 비교에 넣는다.
     # 2026-12 정가거부 영상과 비교했을 때 공식 행사가 빠져 카드사별 최고가 낮게 나왔다.
     # 가전·렌탈·사업자·월 할인처럼 발급 캐시백이 아닌 것은 뺀다. 연회비·세부 조건은 게시판 목록에 없어서 원문 확인 표시를 단다
     seen = {x["url"] for x in out}
     for x in cev:
-        if x.get("tgt") not in ("신규", "휴면") or (x.get("amt") or 0) < 5 or (x.get("spend") or 0) < 1 or x.get("url") in seen: continue
-        if x.get("cat") in ("금융·보험", "무이자 할부") or re.search(r"가전|렌탈|한샘|월\s*최대|BUSINESS|비즈니스|사업자|법인|체크|구매\s*시", x["title"]): continue
+        if x.get("tgt") not in ("신규", "휴면") or (x.get("amt") or 0) < 5 or not 1 <= (x.get("spend") or 0) <= 100 or x.get("url") in seen: continue
+        if x.get("cat") in ("금융·보험", "무이자 할부") or re.search(r"가전|렌탈|한샘|월\s*최대|BUSINESS|비즈니스|사업자|법인|체크|온라인몰|LGE|TMAP|해외|여행|항공|구매\s*시", x["title"]): continue
         out.append({"src": "카드사 공식", "co": x["co"], "title": x["title"][:60], "head": "최대 %g만원" % x["amt"], "url": x["url"],
                     "sum": x.get("ben") or x["title"], "cash": float(x["amt"]), "plus": 0, "spend": float(x["spend"]), "upto": True,
                     "chk": ["연회비·세부 조건 원문 확인"] + (["최근 몇 개월 이 카드사 결제 이력 없어야(원문 확인)"] if x.get("tgt") == "휴면" else []), "end": x.get("end") or None, "at": now, "official": 1})

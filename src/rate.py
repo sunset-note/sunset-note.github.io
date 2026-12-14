@@ -190,6 +190,13 @@ def main(path):
         elif k == "park" and not v:
             v = old.get("park", [])
         if v: res[k] = v
+    # 이벤트 요약(sm): 맥미니가 새로 읽은 것(kr.json의 evs) → 없으면 지난번 것을 이어 쓴다. 한 번 읽은 이벤트는 다시 읽지 않는다
+    sm = {x["url"]: x["sm"] for k in ("ev", "cx") for x in old.get(k, []) if x.get("url") and "sm" in x}
+    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json"))).get("evs") or []})
+    except Exception as e: print(f"이벤트 요약 못 읽음: {e}", file=sys.stderr)
+    for k in ("ev", "cx"):
+        for x in res.get(k, []):
+            if x.get("url") in sm: x["sm"] = sm[x["url"]]
     if len(res) == 1: sys.exit(1)
     json.dump(res, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     record_sources(os.path.join(os.path.dirname(os.path.abspath(path)), "status.json"), got, fails, old, KIND)
