@@ -884,6 +884,22 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .rr .er-name em{display:block;margin:0;font-size:13px;line-height:1.4}.cp-r .ch{white-space:nowrap}.cp-tile.nw .n{font-size:11px}
 .ec-p b{font-size:21px;white-space:nowrap}@media (max-width:640px){.ec-p b{font-size:19px}}
 .kb-n .now+span{font-size:13.5px}
+
+#tab-kimp .kpis.glow{background:linear-gradient(135deg,color-mix(in srgb,#2fb98a 15%,var(--panel)),color-mix(in srgb,#4aa6e0 15%,var(--panel)));box-shadow:none}
+#tab-kimp .kpis.glow .kpi,#tab-kimp .kpis.glow .kpi .v{color:var(--ink)}#tab-kimp .kpis.glow .kpi .k,#tab-kimp .kpis.glow .kpi .s,#tab-kimp .kpis.glow .kpi .s *{color:var(--muted)}
+#tab-kimp .kpis.glow .up,#tab-kimp .kpis.glow .kpi .v.up{color:var(--up)}#tab-kimp .kpis.glow .down,#tab-kimp .kpis.glow .kpi .v.down{color:var(--down)}
+.ep-b{margin:4px 0 22px}.ep-b h3{margin:0;font-size:21px;font-weight:800;letter-spacing:-.03em}.ep-b h3 small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:3px}
+.ep-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin:18px 0 9px}.ep-h>span{font-size:19px}.ep-h b{font-size:17px;font-weight:800}.ep-h small{color:var(--muted);font-size:13px}
+.ep-g{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));align-items:start}
+.ep{border-radius:20px;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--bc) 24%,var(--panel)),color-mix(in srgb,var(--bc) 6%,var(--panel)) 70%);border:1px solid color-mix(in srgb,var(--bc) 24%,var(--panel))}
+.ep summary{list-style:none;cursor:pointer;padding:14px;display:grid;gap:10px}.ep summary::-webkit-details-marker{display:none}.ep summary:focus-visible{outline:2px solid var(--ac);outline-offset:-3px;border-radius:20px}
+.ep-t{display:flex;align-items:center;gap:10px}.ep-t .n{flex:1;min-width:0}.ep-t .n b{display:block;font-size:15px}.ep-t .n em{font-style:normal;font-size:13px;font-weight:700;color:var(--muted)}
+.ep-t .d{font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--ink);white-space:nowrap}.ep-t .d.hot{background:#c8323f;color:#fff}
+.ep-w{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}.ep-w strong{font-size:28px;font-weight:800;letter-spacing:-.04em;line-height:1.15;color:var(--ink)}.ep-w small{font-size:13.5px;font-weight:700;color:var(--muted)}
+.ep-s{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ep-s>span{background:color-mix(in srgb,var(--panel) 82%,transparent);border-radius:13px;padding:9px 11px}.ep-s i{display:block;font-style:normal;font-size:12px;color:var(--muted)}.ep-s b{font-size:14.5px;font-weight:800}
+.ep-f{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13px}.ep-f b{margin-right:3px;color:var(--ink)}.ep-f i{font-style:normal;font-weight:700;background:#12704f;color:#fff;border-radius:99px;padding:3px 10px}.ep-f.no b{font-weight:600;color:var(--muted)}
+.ep-x{font-size:13.5px;line-height:1.5;color:var(--ink)}.ep-m{padding:0 14px 14px;font-size:14.5px;line-height:1.55}.ep-m ol{margin:0 0 10px;padding-left:20px}.ep-m li{margin:4px 0}
+.ep-k{display:grid;gap:7px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}.ep-k div{display:grid;grid-template-columns:92px 1fr;gap:0 10px;align-items:center;padding:10px 13px;border-radius:15px;background:color-mix(in srgb,var(--muted) 11%,var(--panel))}.ep-k s{grid-row:span 2;font-size:17px;font-weight:800;color:var(--muted)}.ep-k b{font-size:13.5px}.ep-k span{font-size:13px;color:var(--muted)}
 </style>
 
 <div class="ticker"><div class="in">
@@ -1435,7 +1451,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div id="earnRows" class="er-list"></div>
     <div id="evList" class="ev-list" hidden></div>
     <p class="hint earn-note" id="earnNote"></p>
-    <p class="hint earn-note" id="evNote" hidden></p>
+    <p class="hint earn-note" id="lpNote" hidden></p>
     <div id="lpBox" class="lpo" hidden></div>
   </section>
 </div>
@@ -2745,7 +2761,7 @@ $('ipoUp').addEventListener('click', e => {
   saveAcc(); renderUp(); renderRes();
 });
 $('calPrev').addEventListener('click', () => shiftM(-1));
-window.ipoAPI = {ipoStats, ipoSteps, upcoming, rec, REC, isSpac, sd, mine: () => ACC.mine || [], own: OWN, bkIco, bkSort, status, won, whoDots, scoreTag, phase,
+window.ipoAPI = {fam: () => ACC.people.map(p => ({n: p.name, b: p.b || []})), ipoStats, ipoSteps, upcoming, rec, REC, isSpac, sd, mine: () => ACC.mine || [], own: OWN, bkIco, bkSort, status, won, whoDots, scoreTag, phase,
   minM: u => { const lo = u.price || +(u.band||'').split('~')[0].replace(/,/g,'') || null; return lo ? lo * 10 * (u.margin || 50) / 100 : null; }};
 $('calNext').addEventListener('click', () => shiftM(1));
 function renderStats(){
@@ -4528,20 +4544,20 @@ function renderEv(){
     const tags = (e.cd || []).map(c => `<span class="tag">${esc(c)}</span>`).join('');
     return `<div class="ev"><div class="ev-top"><h3>${exI(e.x)}${esc(lab)} · ${what}</h3><span class="ev-d">${left(e.end)}</span></div><p class="ev-m">${KST(e.end)} 끝${e.rw ? ' · 총 보상 ' + esc(e.rw) : ''} · <a href="${esc(e.url)}" target="_blank" rel="noopener">공지 원문</a></p>${tags ? `<div class="ev-tags">${tags}</div>` : ''}</div>`;
   }).join('') || '<p class="hint">조건에 맞는 이벤트가 없습니다.</p>';
-  $('evNote').textContent = '예상 APR은 총 보상을 지금 가격과 총 예치액으로 나눈 값이고, 예치가 늘거나 보상 코인 값이 내리면 줄어듭니다. 런치풀은 예상 APR이 높은 순입니다. 게이트는 풀별 보상이 자료에 없고, 공식 APR대로면 보상 합이 실제 총 보상의 2~6배가 돼서(12/8 확인), 공식 APR 비율로 총 보상을 나눠 다시 계산한 값(≈)을 보여 줍니다.';
+  $('lpNote').textContent = '예상 APR은 총 보상을 지금 가격과 총 예치액으로 나눈 값이고, 예치가 늘거나 보상 코인 값이 내리면 줄어듭니다. 런치풀은 예상 APR이 높은 순입니다. 게이트는 풀별 보상이 자료에 없고, 공식 APR대로면 보상 합이 실제 총 보상의 2~6배가 돼서(12/8 확인), 공식 APR 비율로 총 보상을 나눠 다시 계산한 값(≈)을 보여 줍니다.';
 }
 function setView(v){
   view = v;
   for (const t of $('earnTabs').children) t.setAttribute('aria-pressed', String(t.dataset.v === v));
   const prod = v === 'prod';
   for (const id of ['earnRows', 'earnOpts', 'earnNote', 'earnAmtBox']) $(id).hidden = !prod;
-  $('evList').hidden = $('evNote').hidden = prod;
+  $('evList').hidden = $('lpNote').hidden = prod;
   $('evOpts').hidden = v !== 'pool';
   $('earnCoin').parentElement.hidden = v === 'pool';
   const lpv = v === 'lp';
   $('lpBox').hidden = !lpv;
   document.querySelector('#tab-earn .earn-ctl').hidden = lpv;
-  if (lpv) { if (lpAt == null) lpAt = $('earnAt').textContent; $('evList').hidden = $('evNote').hidden = true; lpLoad(); return; }
+  if (lpv) { if (lpAt == null) lpAt = $('earnAt').textContent; $('evList').hidden = $('lpNote').hidden = true; lpLoad(); return; }
   if (lpAt != null) { $('earnAt').textContent = lpAt; lpAt = null; }
   renderEv();
 }
@@ -4873,19 +4889,51 @@ function opts(){
   $('rtTgt').checked = hideTgt;
 }
 const EVC = ['계좌개설','국내주식','해외주식','연금·ISA','금융상품','이전·입고','파생','기타'];
+// ---- 증권사 이벤트 추천 ---- 공식 안내 원문(그림 포함)을 사람이 읽고 확인한 것만. 기간이 끝나거나 증권사 목록에서 내려가면 자동으로 사라진다
+// g: new 신규가입 · in 주식 옮기기 · tr 거래·간단 참여, b: 공모주 탭의 증권사 이름, w: 받는 돈, need: 필요한 돈, eff: 가성비 한마디, warn: 놓치면 못 받는 조건
+const EVP_AT = '2026-12-14', EVP = [
+  {g:'new', co:'KB증권', b:'KB', t:'KB가 처음이라면', w:'12만원', f:'주식 쿠폰', need:'매수 합계 300만원', hold:'없음', eff:'금액 1등', how:['비대면으로 KB증권 계좌를 처음 만들기','웰컴쿠폰 6만원 받기(받은 날부터 30일 안에 사용)','이벤트 신청 후 국내주식 300만원 이상 매수 → 3만원 쿠폰 2장'], warn:'현금이 아니라 주식 살 때 쓰는 쿠폰이에요. 한 번에 100만원 이상 주문할 때만 쓸 수 있어요.'},
+  {g:'new', co:'유진투자증권', b:'유진', t:'투자 신입 공개 수배', w:'5만원', f:'현금', need:'100만원', hold:'1월 말까지 100만원', eff:'현금 1등', how:['비대면 종합계좌를 처음 만들고 이벤트 신청','12월 31일까지 국내주식 100만원 이상 거래','1월 말까지 주식이나 현금 100만원 이상 두기 → 2월 26일쯤 입금'], warn:'이벤트 기간에 이 계좌로 공모주 청약을 하면 못 받아요.'},
+  {g:'new', co:'삼성증권', b:'삼성', t:'국내투자지원금', w:'2만원', f:'투자지원금', need:'0원', hold:'없음', eff:'내 돈 0원', how:['비대면 종합계좌를 처음 만들고 마케팅 동의','평일 8~20시에 이벤트 신청 → 바로 2만원 입금','신청일 포함 5영업일 안에 국내주식 사기'], warn:'5영업일 안에 안 쓰면 남은 돈을 다시 가져가요. 예산이 떨어지면 일찍 끝나요.'},
+  {g:'new', co:'미래에셋증권', b:'미래', t:'첫 고객 Welcome', end:'2026-12-31', w:'2만원', f:'투자지원금', need:'0원', hold:'없음', eff:'내 돈 0원', how:['다이렉트 주식계좌를 처음 만들기(12월 31일까지)','개설 후 15일 안에 이벤트 신청 → 다음 영업일 2만원 입금','15일 안에 국내주식 사기'], warn:'국민·신한·하나은행에서 만든 계좌나 CMA·ISA·연금 계좌는 안 돼요.'},
+  {g:'in', co:'KB증권', b:'KB', t:'깨비마블로 옮기면', w:'1천만원당 3만원', f:'주식 쿠폰', need:'1천만원부터', hold:'2월 26일에 80% 이상', eff:'0.3% · 신규 0.6%', how:['이벤트 신청 후 다른 증권사의 국내주식·국내상장 ETF를 KB로 옮기기(1월 29일까지)','2월 26일에 옮긴 금액의 80% 이상 남기기(주식·현금 합계)','3월 중순 쿠폰 지급. 세금은 KB가 내요'], warn:'신규 2배는 1월 29일까지 웰컴쿠폰을 먼저 받아야 해요. 주가가 내려 80% 밑이 되면 그만큼 줄어요.'},
+  {g:'in', co:'한화투자증권', b:'한화', t:'비대면 국내주식 입고', w:'1억원에 20만원', f:'현금', need:'1억원부터', hold:'1월 말까지', eff:'세금 빼면 0.16%', how:['이벤트 신청 + 문자·앱 알림 동의','12월 31일까지 국내주식·ETF 옮기기','1월 말까지 그대로 두기 → 2월 25일 지급'], warn:'5만원을 넘으면 세금 22%를 떼요(20만원 → 15만 6천원). 1억원이 안 되면 0원이에요.'},
+  {g:'in', co:'유진투자증권', b:'유진', t:'자산 이관 최대', w:'5천만원에 5만원', f:'현금', need:'1천만원부터', hold:'1월 말까지', eff:'0.1% · 현금 입금도 인정', how:['이벤트 신청 후 주식을 옮기거나 현금 입금','국내주식 500만원 이상 거래(사고판 금액 합계)','1월 말까지 그대로 두기'], warn:'200만원은 10억원을 옮기고 5억원을 거래해야 나와요. 삼성전자·하이닉스·현대차는 2배로 쳐줘요.'},
+  {g:'tr', co:'삼성증권', b:'삼성', t:'국내주식모으기이벤트', w:'주식 1주', f:'코스피200 중 랜덤', need:'1주 값', hold:'없음', eff:'기존 고객도 가능', how:['평일 8~20시에 이벤트 신청 + 마케팅 동의','mPOP에서 국내주식이나 ETF 모으기 등록','첫 매수가 체결되면 다음 영업일에 1주 지급'], warn:'모으기를 한 번도 안 해 본 사람만 돼요. 소수점 모으기는 빼고, 예산이 떨어지면 끝나요.'},
+  {g:'tr', co:'KB증권', b:'KB', t:'투자혜택ON', w:'1만원', f:'스타벅스 쿠폰', need:'0원', hold:'1월 지급 때까지 동의', eff:'거래 없이 받기', how:['이벤트 신청','KB증권과 계열사 마케팅 동의 둘 다 하기'], warn:'11월 30일에 이미 동의한 상태였으면 대상이 아니에요. 선착순 15만 명이에요.'},
+  {g:'tr', co:'신한투자증권', b:'신한', t:'국내주식 거래 투자쿠폰', w:'3만~100만원', f:'매주 1,439명 추첨', need:'한 주에 1번 거래', hold:'없음', eff:'거의 공짜 응모', how:['이벤트 신청 1번 + 마케팅 동의','12월 20일, 24일까지 각각 1번씩 국내주식이나 ETF 거래'], warn:'추첨이라 못 받을 수 있어요. 일부러 크게 거래할 필요는 없어요.'}];
+// 금액만 크고 실속은 적은 것: 왜 그런지 한 줄
+const EVX = [['삼성증권','RIA(국내시장','5,000만원','받는 돈이 아니라 세금 혜택 한도'],['다올투자증권','주식대여서비스','1,500만원','100억원 넘게 맡겨야 나오는 금액'],['유안타증권','온라인 거래수수료 특별우대','60만원','하루에 80억원 거래해야 나오는 금액'],['유안타증권','Everyday','5만원','하루에 7억 5천만원 거래해야 나오는 금액']];
+const evHit = (co, t) => (D.ev || []).find(x => x.co === co && x.title.includes(t));
+const evFake = x => EVX.find(e => e[0] === x.co && x.title.includes(e[1]));
+function evPicks(today){
+  const U = window.EVU, A = window.ipoAPI, fam = A && A.own && A.own() ? A.fam() : [];
+  const L = EVP.map(p => { const x = evHit(p.co, p.t); return {p, x: x && p.end ? {...x, end: p.end} : x}; }).filter(o => o.x && (!o.x.end || o.x.end >= today));
+  if (!L.length) return '';
+  const G = [['new', '🎁', '신규가입', '처음 만드는 사람만 받아요'], ['in', '📦', '주식 옮기기', '다른 증권사 주식을 옮기면 받아요'], ['tr', '🪙', '거래·간단 참여', '기존 고객도 받을 수 있어요']];
+  const card = ({p, x}, i) => { const nw = p.g === 'new' ? fam.filter(f => !f.b.includes(p.b)) : [], d = x.end ? U.left(x.end) : null;
+    const who = p.g === 'new' && fam.length ? '<div class="ep-f' + (nw.length ? '' : ' no') + '">' + (nw.length ? '<b>신규 가능</b>' + nw.map(f => '<i>' + esc(f.n) + '</i>').join('') : '<b>우리 가족은 모두 계좌가 있어요</b>') + '</div>' : '';
+    return '<details class="ep" style="' + U.paint(p.co) + '"><summary><span class="ep-t">' + U.tile(p.co) + '<span class="n"><b>' + esc(p.co) + '</b><em>' + esc(p.eff) + '</em></span>' + (d == null ? '' : '<span class="d' + (d <= 7 ? ' hot' : '') + '">' + (d <= 0 ? '오늘 마감' : 'D-' + d) + '</span>') + '</span><span class="ep-w"><strong>' + esc(p.w) + '</strong><small>' + esc(p.f) + '</small></span><span class="ep-s"><span><i>필요한 돈</i><b>' + esc(p.need) + '</b></span><span><i>묶이는 기간</i><b>' + esc(p.hold) + '</b></span></span>' + who + '<span class="ep-x">⚠️ ' + esc(p.warn) + '</span></summary><div class="ep-m"><ol>' + p.how.map(h => '<li>' + esc(h) + '</li>').join('') + '</ol>' + U.go(x.url, '공식 이벤트 페이지') + '</div></details>'; };
+  const un = g => (g === 'new' && fam.length ? o => fam.some(f => !f.b.includes(o.p.b)) ? 0 : 1 : () => 0);
+  const X = EVX.map(e => [e, evHit(e[0], e[1])]).filter(e => e[1] && (!e[1].end || e[1].end >= today));
+  const seen = x => EVP.some(p => p.co === x.co && x.title.includes(p.t)) || evFake(x), fresh = (D.ev || []).filter(x => x.start > EVP_AT && ['계좌개설','이전·입고','국내주식','해외주식'].includes(x.cat) && !seen(x));
+  return '<section class="ep-b"><h3>가성비 추천 <small>' + EVP_AT.slice(5).replace('-', '.') + '에 공식 안내를 읽고 골랐어요</small></h3>' + G.map(([g, ic, n, s]) => { const R = L.filter(o => o.p.g === g), f = un(g); R.sort((a, b) => f(a) - f(b)); return R.length ? '<div class="ep-h"><span>' + ic + '</span><b>' + n + '</b><small>' + s + '</small></div><div class="ep-g">' + R.map(card).join('') + '</div>' : ''; }).join('')
+    + (X.length ? '<div class="ep-h"><span>🎣</span><b>금액만 큰 이벤트</b><small>보고 갔다가 허탕 치기 쉬워요</small></div><div class="ep-k">' + X.map(([e]) => '<div><s>' + e[2] + '</s><b>' + esc(e[0]) + '</b><span>' + esc(e[3]) + '</span></div>').join('') + '</div>' : '')
+    + (fresh.length ? '<p class="hint">추천을 정한 뒤 새로 올라온 이벤트 ' + fresh.length + '개는 아직 조건을 확인하지 않았어요: ' + fresh.slice(0, 4).map(x => esc(x.co + ' ' + x.title)).join(' · ') + '</p>' : '') + '</section>';
+}
 function evRows(){
   const today = new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
   const co = $('rtEvCo').value, onlyAmt = $('rtEvAmt').checked;
   let L = (D.ev || []).filter(x => (!x.end || x.end >= today) && (!co || x.co === co) && (!evCat || x.cat === evCat) && (!evTgt || x.tgt === evTgt || !x.tgt) && (!evHow || (evHow === '?' ? !x.how : x.how === evHow)) && (!onlyAmt || x.amt > 0));
   L.sort((a, b) => (a.end || '9') < (b.end || '9') ? -1 : (a.end || '9') > (b.end || '9') ? 1 : (b.amt || 0) - (a.amt || 0));
-  const U = window.EVU, n7 = L.filter(x => x.end && U.left(x.end) <= 7).length, top = L.reduce((m, x) => (x.amt || 0) > (m ? m.amt : 0) ? x : m, null);
-  const head = L.length ? U.strip([['진행 중', L.length + '개', new Set(L.map(x => x.co)).size + '개 증권사'], ['7일 안에 마감', n7 + '개', n7 ? '먼저 보세요' : '급한 건 없어요'], ['모두 지급', L.filter(x => x.how === '전원').length + '개', '조건만 채우면 받아요'], ['가장 큰 금액', top ? won(top.amt) + '원' : '-', top ? top.co + ' · 최대' : '']]) : '';
-  const big3 = L.length >= 6 ? U.top3(L.filter(x => x.amt > 0).sort((a, b) => b.amt - a.amt).slice(0, 3).map(x => ({k: x.co + x.title, co: x.co, big: won(x.amt) + '원', n: x.title, end: x.end}))) : '';
-  return head + big3 + L.slice(0, 400).map(x => {
+  const U = window.EVU, n7 = L.filter(x => x.end && U.left(x.end) <= 7).length;
+  const head = L.length ? U.strip([['진행 중', L.length + '개', new Set(L.map(x => x.co)).size + '개 증권사'], ['7일 안에 마감', n7 + '개', n7 ? '먼저 보세요' : '급한 건 없어요'], ['모두 지급', L.filter(x => x.how === '전원').length + '개', '조건만 채우면 받아요'], ['추첨·선착순', L.filter(x => x.how === '추첨' || x.how === '선착순').length + '개', '못 받을 수도 있어요']]) : '';
+  const all = !co && !evCat && !evTgt && !evHow && !onlyAmt, pk = all ? evPicks(today) : '';
+  return pk + (pk ? '<div class="ep-h all"><span>📋</span><b>전체 이벤트</b><small>마감이 빠른 순서</small></div>' : '') + head + L.slice(0, 400).map(x => {
     const per = (x.start ? x.start.slice(5).replace('-', '.') : '') + ' ~ ' + (x.end ? x.end.slice(5).replace('-', '.') : '');
     return U.row({k: x.co + x.title, open: open === x.co + x.title, co: x.co, name: esc(x.title), sub: esc(x.co) + ' · ' + per, end: x.end,
-      tags: [(U.IC[x.cat] || '📌') + ' ' + x.cat, x.tgt, x.how === '전원' ? {t: '모두 지급'} : x.how, x.apply ? '신청 필요' : ''].filter(Boolean),
-      big: x.amt ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
+      tags: [(U.IC[x.cat] || '📌') + ' ' + x.cat, x.tgt, x.how === '전원' ? {t: '모두 지급'} : x.how, x.apply ? '신청 필요' : '', evFake(x) ? {t: '⚠ ' + evFake(x)[3]} : x.amt >= 5e5 ? {t: '⚠ 최대 금액은 큰돈이나 추첨 조건'} : ''].filter(Boolean),
+      big: x.amt && !evFake(x) ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
   }).join('');
 }
 function evOpts(){
