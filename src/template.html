@@ -292,11 +292,28 @@ input[type=datetime-local]{width:100%;font:500 14px var(--mono);color:var(--ink)
 .cl-ok{color:var(--up,#1a7f37)!important;border-color:currentColor!important}.cl-no{color:var(--down,#c62828)!important;border-color:currentColor!important}
 .cl-g{grid-column:1/-1;margin:6px 0 -2px;font:700 13.5px var(--font);color:var(--ink)}.cl-g small{font-weight:500;color:var(--muted)}
 .pf-form textarea,.pf-form input[type=url]{width:100%;font:500 15px/1.5 var(--font);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px}.pf-form .full{grid-column:1/-1}
-.cp{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px;background:var(--panel)}
-.cp-h{display:flex;align-items:center;gap:12px;margin:0 0 10px}.cp-h>div{flex:1;min-width:0}.cp-h b{font-size:16.5px}.cp-h small{display:block;color:var(--muted);font-size:13px}.cp-h .amt{font:800 20px var(--font);white-space:nowrap;text-align:right}.cp-h .amt small{font:500 12px var(--font)}
-.cp .ec-flow{margin:0 0 10px}.cp .ec-flow li.on{background:color-mix(in srgb,#2e9d62 13%,var(--panel))}.cp .ec-flow li.now{background:color-mix(in srgb,var(--ma) 15%,var(--panel))}
-.cp-btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;font:600 13px var(--font);padding:6px 9px;margin-top:6px;cursor:pointer;min-height:32px}
-.cp-f{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}.cp-f button{border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:4px 0}
+.cv{margin:0 0 14px}.cv-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}.cv-g .cv{margin:0}
+.cv-p{position:relative;overflow:hidden;border-radius:20px;padding:16px 18px;color:var(--bt,#fff);background:radial-gradient(120% 130% at 108% -12%,var(--g3) 0,transparent 52%),linear-gradient(120deg,var(--g1),var(--g2) 88%);box-shadow:0 12px 28px color-mix(in srgb,var(--g2) 38%,transparent);min-height:172px;display:flex;flex-direction:column;justify-content:space-between}
+.cv-p::before,.cv-p::after{content:"";position:absolute;border-radius:50%;background:currentColor;opacity:.09;pointer-events:none}.cv-p::before{width:210px;height:210px;right:-60px;top:-90px}.cv-p::after{width:150px;height:150px;right:40px;bottom:-100px}
+.cv-p>div{position:relative;z-index:1}.cv-t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cv-t b{font:800 17px/1.3 var(--font)}.cv-t small{display:block;font-size:12.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+.cv-d{flex:none;background:#fff;color:#1d2230;border-radius:999px;padding:4px 11px;font:800 13px/1.4 var(--font);white-space:nowrap}.cv-d.hot{background:#ffe1e1;color:#b3171f}.cv-d.ok{background:#dff5e6;color:#14693a}
+.cv-chip{width:34px;height:25px;border-radius:6px;margin:8px 0 4px;background:linear-gradient(135deg,#f4dc9a,#cfa24a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.cv-m{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.cv-m strong{display:block;font:800 34px/1.1 var(--font);letter-spacing:-.03em}.cv-m strong span{font-size:19px;margin-left:1px}.cv-m small{font-size:12.5px;opacity:.88}.cv-m .r{text-align:right;font:700 14.5px/1.4 var(--font)}
+.cv-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 0;padding:0;list-style:none;text-align:center}
+.cv-k li{position:relative;margin:0;font-size:12px;color:var(--muted);line-height:1.4;padding:0 2px}.cv-k li::before{content:"";position:absolute;top:18px;left:-50%;width:100%;height:4px;background:var(--line)}.cv-k li:first-child::before{display:none}
+.cv-k li::before{border-radius:4px}.cv-k li.on::before,.cv-k li.now::before{background:linear-gradient(90deg,#ff9d5c,var(--a1))}.cv-k i{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;margin:0 auto 6px;border-radius:50%;background:var(--panel);border:2px solid var(--line);color:var(--muted);font-style:normal}.cv-k svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cv-k li:nth-child(1){--a1:#ff7a9c;--a2:#ff9d5c}.cv-k li:nth-child(2){--a1:#b25cf0;--a2:#f06fb0}.cv-k li:nth-child(3){--a1:#12a594;--a2:#57c96b}.cv-k li:nth-child(4){--a1:#4a78f5;--a2:#8f62f0}
+.cv-k i{border:0;color:color-mix(in srgb,var(--a1) 75%,var(--ink));background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 22%,var(--panel)),color-mix(in srgb,var(--a2) 26%,var(--panel)))}.cv-k .on i,.cv-k .now i{color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2))}.cv-k .now i{box-shadow:0 0 0 5px color-mix(in srgb,var(--a1) 22%,transparent),0 6px 14px color-mix(in srgb,var(--a1) 40%,transparent)}
+.cv-k b{display:block;font-size:13px;color:var(--ink);letter-spacing:-.02em}
+.cv-a{display:flex;align-items:center;gap:10px;margin:14px 0 0;border-radius:14px;padding:11px 13px;font-size:14px;line-height:1.45;color:var(--ink);background:linear-gradient(120deg,color-mix(in srgb,#ff7a9c 17%,var(--panel)),color-mix(in srgb,#ffb35c 20%,var(--panel)))}.cv-a.nx{background:linear-gradient(120deg,color-mix(in srgb,#4a78f5 15%,var(--panel)),color-mix(in srgb,#a568f0 18%,var(--panel)))}.cv-a.warn{background:linear-gradient(120deg,color-mix(in srgb,#f0283c 22%,var(--panel)),color-mix(in srgb,#ff8a3c 24%,var(--panel)))}.cv-a.ok{background:linear-gradient(120deg,color-mix(in srgb,#12a594 20%,var(--panel)),color-mix(in srgb,#8bd450 24%,var(--panel)))}.cv-a>span{flex:1;min-width:0}.cv-a small{display:block;color:var(--muted);font-size:12.5px}
+.cv-btn{flex:none;border:0;border-radius:12px;background:linear-gradient(120deg,#5b3fcb,#b0389b);box-shadow:0 6px 14px rgba(120,60,190,.28);color:#fff;font:700 14px var(--font);padding:10px 14px;cursor:pointer;min-height:42px}
+.cv-c{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 0}.cv-c label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13.5px;line-height:1.35;cursor:pointer;background:var(--panel);color:var(--ink)}.cv-c input{accent-color:#2e9d62;margin:0}.cv-c label:has(:checked){background:linear-gradient(120deg,color-mix(in srgb,#12a594 20%,var(--panel)),color-mix(in srgb,#8bd450 24%,var(--panel)));border-color:transparent}.cv-c input:disabled{opacity:.9}
+.cv-f{display:flex;gap:16px;flex-wrap:wrap;margin:10px 2px 0;font-size:13px;color:var(--muted)}.cv-f button{border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
+.cv-n{width:100%;border:0;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,#7a5cf0 17%,var(--panel)),color-mix(in srgb,#f06fb0 19%,var(--panel)));color:var(--ink);font:700 14.5px var(--font);padding:14px;cursor:pointer;margin:0 0 14px}
+.cv-h{margin:20px 0 10px!important;font:800 15px var(--font)!important;color:var(--ink)!important;letter-spacing:-.02em!important}
+.cv-o{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}.cv-o a{position:relative;overflow:hidden;display:block;text-decoration:none;color:var(--bt,#fff);border-radius:20px;padding:15px;background:radial-gradient(110% 80% at 110% -8%,var(--g3) 0,transparent 60%),linear-gradient(140deg,var(--g1),var(--g2));box-shadow:0 8px 20px color-mix(in srgb,var(--g2) 32%,transparent)}.cv-o b{display:block;font:800 15.5px/1.35 var(--font)}.cv-o small{display:block;font-size:12.5px;opacity:.94}.cv-o strong{display:block;font:800 29px/1.2 var(--font);letter-spacing:-.03em;margin-top:16px}.cv-o strong span{font-size:17px}.cv-o .b{height:8px;border-radius:8px;background:color-mix(in srgb,currentColor 26%,transparent);margin:10px 0 5px;overflow:hidden}.cv-o .b i{display:block;height:100%;border-radius:8px;background:currentColor}.cv-o em{font-style:normal;font-size:12px}
+.cv-s{display:grid;gap:10px}.cv-s>div{display:flex;gap:14px;align-items:center;border-radius:18px;padding:12px 14px;--c1:#4a78f5;--c2:#b25cf0;background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 15%,var(--panel)),color-mix(in srgb,var(--c2) 17%,var(--panel)))}.cv-s>div:nth-child(3n+2){--c1:#c0479b;--c2:#f2895c}.cv-s>div:nth-child(3n){--c1:#0e8578;--c2:#4a9be8}.cv-cal{flex:none;width:58px;border-radius:13px;overflow:hidden;text-align:center;background:var(--panel);box-shadow:0 2px 8px rgba(40,20,80,.12)}.cv-cal small{display:block;background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 88%,#000),color-mix(in srgb,var(--c2) 72%,#000));color:#fff;font:700 11.5px/1.8 var(--font)}.cv-cal b{display:block;font:800 20px/1.75 var(--font);color:var(--ink)}
+.cv-l{display:flex;flex-wrap:wrap;gap:6px}.cv-l .ec-t{background:linear-gradient(135deg,color-mix(in srgb,var(--bc) 100%,#000),color-mix(in srgb,var(--bc) 82%,#fff));width:44px;height:30px;border-radius:9px;font-size:12px}.cv-s p{margin:7px 0 0;font-size:13px;color:var(--muted);line-height:1.45}.cv-s p b{color:var(--ink)}
 .cl-t td{padding:5px 6px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}.cl-t{width:100%;border-collapse:collapse}@media (max-width:640px){.cl-t td{white-space:normal!important}.cl-t td:last-child button{display:block;margin-left:auto;padding:4px 0}}
 .btn{font:600 14px var(--font);background:var(--ink);color:var(--panel);border:0;border-radius:7px;padding:9px 12px;cursor:pointer}
 .pf-del{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px}
@@ -4104,7 +4121,7 @@ function renderTop(T, k, L, A, CT){
   R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
   const td = E.filter(e => e[0] === T && e[2]);   // 할 일은 청약할 종목(등급 l·p·e)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
   todo += td.length; for (const e of td) TD.push(e[1]);
-  if (CT) for (const a of CT.acts) if (a.head) { todo++; TD.push(a.head); }
+  if (CT) for (const a of CT.heads) { todo++; TD.push(a); }
   const tdA = E.filter(e => e[0] === T);
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', tdA.length ? esc(tdA.map(e => e[1] + (e[2] ? '' : e[3] === 'w' ? '(결과 대기)' : '(패스)')).join(' · ')) : '오늘은 일정 없음', tdA.length ? tdA.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
@@ -4185,7 +4202,7 @@ window.todayRender = function(){
     }
     // 카드 이벤트: 내 카드 기록이 있는 기기에서만
     const CT = window.cardToday && window.cardToday();
-    if (CT && (CT.acts.length || CT.open.length || CT.soon.length)) S.push(`<div class="td-sec k-card wide"><h3><span class="ic">💳</span>카드 발급 이벤트</h3>${CT.acts.length ? `<ul class="chk">${CT.acts.map(a => li(a.st, a.t, a.d)).join('')}</ul>` : ''}${CT.open.length ? `<h3 style="margin-top:14px">지금 참여할 수 있는 곳</h3><p style="margin:0;line-height:1.75">${CT.open.slice(0, 5).map(o => `<b>${esc(o.co)}</b> ${o.t}${o.chk ? ' <span class="hint">(조건 확인 필요)</span>' : ''}`).join('<br>')}</p>` : ''}${CT.soon.length ? `<h3 style="margin-top:14px">다음에 참여할 수 있는 곳 · 예상</h3><p style="margin:0;line-height:1.75">${CT.soon.slice(0, 6).map(o => `<b>${o.d}부터</b> ${esc(o.co.join(' · '))}${o.t ? `<br><span class="hint">${o.t}</span>` : ''}`).join('<br>')}</p>` : ''}<p class="hint" style="margin-top:10px"><a href="#card">카드 탭에서 기록·이벤트 보기 →</a></p></div>`);
+    if (CT && CT.html) S.push(`<div class="td-sec k-card wide"><h3><span class="ic">💳</span>카드 발급 이벤트</h3>${CT.html}<p class="hint" style="margin-top:12px"><a href="#card">카드 탭에서 기록·이벤트 보기 →</a></p></div>`);
     // 주인만: 미래적금 공고
     if (P && P.ymf && Date.now() - P.ymf < 30*864e5) S.push(`<div class="td-sec k-ymf"><h3><span class="ic">🏦</span>청년미래적금</h3><ul class="chk">${li('warn', `새 모집 공고가 떴어요 (${new Date(P.ymf + 9*3600e3).toISOString().slice(5,10).replace('-','/')} 알림)`, '신청 기간 확인하고 첫날 신청 · <a href="https://www.fsc.go.kr/no010101" target="_blank" rel="noopener">금융위 보도자료</a> · <a href="https://fill4young.kinfa.or.kr" target="_blank" rel="noopener">신청 사이트</a>')}</ul></div>`);
     $('tdBody').innerHTML = S.join('');
@@ -4596,7 +4613,9 @@ window.EVU = (() => {
     + '<div class="rt-r">' + o.big + (o.end ? '<div>' + dd(o.end) + '</div>' : '') + '</div>' + (o.bar || '') + (o.open ? '<div class="rt-more">' + o.more() + '</div>' : '') + '</div>';
   const strip = C => '<div class="us-strip ec-st">' + C.map(c => '<div class="c"><span class="k">' + c[0] + '</span><span class="v">' + c[1] + '</span><span class="s">' + esc(c[2]) + '</span></div>').join('') + '</div>';
   const go = (u, t) => u ? '<a class="ec-go" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + ' ↗</a>' : '';
-  return {tile, dd, left, sum, row, strip, go, IC};
+  const GR = {'현대카드':['#2a1f5c','#6a3fc4','#e0609f'],'삼성카드':['#1430a0','#2f66e0','#35b6e6'],'롯데카드':['#b3122f','#d93a3f','#f58a4b'],'신한카드':['#1b38c4','#3f63ee','#8a7bf5'],'KB국민카드':['#ffb300','#ffcb3d','#ffe89a'],'우리카드':['#034f94','#0a78b8','#2cc0d6'],'하나카드':['#02605c','#078074','#3cc79a'],'NH농협카드':['#0b6a35','#138045','#8bc34a'],'IBK기업은행':['#143f94','#2767cc','#4fb4f2'],'BC 바로카드':['#a3154a','#d32f5f','#f78a70']};   // 카드사 그라데이션(흰 글씨 대비 4.5 이상인 앞 두 색 위에 글자)
+  const paint = co => { const b = B[co] || ['', '#5d5470'], g = GR[co] || ['#43307a', '#7352c4', '#e58ab5']; return '--bc:' + b[1] + (b[2] ? ';--bt:' + b[2] : '') + ';--g1:' + g[0] + ';--g2:' + g[1] + ';--g3:' + g[2]; };
+  return {tile, dd, left, sum, row, strip, go, IC, paint};
 })();
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
@@ -5171,20 +5190,31 @@ $('cdHi').addEventListener('change', e => { hiOut = e.target.checked; try { loca
 $('cdRows').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { open = g.dataset.go; render(); const t = $('cdRows').querySelector('.rt-row[data-k="' + open + '"]'); if (t) t.scrollIntoView({behavior: 'smooth', block: 'center'}); return; } const r = e.target.closest('.rt-row'); if (!r || e.target.closest('a') || e.target.closest('.rt-more')) return; open = open === r.dataset.k ? null : r.dataset.k; render(); });
 let editId = null;
 const actOn = r => r.kind !== 'ben' && !r.close && (r.spend || r.amt || r.due || (r.todo && r.todo.length)) && (!CDN.paidOn(r, today()) || (r.paid && freeOn(r) && dleft(freeOn(r)) > -60));
+const SV = {spend: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13"/><path d="M12 7S10.500 3 8 3.500 8 7 12 7zM12 7s1.500-4 4-3.500S16 7 12 7z"/>', open: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.500-2"/>', again: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>'};
+const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + SV[k] + '</svg>';
+// 참여한 이벤트 한 장: 카드 그림 + 4단계 진행선 + 지금 할 일. full: 카드 탭(체크·고치기), 아니면 오늘 탭
+function vis(r, full){
+  const T = today(), P = D && plan(r.co), fr = freeOn(r), spent = !!(r.spent || r.paid), free = !!(r.paid && fr && fr <= T);
+  const todo = r.todo || [], left = todo.filter(o => !o.done && !o.keep).length, late = spent && !r.paid && r.due && r.due <= T, near = !spent && r.by && dleft(r.by) <= 14;
+  const won = v => (Math.round(v * 10) / 10) + '<span>만원</span>';
+  const pill = !spent ? (r.by ? '<span class="cv-d' + (near ? ' hot' : '') + '">쓰기 ' + dd(r.by) + '</span>' : '') : !r.paid ? '<span class="cv-d' + (late ? ' hot' : '') + '">' + (r.due ? '보상 ' + dd(r.due) : '보상 대기') + '</span>' : '<span class="cv-d ok">' + (free ? '해지 가능' : '받음') + '</span>';
+  const K = [[spent ? 'on' : 'now', 'spend', '쓰기', spent ? '완료' : r.by ? dot(r.by) : '날짜 넣기'], [r.paid ? 'on' : spent ? 'now' : '', 'gift', '보상', r.paid ? dot(r.paid) : r.due ? dot(r.due) : '날짜 넣기'],
+    [free ? 'on' : r.paid ? 'now' : '', 'open', '해지 가능', r.claw === 0 ? '언제든' : fr ? dot(fr) : '지급 뒤 계산'], ['', 'again', '다음 참여', !P ? '–' : P.never ? '어려움' : P.s === 'ok' ? '지금 가능' : P.date && P.date > T ? dot(P.date) : '원문 확인']];
+  let st = 'info', t, d = '', b = '';
+  if (!spent) { st = near ? 'warn' : 'info'; t = (r.by ? '<b>' + dot(r.by) + '까지</b> ' : '') + (r.spend ? '<b>' + m(+r.spend) + '</b> ' : '') + '쓰기'; d = r.by ? (left ? '조건 ' + left + '개 남음' : '') : '기한을 넣으면 다가올 때 알려 드려요'; b = '<button type="button" class="cv-btn" data-sp="' + r.id + '">다 썼어요</button>'; }
+  else if (!r.paid) { st = late ? 'warn' : 'info'; t = late ? '<b>보상이 들어왔는지 확인</b>하세요' : r.due ? '<b>' + dot(r.due) + '</b> 보상 예정' : '<b>보상 지급일</b>을 넣어 주세요'; d = late ? '안 들어왔으면 카드사에 문의하세요' : '받는 날까지 동의와 카드 유지'; b = '<button type="button" class="cv-btn" data-pd="' + r.id + '">받았어요</button>'; }
+  else { st = free ? 'ok' : 'info'; t = free ? '<b>이제 해지해도 환수되지 않아요</b>' : fr ? '<b>' + dot(fr) + ' 전까지</b> 해지하지 마세요' : '환수 조건 없음'; d = free ? '해지하면 몇 달은 새 이벤트 참여가 막힐 수 있어요' : '먼저 해지하면 받은 돈을 돌려줘야 해요'; }
+  const next = P && P.stop && !P.never && P.date > T ? '<div class="cv-a nx">' + '<span>다음 이벤트를 노린다면 <b>' + dot(P.stopBy) + '까지만</b> 결제<small>' + dot(P.date) + '부터 다시 참여 가능 · 예상</small></span></div>' : '';
+  return '<div class="cv"><div class="cv-p" style="' + window.EVU.paint(r.co) + '"><div class="cv-t"><div><b>' + esc(r.co) + '</b><small>' + esc(r.name || '') + '</small></div>' + pill + '</div><div><div class="cv-chip"></div><div class="cv-m"><div><small>' + (r.paid ? '받은 돈' : '받을 돈') + '</small><strong>' + (r.amt ? won(+r.amt) : '–') + '</strong></div>' + (r.spend ? '<div class="r"><small>쓸 돈</small><br>' + m(+r.spend) + '</div>' : '') + '</div></div></div>'
+    + '<ol class="cv-k">' + K.map(([c, i, a, v]) => '<li class="' + c + '"><i>' + svg(c === 'on' ? 'ok' : i) + '</i>' + a + '<b>' + v + '</b></li>').join('') + '</ol>'
+    + '<div class="cv-a ' + st + '"><span>' + t + (d ? '<small>' + d + '</small>' : '') + '</span>' + (full ? b : '') + '</div>' + (full ? next : '')
+    + (todo.length && (full || !spent) ? '<div class="cv-c">' + todo.map((o, k) => '<label><input type="checkbox" data-td="' + r.id + ':' + k + '"' + (o.done ? ' checked' : '') + (full ? '' : ' disabled') + '>' + esc(o.t) + '</label>').join('') + '</div>' : '')
+    + (full ? '<div class="cv-f">' + (/^https?:\/\//.test(r.url || '') ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">이벤트 원문</a>' : '') + '<button type="button" data-ed="' + r.id + '">고치기</button><button type="button" data-del="' + r.id + '">삭제</button>' + (r.got ? '<span style="padding:6px 0">신청 ' + dot(r.got) + '</span>' : '') + '</div>' : '') + '</div>';
+}
+const actL = () => LOG.filter(actOn).sort((a, b) => (a.paid ? 1 : 0) - (b.paid ? 1 : 0) || (b.got || '').localeCompare(a.got || ''));
 function renderAct(){
-  const A = LOG.filter(actOn).sort((a, b) => (a.paid ? 1 : 0) - (b.paid ? 1 : 0) || (b.got || '').localeCompare(a.got || '')), T = today();
-  $('clAct').innerHTML = (A.length ? '<h3 style="margin:2px 0 8px;font-size:15px">참여한 이벤트 ' + A.length + '개</h3>' : '') + A.map(r => {
-    const P = D && plan(r.co), fr = freeOn(r), left = (r.todo || []).filter(o => !o.done).length, st = [];
-    const spent = r.spent || r.paid;
-    st.push([spent ? 'on' : 'now', '1. 쓰기', spent ? '✓ 다 썼어요' : r.by ? dot(r.by) + '까지' : '기한을 넣어 주세요', (r.spend ? m(+r.spend) + ' 이상' : '') + (!spent && r.by ? ' · ' + dd(r.by) : '') + (spent ? '' : '<br><button type="button" class="cp-btn" data-sp="' + r.id + '">다 썼어요</button>')]);
-    st.push([r.paid ? 'on' : spent ? 'now' : '', '2. 보상', r.paid ? '✓ ' + dot(r.paid) + ' 받음' : r.due ? dot(r.due) + ' 예정' : '지급일을 넣어 주세요', r.paid ? '' : (r.due ? dd(r.due) : '이벤트 안내에 적혀 있어요') + (spent ? '<br><button type="button" class="cp-btn" data-pd="' + r.id + '">오늘 받았어요</button>' : '')]);
-    st.push([r.paid && fr && fr <= T ? 'on' : '', '3. 해지 가능', r.claw === 0 ? '환수 조건 없음' : fr ? dot(fr) + '부터' : '지급일을 알면 계산', fr ? (r.paid ? '' : '예상 · ') + '받은 뒤 ' + (r.claw ?? 12) + '개월 유지' : '']);
-    st.push(['', '4. 다음 참여', P ? nextTxt(P) : '계산 못 함', P && !P.never && P.s !== 'ok' && P.date ? '예상' + (P.stop ? ' · 이 카드사 카드를 ' + dot(P.stopBy) + '까지만 쓸 때' : '') : '']);
-    return '<div class="cp"><div class="cp-h">' + window.EVU.tile(r.co) + '<div><b>' + esc(r.co) + '</b><small>' + esc(r.name || '') + (r.got ? ' · 신청 ' + dot(r.got) : '') + '</small></div>' + (r.amt ? '<div class="amt">' + m(+r.amt) + '<small>' + (r.paid ? '받음' : '받을 돈') + '</small></div>' : '') + '</div>'
-      + '<ol class="ec-flow">' + st.map(([c, a, b, d]) => '<li class="' + c + '"><span>' + a + '</span><b>' + esc(b) + '</b>' + d + '</li>').join('') + '</ol>'
-      + (r.todo && r.todo.length ? '<b style="font-size:13.5px">지켜야 할 조건' + (left ? ' · ' + left + '개 남음' : ' · 다 했어요') + '</b><div style="margin:4px 0 8px">' + r.todo.map((o, k) => '<label class="earn-chk" style="display:flex;font-size:14px;margin:4px 0"><input type="checkbox" data-td="' + r.id + ':' + k + '"' + (o.done ? ' checked' : '') + '>' + esc(o.t) + '</label>').join('') + '</div>' : '')
-      + '<div class="cp-f">' + (/^https?:\/\//.test(r.url || '') ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">이벤트 원문</a>' : '') + '<button type="button" data-ed="' + r.id + '">고치기</button><button type="button" data-del="' + r.id + '">삭제</button></div></div>';
-  }).join('') + '<button type="button" class="cp-btn" id="clNew" style="margin:0 0 12px;padding:9px 13px">＋ 참여한 이벤트 직접 넣기</button>';
+  const A = actL();
+  $('clAct').innerHTML = (A.length ? '<h3 class="cv-h" style="margin-top:4px!important">참여한 이벤트 ' + A.length + '</h3><div class="cv-g" style="margin-bottom:14px">' + A.map(r => vis(r, true)).join('') + '</div>' : '') + '<button type="button" class="cv-n" id="clNew">＋ 참여한 이벤트 직접 넣기</button>';
 }
 function renderLog(){
   renderAct();
@@ -5254,24 +5284,23 @@ window.cardToday = () => {
   if (!LOG.length) return null;
   if (!D) { if (Date.now() - tdAt > 6e5) { tdAt = Date.now(); fetch('card.json?t=' + Math.floor(Date.now() / 600000)).then(r => r.json()).then(j => { if (j && j.ev) { D = D || j; window.todayRender && window.todayRender(); } }).catch(() => {}); } return null; }
   resetE();
-  const T = today(), A = [], nm = r => '<b>' + esc(r.co) + '</b>' + (r.amt ? ' ' + m(+r.amt) : ''), add = (st, t, d, head) => A.push({st, t, d, head});
-  for (const r of LOG.filter(actOn)) {
-    const spent = r.spent || r.paid, left = (r.todo || []).filter(o => !o.done && !o.keep).map(o => esc(o.t)), fr = freeOn(r);
-    const sub = left.length ? '남은 조건: ' + left.slice(0, 4).join(' · ') + (left.length > 4 ? ' 외 ' + (left.length - 4) + '개' : '') : '';
-    if (!spent) { const n = r.by ? dleft(r.by) : null; add(n != null && n <= 14 ? 'warn' : 'info', nm(r) + ' — ' + (r.by ? dot(r.by) + '까지 ' : '') + (r.spend ? m(+r.spend) + ' 이상 ' : '') + '쓰기' + (r.by ? ' (' + dd(r.by) + ')' : ''), sub || (r.by ? '' : '쓰기 기한을 넣어 두면 날짜가 다가올 때 알려 드려요'), n != null && n <= 14 ? esc(r.co) + ' 이벤트 ' + (n >= 0 ? '쓰기 기한 ' + dd(r.by) : '쓰기 기한 지남') : ''); }
-    else if (!r.paid) { const late = r.due && r.due <= T; add(late ? 'warn' : 'info', nm(r) + ' — ' + (r.due ? late ? '보상이 들어왔는지 확인' : dot(r.due) + ' 보상 예정' : '보상 지급일을 넣어 주세요'), sub || (late ? '받았으면 "오늘 받았어요"를 누르세요. 안 들어왔으면 카드사에 문의하세요' : '받는 날까지 동의와 카드를 유지하세요'), late ? esc(r.co) + ' 보상 확인' : ''); }
-    else if (fr && fr <= T) add('ok', nm(r) + ' — 이제 해지해도 환수되지 않아요', dot(fr) + '부터 해지 가능 · 해지하면 몇 달 동안 새 이벤트에 참여하지 못할 수 있어요', '');
-  }
+  const T = today(), A = [], H = [];
+  for (const r of actL()) { const n = r.by ? dleft(r.by) : null;
+    if (!(r.spent || r.paid)) { if (n != null && n <= 14) H.push(r.co + ' 이벤트 쓰기 기한 ' + dd(r.by)); }
+    else if (!r.paid && r.due && r.due <= T) H.push(r.co + ' 보상 확인'); }
+  const add = (st, co, t, d, head) => { A.push('<div class="cv-a ' + st + '">' + window.EVU.tile(co) + '<span><b>' + t + '</b><small>' + d + '</small></span></div>'); H.push(head); };
   const cos = [...new Set(D.ev.map(x => x.co))], P = cos.map(plan).filter(Boolean), open = [], soon = [];
   for (const p of P) {
     const has = LOG.some(r => r.co === p.co);
-    if (p.s === 'ok' || (p.s === 'chk' && !(p.date > T) && !p.never)) { const fresh = has && p.date && p.date <= T && dleft(p.date) > -45; open.push({...p, fresh}); if (fresh) add('ok', '<b>' + esc(p.co) + '</b> — 발급 이벤트에 다시 참여할 수 있어요', dot(p.date) + '부터 가능 · 지금 ' + m(p.x.spend) + ' 쓰면 ' + m(got(p.x)) + ' (' + esc(p.x.src) + ')', esc(p.co) + ' 발급 이벤트 가능'); }
-    else if (p.date && p.date > T && !p.never) { soon.push(p); if (p.stop && p.byEv && dleft(p.stopBy) >= 0 && dleft(p.stopBy) <= 31) add('warn', '<b>' + esc(p.co) + '</b> — ' + dot(p.stopBy) + '까지만 쓰기', '그래야 ' + dot(p.date) + '부터 다음 발급 이벤트에 참여할 수 있어요(예상)', esc(p.co) + ' 결제 멈출 때'); }
+    if (p.s === 'ok' || (p.s === 'chk' && !(p.date > T) && !p.never)) { const fresh = has && p.date && p.date <= T && dleft(p.date) > -45; open.push({...p, fresh}); if (fresh) add('ok', p.co, esc(p.co) + ' 이벤트에 다시 참여할 수 있어요', '지금 ' + m(p.x.spend) + ' 쓰면 ' + m(got(p.x)) + ' · ' + esc(p.x.src), p.co + ' 발급 이벤트 가능'); }
+    else if (p.date && p.date > T && !p.never) { soon.push(p); if (p.stop && p.byEv && dleft(p.stopBy) >= 0 && dleft(p.stopBy) <= 31) add('warn', p.co, esc(p.co) + '는 ' + dot(p.stopBy) + '까지만 쓰기', dot(p.date) + '부터 다음 이벤트 참여 가능(예상)', p.co + ' 결제 멈출 때'); }
   }
   open.sort((a, b) => (a.s === 'ok' ? 0 : 1) - (b.s === 'ok' ? 0 : 1) || net(b.x) - net(a.x)); soon.sort((a, b) => a.date < b.date ? -1 : 1);
-  return {acts: A.sort((a, b) => ['warn', 'ok', 'info'].indexOf(a.st) - ['warn', 'ok', 'info'].indexOf(b.st)),
-    open: open.map(p => ({co: p.co, chk: p.s !== 'ok', t: m(p.x.spend) + ' 쓰면 ' + m(got(p.x))})),
-    soon: Object.values(soon.reduce((g, p) => { const k = p.date + (p.stop ? p.stopBy : ''); (g[k] = g[k] || {co: [], d: dot(p.date), t: p.stop ? '지금 쓰는 카드를 ' + dot(p.stopBy) + '까지만 쓸 때' : ''}).co.push(p.co); return g; }, {}))};
+  const V = actL(), G = Object.values(soon.reduce((g, p) => { const k = p.date + (p.stop ? p.stopBy : ''); (g[k] = g[k] || {co: [], d: p.date, by: p.stop ? p.stopBy : ''}).co.push(p.co); return g; }, {}));
+  const html = A.join('') + (V.length ? '<div class="cv-g" style="margin-top:' + (A.length ? 14 : 0) + 'px">' + V.map(r => vis(r, false)).join('') + '</div>' : '')
+    + (open.length ? '<h3 class="cv-h">지금 참여할 수 있어요</h3><div class="cv-o">' + open.slice(0, 4).map(p => { const g = got(p.x), pc = Math.min(100, Math.round(g / p.x.spend * 100)); return '<a href="#card" style="' + window.EVU.paint(p.co) + '"><b>' + esc(p.co) + '</b><small>' + m(p.x.spend) + ' 쓰면' + (p.s === 'ok' ? '' : ' · 조건 확인') + '</small><strong>' + (Math.round(g * 10) / 10) + '<span>만원</span></strong><div class="b"><i style="width:' + pc + '%"></i></div><em>쓴 돈의 ' + pc + '%</em></a>'; }).join('') + '</div>' : '')
+    + (G.length ? '<h3 class="cv-h">다음에 열리는 곳 <span style="font-weight:500;color:var(--muted)">예상</span></h3><div class="cv-s">' + G.slice(0, 5).map(o => '<div><div class="cv-cal"><small>' + o.d.slice(0, 4) + '</small><b>' + (+o.d.slice(5, 7)) + '월</b></div><div><div class="cv-l">' + o.co.map(c => window.EVU.tile(c)).join('') + '</div>' + (o.by ? '<p>지금 쓰는 카드를 <b>' + dot(o.by) + '까지만</b> 쓰면</p>' : '') + '</div></div>').join('') + '</div>' : '');
+  return {heads: H, html};
 };
 if (!$('tab-card').hidden) load();
 })();
