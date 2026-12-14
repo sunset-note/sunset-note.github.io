@@ -82,9 +82,16 @@ def parse(t, head=""):
     o["chk"] = [nm for nm, p in F if re.search(p, t)]
     return o
 
+def cut(t, n=2500):
+    """긴 안내문은 앞 n자만 두되, 잘리는 뒷부분에서 참여 조건·동의·환수 문장은 빠짐없이 남긴다"""
+    if len(t) <= n: return t
+    i = t.rfind("\n", 0, n); i = i if i > n * .7 else n
+    k = [l.strip()[:400] for l in t[i:].split("\n") if re.search(r"이력|탈회|탈퇴|해지|제외|동의|응모|보유|재가입|최초|무실적|개월|수신|온라인 채널|중복|불가", l)]
+    return t[:i] + ("\n[뒷부분 중 조건·유의사항]\n" + "\n".join(dict.fromkeys(k))[:6000] if k else "")
+
 def item(src, co, title, head, t, url, end=None):
     if not co: return None
-    x = {"src": src, "co": co, "title": title.strip()[:60], "head": (head or "").strip()[:60], "url": url, "sum": t[:2500]}
+    x = {"src": src, "co": co, "title": title.strip()[:60], "head": (head or "").strip()[:60], "url": url, "sum": cut(t)}
     x.update(parse(t, head or ""))
     if end: x["end"] = end
     return x
