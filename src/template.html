@@ -4567,7 +4567,7 @@ window.EVU = (() => {
     let h = P.length ? '<div class="ec-sm">' + P.join('') + '</div>' : '';
     if (s.im) h += '<details class="ec-im"' + ((s.get || s.how) && !s.part ? '' : ' open') + '><summary>🖼 공식 안내 이미지 보기</summary><div>' + s.im.map(u => '<img loading="lazy" referrerpolicy="no-referrer" alt="공식 이벤트 안내 이미지" src="' + esc(u) + '" onload="if(this.naturalWidth<300)this.remove()" onerror="this.remove()">').join('') + '</div></details>';
     if (!h) h = '<p class="hint" style="margin:0 0 8px">이 이벤트는 요약할 안내문을 읽지 못했어요. 공식 페이지에서 확인하세요.</p>';
-    if (s.part) h = '<p class="hint" style="margin:0 0 8px">혜택 중 일부는 금액을 확실히 읽지 못해 뺐어요. ' + (s.im ? '아래 공식 이미지' : '공식 페이지') + '에서 전체를 확인하세요.</p>' + h;
+    if (s.part) h = '<p class="hint" style="margin:0 0 8px">여기에 다 적지 못한 혜택이나 금액 구간이 있어요. ' + (s.im ? '아래 공식 이미지' : '공식 페이지') + '에서 전체를 확인하세요.</p>' + h;
     if (s.ai) h += '<p class="hint" style="margin:0 0 8px">받는 혜택·대상·방법은 AI가 공식 안내문을 줄인 요약이라 틀릴 수 있어요. 신청 전에 공식 페이지를 확인하세요.</p>';
     return h;
   }

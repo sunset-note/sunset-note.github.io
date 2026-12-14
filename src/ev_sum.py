@@ -12,7 +12,7 @@ import html as _html, json, os, re, subprocess, sys, tempfile, time, urllib.pars
 
 UA = "Mozilla/5.0"
 OCR = os.path.expanduser("~/Library/Application Support/sunset-kr/evocr")
-V = 3   # 요약 방식 버전. 올리면 전부 다시 읽는다(2: 표를 줄 단위로 읽고 조건·금액 짝을 확인)
+V = 4   # 요약 방식 버전. 올리면 전부 다시 읽는다(2: 표를 줄 단위로 읽고 조건·금액 짝을 확인)
 # 같은 높이의 글자를 한 줄로 묶는다. 안 묶으면 '조건' 열과 '금액' 열이 따로 읽혀 짝이 어긋난다
 _OCR_SRC = r"""
 import Foundation
@@ -279,6 +279,47 @@ def _fm(title, L):
     return out
 
 
+_U = {"조": 1e12, "억": 1e8, "천만": 1e7, "백만": 1e6, "십만": 1e5, "만": 1e4, "천": 1e3, "백": 100, "": 1}
+_AMT = re.compile(r"(?<![\d.])(\d[\d.]*)(조|억|천만|백만|십만|만|천|백)?(?:(\d+)(천만|백만|만))?원?(?=(이상|~|초과|미만|이하)?)")
+
+
+def _row(c):
+    """공백 뺀 한 줄 → (이 구간의 시작 금액, [보상 금액])"""
+    st, rw, up = None, [], False
+    for m in _AMT.finditer(c):
+        u = m.group(2) or ""
+        if not u and not m.group().endswith("원"): continue
+        try: v = float(m.group(1).rstrip(".")) * _U[u] + (float(m.group(3)) * _U[m.group(4)] if m.group(3) else 0)
+        except ValueError: continue
+        if m.group(5) in ("이상", "초과", "~") and st is None: st = v
+        elif m.group(5) in ("미만", "이하", "이상", "초과", "~"): up = True
+        elif c[:m.start()].endswith("~"): up = True
+        else: rw.append(v)
+    return st, rw, up
+
+
+def audit(sm, L):
+    """원문 구간표(얼마 이상 → 얼마)와 요약을 맞춰 본다. 같은 조건에 보상이 여럿인데 요약이 일부만 적었으면 그 줄을 빼고, 빠진 구간이 있으면 part 표시"""
+    if not sm.get("get"): return sm
+    T = {}; R = [_row(re.sub(r"[\s,()]", "", l)) if len(l) <= 90 else (None, [], False) for l in L]
+    for i, (st, rw, up) in enumerate(R):
+        if st is None or st < 1e5: continue
+        if not rw and i + 1 < len(R) and R[i + 1][0] is None: rw = R[i + 1][1]
+        rw = {v for v in rw if v <= st}
+        if rw: T.setdefault(st, set()).update(rw)
+    if not T: return sm
+    G = [(l, _row(re.sub(r"[\s,()]", "", l))) for l in sm["get"]]; H = {}
+    for l, (st, rw, _) in G:
+        if st in T: H.setdefault(st, set()).update(rw)
+    bad = {st for st in H if len(T[st]) > 1 and not T[st] <= H[st]}
+    keep = [l for l, (st, rw, _) in G if st not in bad and not (st in T and rw and not set(rw) & T[st])]
+    sm = dict(sm)
+    if len(keep) < len(G) or len(T) >= 2 and set(T) - set(H): sm["part"] = 1
+    if keep: sm["get"] = keep
+    else: sm.pop("get")
+    return sm
+
+
 def one(x, common=frozenset()):
     t, im = body(x)
     t = [l for l in t if l not in common]
@@ -291,6 +332,7 @@ def one(x, common=frozenset()):
     if f and (f.get("get") or f.get("how")):
         if f.pop("cut", 0): f["part"] = 1
         sm = {**{k: v for k, v in sm.items() if k in ("pay", "note")}, **f, "ai": 1}
+        sm = audit(sm, L)
     if im: sm["im"] = im[:10]
     return sm
 
@@ -320,7 +362,7 @@ def text_only(x, L):
     sm = summarize(L); f = _fm(x["title"], L)
     if f and f.pop("cut", 0): f["part"] = 1
     if f and (f.get("get") or f.get("how")): sm = {**{k: v for k, v in sm.items() if k in ("pay", "note")}, **f, "ai": 1}
-    return sm
+    return audit(sm, L)
 
 
 def tidy(sm):
