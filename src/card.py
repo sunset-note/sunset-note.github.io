@@ -246,7 +246,7 @@ def main(path):
     # 맥미니가 만든 이벤트 요약(ev_sum.py)을 붙인다
     import os
     sm = {x["url"]: x["sm"] for x in old.get("cev") or [] if "sm" in x}
-    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json"))).get("evs") or []})
+    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json"))).get("evs") or [] if x["sm"].get("v", 0) >= (sm.get(x["url"]) or {}).get("v", 0)})
     except Exception as e: print(f"[card] 이벤트 요약 못 읽음: {e}", file=sys.stderr)
     for x in cev or []:
         if x.get("url") in sm: x["sm"] = sm[x["url"]]

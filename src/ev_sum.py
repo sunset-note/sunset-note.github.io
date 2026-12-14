@@ -11,7 +11,37 @@ sm = {who, get[], how[], pay[], note[], im:[공식 안내 이미지 주소], ai:
 import html as _html, json, os, re, subprocess, sys, tempfile, time, urllib.parse, urllib.request, urllib.robotparser
 
 UA = "Mozilla/5.0"
-OCR = os.path.expanduser("~/Library/Application Support/sunset-kr/ocr")
+OCR = os.path.expanduser("~/Library/Application Support/sunset-kr/evocr")
+V = 2   # 요약 방식 버전. 올리면 전부 다시 읽는다(2: 표를 줄 단위로 읽고 조건·금액 짝을 확인)
+# 같은 높이의 글자를 한 줄로 묶는다. 안 묶으면 '조건' 열과 '금액' 열이 따로 읽혀 짝이 어긋난다
+_OCR_SRC = r"""
+import Foundation
+import Vision
+import AppKit
+for path in CommandLine.arguments.dropFirst() {
+    guard let img = NSImage(contentsOfFile: path), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
+    let req = VNRecognizeTextRequest()
+    req.recognitionLevel = .accurate
+    req.recognitionLanguages = ["ko-KR", "en-US"]
+    req.usesLanguageCorrection = true
+    try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([req])
+    var rows: [(y: CGFloat, h: CGFloat, c: [(CGFloat, String)])] = []
+    for o in (req.results ?? []).sorted(by: { $0.boundingBox.midY > $1.boundingBox.midY }) {
+        guard let t = o.topCandidates(1).first else { continue }
+        let b = o.boundingBox
+        if let l = rows.last, abs(l.y - b.midY) < 0.5 * min(l.h, b.height) { rows[rows.count - 1].c.append((b.minX, t.string)) }
+        else { rows.append((b.midY, b.height, [(b.minX, t.string)])) }
+    }
+    for r in rows { print(r.c.sorted { $0.0 < $1.0 }.map { $0.1 }.joined(separator: " | ")) }
+}
+"""
+
+
+def _build(exe, src, *opt):
+    if os.path.exists(exe): return True
+    p = os.path.join(tempfile.gettempdir(), os.path.basename(exe) + ".swift"); open(p, "w").write(src)
+    return subprocess.run(["swiftc", *opt, "-O", "-o", exe, p], capture_output=True, timeout=300).returncode == 0
+
 SKIP = {"메리츠증권", "키움증권", "현대차증권"}   # 봇 챌린지·본문이 스크립트로만 뜨는 곳
 
 HEAD = [
@@ -73,7 +103,7 @@ def images(h, base):
 
 
 def ocr(urls, cap=14):
-    if sys.platform != "darwin" or not os.path.exists(OCR) or not urls: return []
+    if sys.platform != "darwin" or not urls or not _build(OCR, _OCR_SRC): return []
     with tempfile.TemporaryDirectory() as td:
         ps = []
         for i, u in enumerate(urls[:cap]):
@@ -185,9 +215,7 @@ FM = os.path.expanduser("~/Library/Application Support/sunset-kr/evsum")
 
 def _fm(title, L):
     """맥 내장 AI 요약 → {who, get, how} 또는 None(못 쓰는 환경). 잠깐 바쁠 때는 예외 → 다음 시간에 다시"""
-    if not os.path.exists(FM):
-        src = os.path.join(tempfile.gettempdir(), "sunset_evsum.swift"); open(src, "w").write(_FM_SRC)
-        if subprocess.run(["swiftc", "-parse-as-library", "-O", "-o", FM, src], capture_output=True, timeout=300).returncode: return None
+    if not _build(FM, _FM_SRC, "-parse-as-library"): return None
     keep = [l for l in L if not _LEGAL.search(l)]
     for n in (3200, 1800, 1000):
         t = ("제목: " + title + "\n" + "\n".join(keep))[:n]
@@ -207,17 +235,29 @@ def _fm(title, L):
     cash |= {re.sub(r"(?:이상|미만|이하|초과|당)$", "", c) for c in cash}
     def money_ok(l):   # 금액은 단위와 '이상·미만'까지 원문과 같아야 한다(3천만원 이상 → 3만원 이상 같은 실수 막기)
         return all(c in cash for c in MONEY.findall(re.sub(r"[\s,()~]", "", l)))
+    FL = [re.sub(r"[\s,()]", "", l) for l in L]
+    def near(a, b):   # 두 금액이 원문의 같은 줄이나 바로 아랫줄에 있는지
+        return any(a in x and b in "".join(FL[i:i + 2]) for i, x in enumerate(FL))
+    def pair_ok(l):   # 'A 이상 → B' 짝: 앞쪽 조건 금액과 뒤쪽 보상 금액이 원문에서 붙어 있어야 한다
+        c = re.sub(r"[\s,()]", "", l); th = [m for m in re.finditer(r"(?<![\d.])\d[\d.]*(?:조|억|천만|백만|십만|만|천|백)*원?(?=이상|~|초과)", c)]
+        for m in MONEY.finditer(c):
+            if re.search(r"(?:이상|미만|이하|초과)$", m.group()) or c[m.end():m.end() + 1] == "~": continue
+            pre = [t for t in th if t.end() <= m.start()]
+            if pre and not near(pre[-1].group(), m.group()): return False
+            q = re.match(r"(\d+)원$", m.group())
+            if q and q.group(1) + "%" in flat: return False   # '300%'를 '300원'으로 잘못 읽은 경우
+        return True
     def ok(l):   # 원문에 없는 숫자가 하나라도 있으면 버린다
-        if not money_ok(l): return False
+        if not money_ok(l) or not pair_ok(l): return False
         v = re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d)", "", l))
         return len(l) >= 4 and all(n in nums or (n.isdigit() and str(int(n)) in nums) for n in v) and not re.search(r"원문에|없습니다|명시되지|예시|없음$", l)
     out = {}
     w = _clean(str(d.get("who") or ""))
     if w and ok(w): out["who"] = [w[:90]]
-    for k, mx in (("get", 5), ("how", 4)):
+    for k, mx in (("get", 10), ("how", 4)):
         r = []
         for l in d.get(k) or []:
-            l = _clean(str(l))[:110]
+            l = _clean(str(l))[:500 if k == "get" else 110]   # 혜택은 금액 중간에서 잘리지 않게 넉넉히
             if l and not ok(l):
                 if k == "get": out["cut"] = 1   # 버린 줄이 있으면 '일부만 요약'으로 표시
                 continue
@@ -272,15 +312,16 @@ def text_only(x, L):
 
 def tidy(sm):
     """군더더기 줄을 걸러낸다: 인증·조회수·'당사 사정으로 변경' 같은 상투구, 거의 같은 주의 문장, 한 줄에 몰린 1. 2. 3."""
-    o = {k: v for k, v in sm.items() if k in ("ai", "im", "part")}
+    o = {k: v for k, v in sm.items() if k in ("ai", "im", "part")}; o["v"] = V
     bad = re.compile(r"인증\s*범위|마이데이터|유효기간\s*:|조회\s*(?:수)?\s*:?\s*\d|목록\s*보기|^\(?단,|문의$|\d{4}-\d{4}|재산상\s*이익|사정(?:에|으로|상).{0,40}(?:변경|중단|종료)|금융당국|아래\s*조건을|불공정\s*거래|허수성")
-    for k, n in (("who", 2), ("get", 5), ("how", 5), ("pay", 1), ("note", 3)):
+    for k, n in (("who", 2), ("get", 10), ("how", 5), ("pay", 1), ("note", 3)):
         r = []
         for l in sm.get(k) or []:
-            for q in (re.split(r"\s+(?=\d\.\s)", l) if k == "how" else [l]):
+            for q in (re.split(r"\s+(?=\d\.\s)", l) if k == "how" else re.split(r",\s+(?=[^,→]{2,40}(?:이상|~|초과)[^,→]{0,30}→)", l) if k == "get" else [l]):
                 q = re.sub(r"^(?:\d\.\s+|조건\s*→\s*|혜택\s*\d\s*→\s*)", "", q).strip(" ,·")
                 if len(q) < 4 or bad.search(q): continue
                 if k == "get" and re.search(r"제세공과금|자격\s*상실|^\d[\d,]*\s*(?:억|천만|백만|만)?\s*원$", q): continue
+                if k == "get" and (q.endswith("→") or re.match(r"(?:전원|모두|누구나)\s*→", q) and any(q.split("→")[1].strip() in e for e in sm["get"] if e != l)): continue   # 표의 최고 금액을 '전원'으로 잘못 읽은 줄
                 if k == "pay" and not re.search(r"지급|발송|입금|제공|발표", q): continue
                 if k == "note" and (len(q) < 12 or not _NOTE.search(q)): continue
                 z = re.sub(r"\W", "", q)
@@ -297,13 +338,13 @@ def collect(ev=None, cards=None, cx=None, cap=40, sec=420):
         ev, cx, cards = d.get("ev") or [], d.get("cx") or [], _cards()
     t0, out, com = time.time(), [], {}
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
-    new = lambda x: "sm" not in x and x.get("url") and (x.get("end") or "9") >= today
+    new = lambda x: (x.get("sm") or {}).get("v") != V and x.get("url") and (x.get("end") or "9") >= today
     todo = [("cx", x) for x in cx or [] if x.get("x") == "업비트" and new(x)] + [("ev", x) for x in ev if x["co"] not in SKIP and new(x)] + [("cd", x) for x in cards or [] if new(x)]
     for k, x in todo:
         if len(out) >= cap or time.time() - t0 > sec: break
         nm = x.get("co") or x.get("x")
         try:
-            if k != "cx" and not allowed(x["url"]): out.append({"url": x["url"], "sm": {}}); continue
+            if k != "cx" and not allowed(x["url"]): out.append({"url": x["url"], "sm": {"v": V}}); continue
             if k == "cx": sm = text_only(x, _coin_text(x))
             elif k == "cd": sm = text_only(x, _card_text(x))
             else:
