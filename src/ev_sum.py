@@ -10,6 +10,23 @@ sm = {who, get[], how[], pay[], note[], im:[공식 안내 이미지 주소], ai:
 """
 import html as _html, json, os, re, subprocess, sys, tempfile, time, urllib.parse, urllib.request, urllib.robotparser
 
+
+import http.client as _hc, urllib.request as _ur
+
+
+class _KeepConn(_hc.HTTPSConnection):
+    def request(self, method, url, body=None, headers={}, **kw):
+        super().request(method, url, body, {k: v for k, v in headers.items() if k.lower() != "connection"}, **kw)
+
+
+class _Keep(_ur.HTTPSHandler):
+    """미래에셋 서버는 'Connection: close'로 부르면 페이지를 중간중간 빼먹고 절반만 보낸다 → 그 헤더 없이 부른다(다른 곳은 그대로)"""
+    def https_open(self, req):
+        return self.do_open(_KeepConn, req) if (req.host or "").split(":")[0].endswith("miraeasset.com") else super().https_open(req)
+
+
+_ur.install_opener(_ur.build_opener(_Keep))
+
 UA = "Mozilla/5.0"
 OCR = os.path.expanduser("~/Library/Application Support/sunset-kr/evocr")
 V = 4   # 요약 방식 버전. 올리면 전부 다시 읽는다(2: 표를 줄 단위로 읽고 조건·금액 짝을 확인)
@@ -382,6 +399,10 @@ def tidy(sm):
                 z = re.sub(r"\W", "", q)
                 if any(z[:22] == re.sub(r"\W", "", e)[:22] for e in r): continue
                 r.append(q)
+        if k == "get":   # 왼쪽 조건이 똑같은데 보상만 다른 줄은 구간을 잃어버린 것 → 빼고 '더 있음' 표시
+            lf = [re.sub(r"\s", "", q.split("→")[0]) if "→" in q and re.search(r"\d|배", q.split("→")[0]) else None for q in r]
+            b = {x for x in lf if x and lf.count(x) > 1}
+            if b: r = [q for q, x in zip(r, lf) if x not in b]; o["part"] = 1
         if r: o[k] = r[:n]
     return o
 

@@ -19,6 +19,23 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+
+import http.client as _hc, urllib.request as _ur
+
+
+class _KeepConn(_hc.HTTPSConnection):
+    def request(self, method, url, body=None, headers={}, **kw):
+        super().request(method, url, body, {k: v for k, v in headers.items() if k.lower() != "connection"}, **kw)
+
+
+class _Keep(_ur.HTTPSHandler):
+    """미래에셋 서버는 'Connection: close'로 부르면 페이지를 중간중간 빼먹고 절반만 보낸다 → 그 헤더 없이 부른다(다른 곳은 그대로)"""
+    def https_open(self, req):
+        return self.do_open(_KeepConn, req) if (req.host or "").split(":")[0].endswith("miraeasset.com") else super().https_open(req)
+
+
+_ur.install_opener(_ur.build_opener(_Keep))
+
 UA = "Mozilla/5.0"
 TIMEOUT = 25
 MAX_DETAIL = 15  # 증권사별 상세 페이지 요청 상한

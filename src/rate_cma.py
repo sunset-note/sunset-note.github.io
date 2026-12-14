@@ -12,6 +12,23 @@
 # (매일 20:00~07:30 KST, 휴일 전일)엔 안내 페이지로 넘어가므로 그때는 경고만 남기고 건너뛴다.
 import html, json, re, sys, time, urllib.parse, urllib.request
 
+
+import http.client as _hc, urllib.request as _ur
+
+
+class _KeepConn(_hc.HTTPSConnection):
+    def request(self, method, url, body=None, headers={}, **kw):
+        super().request(method, url, body, {k: v for k, v in headers.items() if k.lower() != "connection"}, **kw)
+
+
+class _Keep(_ur.HTTPSHandler):
+    """미래에셋 서버는 'Connection: close'로 부르면 페이지를 중간중간 빼먹고 절반만 보낸다 → 그 헤더 없이 부른다(다른 곳은 그대로)"""
+    def https_open(self, req):
+        return self.do_open(_KeepConn, req, context=self._context) if (req.host or "").split(":")[0].endswith("miraeasset.com") else super().https_open(req)
+
+
+_ur.install_opener(_ur.build_opener(_Keep))
+
 UA = "Mozilla/5.0"
 TIMEOUT = 25
 LO, HI = 0.5, 8.0  # 상식 범위(연 %)
@@ -21,6 +38,7 @@ import ssl
 # 오래된 TLS 재협상을 쓰는 서버(우리투자증권)도 열리게: OpenSSL 3 기본값이 막는 호환 옵션만 켠다
 _CTX = ssl.create_default_context()
 _CTX.options |= getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)
+_OP = _ur.build_opener(_Keep(context=_CTX))
 
 def _get(url, data=None, headers=None, enc=None, want_url=False):
     """GET(또는 data 있으면 POST). 재시도 1회. 문자열(또는 (문자열, 최종URL)) 반환."""
@@ -33,7 +51,7 @@ def _get(url, data=None, headers=None, enc=None, want_url=False):
     for i in range(2):
         try:
             req = urllib.request.Request(url, data=body, headers=h)
-            with urllib.request.urlopen(req, timeout=TIMEOUT, context=_CTX) as r:
+            with _OP.open(req, timeout=TIMEOUT) as r:
                 raw, final = r.read(), r.geturl()
                 cs = r.headers.get_content_charset()
             txt = _decode(raw, enc or cs)
