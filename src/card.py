@@ -265,7 +265,7 @@ def main(path):
         if x.get("tgt") not in ("신규", "휴면") or (x.get("amt") or 0) < 5 or not 1 <= (x.get("spend") or 0) <= 100 or x.get("url") in seen: continue
         if x.get("cat") in ("금융·보험", "무이자 할부") or re.search(r"가전|렌탈|한샘|월\s*최대|BUSINESS|비즈니스|사업자|법인|체크|온라인몰|LGE|TMAP|해외|여행|항공|구매\s*시", x["title"]): continue
         out.append({"src": "카드사 공식", "co": x["co"], "title": x["title"][:60], "head": "최대 %g만원" % x["amt"], "url": x["url"],
-                    "sum": x.get("ben") or x["title"], "cash": float(x["amt"]), "plus": 0, "spend": float(x["spend"]), "upto": True,
+                    "sum": "\n".join(v for v in (x.get("ben") or x["title"], x.get("cond")) if v), "cash": float(x["amt"]), "plus": 0, "spend": float(x["spend"]), "upto": True,
                     "chk": ["연회비·세부 조건 원문 확인"] + (["최근 몇 개월 이 카드사 결제 이력 없어야(원문 확인)"] if x.get("tgt") == "휴면" else []), "end": x.get("end") or None, "at": now, "official": 1})
     json.dump({"t": now, "ev": out, "cev": cev, "cev_t": cev_t}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
     print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지", "카드사 공식")}, "/ 카드사 게시판:", len(cev), "개(상세 읽음", sum(1 for x in cev if x.get("dtl")), ")")

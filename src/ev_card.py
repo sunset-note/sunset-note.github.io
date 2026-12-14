@@ -359,6 +359,14 @@ DORMB = re.compile(r"(?:직전|최근|이벤트\s*전)\s*\d+\s*개월[^\n]{0,90}
 BENL = re.compile(r"캐시백|청구\s*할인|결제일\s*할인|즉시\s*할인|적립|증정|드려|드립|지급|포인트|머니|쿠폰|상품권|할인")
 
 
+CONDL = re.compile(r"이력|내역이|무실적|탈회|탈퇴|해지|제외|동의|응모|보유|재가입|최초|직전|온라인 채널|받은\s*(?:경우|회원|고객)|12개월")
+
+
+def newcard(x):
+    """신규 발급 캐시백 비교(card.py)에 쓰일 만한 것 — 참여 조건 원문이 있어야 내 카드 기록으로 판정할 수 있다"""
+    return x.get("tgt") in ("신규", "휴면") and (x.get("amt") or 0) >= 5 and 1 <= (x.get("spend") or 0) <= 100
+
+
 def judge(x, t):
     """상세 본문 t로 대상(신규/휴면/기존)·응모 여부·이용 조건·혜택 줄을 채운다(원문 문장 그대로)"""
     if not t: return x
@@ -389,6 +397,8 @@ def judge(x, t):
         c = max([float(v) for l in ben for v in re.findall(r"최대\s*(\d+(?:\.\d+)?)\s*만\s*원?\s*캐시백", l)] or [0]) \
             or max([float(v) for l in ben for v in re.findall(r"(\d+(?:\.\d+)?)\s*만\s*원?\s*캐시백", l)] or [0])
         if c: x["adv"], x["amt"] = x["amt"], c
+    if newcard(x):
+        x["cond"] = "\n".join(dict.fromkeys(l.strip()[:300] for l in t.split("\n") if CONDL.search(l) and len(l.strip()) > 7))[:5000]
     return x
 
 
@@ -401,10 +411,12 @@ def enrich(L, known=None, cap=150):
     """known: 이전에 상세를 읽은 결과(url→항목). 새로 생긴 것만 cap개까지 읽는다"""
     known = known or {}; n = 0
     for x in L:
-        if x.get("dtl"): continue   # 맥미니가 이미 읽어 온 것
         k = known.get(x["url"])
-        if k and k.get("dtl") == 2:
-            for f in ("tgt", "ben", "spend", "apply", "dtl", "adv"):
+        if x.get("dtl"):   # 맥미니가 이미 읽어 온 것
+            if newcard(x) and not x.get("cond") and k and k.get("cond"): x["cond"] = k["cond"]
+            continue
+        if k and k.get("dtl") == 2 and (k.get("cond") or not newcard(k) or n >= cap):   # 조건 원문이 빠진 신규 발급 행사는 다시 읽는다
+            for f in ("tgt", "ben", "spend", "apply", "dtl", "adv", "cond"):
                 if f in k: x[f] = k[f]
             if k.get("adv") or (not x["amt"] and k.get("amt")): x["amt"] = k["amt"]
             continue
@@ -413,7 +425,12 @@ def enrich(L, known=None, cap=150):
         try:
             NEED_OCR[0] = False; judge(x, detail(x))
             if NEED_OCR[0] and x.get("dtl"): x["dtl"] = 1
-        except Exception as e: print(f"[ev_card] 상세 {x['co']} {x['url'][-30:]}: {type(e).__name__}: {str(e)[:80]}", file=sys.stderr)
+            if not x.get("dtl"): raise ValueError("본문 없음")
+        except Exception as e:
+            print(f"[ev_card] 상세 {x['co']} {x['url'][-30:]}: {type(e).__name__}: {str(e)[:80]}", file=sys.stderr)
+            if k and k.get("dtl"):
+                for f in ("tgt", "ben", "spend", "apply", "dtl", "adv", "amt", "cond"):
+                    if f in k: x[f] = k[f]
         time.sleep(0.3)
     return L
 
