@@ -666,7 +666,10 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .td-row .r{flex:none;display:flex;gap:6px;align-items:center}
 .td-row .when{font:600 12.5px var(--font);color:var(--muted);min-width:64px}
 .td-row.hot{font-weight:600}
-.td-ipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.td-ipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+/* 공모주: 넓은 화면은 왼쪽 오늘 · 오른쪽 다음 7일로 나눠 빈 곳을 없앤다. 한쪽만 있으면 큰 카드와 작은 줄을 나란히 */
+.ip2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.ig{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+@media (min-width:900px){.ip2.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.ip2.two .iv-m{grid-template-columns:minmax(0,1fr)}.ip2:not(.two) .ig.mix{grid-template-columns:repeat(2,minmax(0,1fr))}.ip2:not(.two) .ig.mix .iv-m{grid-template-columns:minmax(0,1fr)}}
 .tdi{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px 14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
 .tdi::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--c,#d8cfc2)}
 .tdi.ev-s{--c:#f0a06a} .tdi.ev-l{--c:#7aaee0} .tdi.ev-r{--c:#6cc49e} .tdi.ev-p{--c:#e3a26f}
@@ -4303,7 +4306,7 @@ window.todayRender = function(){
         if (R && R.k === 'x' && !mine) return {s: `<a class="${evc}" href="#ipo"><span class="d">${ev.replace(/오늘 |\(.\)/g, '').replace(/^(\S+) /, '$1<br>').replace(/ 16시| · 9시 시초| 시작/, '')}</span><span><b class="n">${nm(u)}</b><small>${A.bkSort(u).map(esc).join('·')} · 패스</small></span>${u.score != null ? A.scoreTag(u.score, u, 2) : ''}</a>`};
         return {b: `<div class="iv-c g-${R ? R.k : 'w'}"><div class="iv-h"><div><div class="iv-p"><span class="iv-s">${ev}</span>${R ? `<span class="rec ${A.REC[R.k][1]}">${A.REC[R.k][0]}</span>` : ''}${mine ? '<span class="mine on" title="내 청약">★</span>' : ''}</div><b class="nm">${nm(u)}</b><div class="iv-b">${bk}${own && A.whoDots ? A.whoDots(u) : ''}</div></div><div class="iv-r">${u.score != null ? A.scoreTag(u.score, u, 1) : ''}</div></div>
           ${A.ipoStats(u)}${A.ipoSteps(u)}${R && A.phase(u) !== 'wait' ? `<div class="iv-a">👉 ${ACTX[R.k] || ''}</div>` : ''}</div>`}; };
-      const grid = L => (L.some(o => o.b) ? `<div class="td-ipos">${L.map(o => o.b || '').join('')}</div>` : '') + (L.some(o => o.s) ? `<div class="iv-m" style="margin-top:${L.some(o => o.b) ? 10 : 0}px">${L.map(o => o.s || '').join('')}</div>` : '');
+      const grid = L => `<div class="ig${L.some(o => o.b) && L.some(o => o.s) ? ' mix' : ''}">` + (L.some(o => o.b) ? `<div class="td-ipos">${L.map(o => o.b || '').join('')}</div>` : '') + (L.some(o => o.s) ? `<div class="iv-m" >${L.map(o => o.s || '').join('')}</div>` : '') + '</div>';
       const today = [], next = [];
       for (const u of U) {
         if (u.sub && u.sub[1] === T) today.push(card(u, '오늘 마감 16시', 'ev-s'));
@@ -4313,7 +4316,7 @@ window.todayRender = function(){
       }
       for (let i = 1; i <= 7; i++) { const d = add(T, i);
         for (const u of U) { if (u.sub && u.sub[0] === d) next.push(card(u, `${A.sd(d)} 청약 시작`, 'ev-p')); if (u.list === d) next.push(card(u, `${A.sd(d)} 상장`, 'ev-l')); } }
-      S.push(`<div class="td-sec k-ipo wide"><h3><span class="ic">📋</span>공모주</h3><h3 class="sub">오늘</h3>${today.length ? grid(today) : '<p class="td-empty">오늘은 청약·상장·환불이 없어요.</p>'}${next.length ? `<h3 style="margin-top:16px">다음 7일</h3>${grid(next.slice(0, 8))}` : ''}<p class="hint" style="margin-top:8px"><a href="#ipo">공모주 탭에서 자세히 →</a></p></div>`);
+      S.push(`<div class="td-sec k-ipo wide"><h3><span class="ic">📋</span>공모주</h3><div class="ip2${today.length && next.length ? ' two' : ''}"><div><h3 class="sub">오늘</h3>${today.length ? grid(today) : '<p class="td-empty">오늘은 청약·상장·환불이 없어요.</p>'}</div>${next.length ? `<div><h3 class="sub">다음 7일</h3>${grid(next.slice(0, 8))}</div>` : ''}</div><p class="hint" style="margin-top:8px"><a href="#ipo">공모주 탭에서 자세히 →</a></p></div>`);
     }
     // 카드 이벤트: 내 카드 기록이 있는 기기에서만
     const CT = window.cardToday && window.cardToday();
