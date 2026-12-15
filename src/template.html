@@ -717,6 +717,9 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .mk-read .rd .lb{grid-area:lb;font:700 16px var(--font);letter-spacing:-.02em;color:var(--ink)}
 .mk-read .rd .lb small{display:block;font:600 12.5px var(--font);color:var(--c);margin-top:1px}
 .mk-read .rd .kv{grid-area:kv;font:800 22px var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mk-read .rd .kv{text-align:right;line-height:1.2}
+.mk-read .rd .kv .ix{display:block;font:700 15px/1.3 var(--font);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.mk-read .rd .chs .ix{font-style:normal;font-weight:700;color:var(--ink);margin-left:4px}
 .mk-read .rd .tx{grid-area:tx;display:grid;gap:8px}
 .mk-read .rd .hl{font:700 16px/1.45 var(--font);letter-spacing:-.02em;color:var(--ink)}
 .mk-read .rd .chs{display:flex;flex-wrap:wrap;gap:6px}
@@ -849,6 +852,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 /* 시장 */
 .mm-g{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}.mm-g>div,.mm-t>div{border-radius:18px;background:color-mix(in srgb,var(--panel) 80%,transparent);padding:12px 10px;text-align:center;min-width:0}.mm-g small,.mm-t small{display:block;font-size:12.5px;color:var(--muted)}.mm-g svg{display:block;width:100%;max-width:150px;margin:4px auto -24px}.mm-g strong{display:block;font:800 27px/1 var(--font);letter-spacing:-.03em;color:var(--ink)}.mm-g b{display:block;font-size:14px;margin:4px 0 1px}
 .mm-t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;width:100%}.mm-t>div{text-align:left;padding:11px 13px}.mm-t>div.u{background:linear-gradient(135deg,color-mix(in srgb,var(--up) 20%,var(--panel)),color-mix(in srgb,#ff9d5c 16%,var(--panel)))}.mm-t>div.d{background:linear-gradient(135deg,color-mix(in srgb,var(--down) 20%,var(--panel)),color-mix(in srgb,#5cc8e8 16%,var(--panel)))}.mm-t strong{display:block;font:800 22px/1.3 var(--font);letter-spacing:-.03em}.mm-t span{font-weight:700;font-size:14px;color:var(--ink)}
+.mm-t .ix{display:block;font:800 22px/1.25 var(--font);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}.mm-t .ix+strong{font-size:17px}
 @media (max-width:640px){.mm-t{grid-template-columns:1fr 1fr}}
 .mm-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}.mm-b b{border-radius:999px;padding:4px 11px;background:color-mix(in srgb,var(--panel) 80%,transparent);font-size:13.5px}
 .mk-con{border-radius:16px;padding:13px 15px;background:linear-gradient(120deg,color-mix(in srgb,var(--g1) 14%,var(--panel)),color-mix(in srgb,#ff9d5c 15%,var(--panel)))}.mk-con b.h{color:#fff;background:linear-gradient(120deg,var(--g1),var(--g2));border-radius:999px;padding:2px 11px}
@@ -3988,17 +3992,19 @@ const fgc = v => v <= 45 ? 'down' : v >= 55 ? 'up' : '';   // 공포는 파랑, 
 const fresh = s => { const q = D && D.q[s]; return !!q && Date.now() / 1000 - q.t < (/-USD$/.test(s) ? 3600 : 3 * 3600); };   // 코인도 1시간 넘게 멈춘 값이면 오래된 값
 const dayOf = s => { const q = D && D.q[s]; return q ? new Date(q.t * 1000).toLocaleDateString('ko-KR', {weekday: 'short', timeZone: TZ(s)}) : ''; };
 const basis = s => fresh(s) ? '' : `${dayOf(s)}요일 마감`;
+// 평소 하루 변동폭의 10%도 안 움직였으면 '제자리'로 보고 오른/내린 쪽에 세지 않는다(예: 나스닥 선물 +0.04%)
+const flat = s => Math.abs(sc(s)) < 0.1;
 function renderMood(){
   if (!D) return;
-  const c = s => chg(D.q[s]), all = [['NQ=F', '나스닥 선물'], ['BTC-USD', '비트코인'], ['^KS11', '코스피'], ['^SOX', '반도체']].filter(([s]) => c(s) != null), risk = all.filter(([s]) => fresh(s)), stale = all.filter(([s]) => !fresh(s));
+  const c = s => chg(D.q[s]), all = [['NQ=F', '나스닥 선물'], ['BTC-USD', '비트코인'], ['^KS11', '코스피'], ['^SOX', '반도체']].filter(([s]) => c(s) != null), risk = (L => L.some(([s]) => !flat(s)) ? L.filter(([s]) => !flat(s)) : L)(all.filter(([s]) => fresh(s))), stale = all.filter(([s]) => !fresh(s));
   const up = risk.filter(([s]) => c(s) > 0).length, vix = c('^VIX');
-  const onlyCoin = risk.length && risk.every(([s]) => /-USD$/.test(s));
+  const onlyCoin = risk.length && all.filter(([s]) => fresh(s)).every(([s]) => /-USD$/.test(s));
   const line = !risk.length ? '' : onlyCoin ? (c('BTC-USD') >= 0 ? `🟢 지금 열린 시장은 코인뿐: 비트코인 24시간 상승` : `🔴 지금 열린 시장은 코인뿐: 비트코인 24시간 하락`) + ` (주식은 ${dayOf('^GSPC')}요일 마감값)`
     : up === risk.length && !(vix > 5) ? '🟢 위험자산 강세: 주식·코인이 같이 오르는 날' : up === 0 ? `🔴 위험자산 약세: 주식·코인이 같이 빠지는 날${vix > 5 ? ' · 공포지수 상승' : ''}` : '🟡 혼조: 자산마다 방향이 엇갈림';
   const big = Object.keys(META).filter(s => D.q[s]).sort((a, b) => Math.abs(sc(b)) - Math.abs(sc(a))).slice(0, 3);
   const f = D.fng && D.fng[0], KO = {'Extreme Fear': '극단적 공포', 'Fear': '공포', 'Neutral': '중립', 'Greed': '탐욕', 'Extreme Greed': '극단적 탐욕'};
   const gauge = (t, v, lab, sub) => { const a = Math.PI * (1 - v / 100); return `<div><small>${t}</small><svg viewBox="0 0 120 68" aria-hidden="true"><defs><linearGradient id="mmg"><stop offset="0" stop-color="#2f62e0"/><stop offset=".5" stop-color="#d9cfe6"/><stop offset="1" stop-color="#e8405a"/></linearGradient></defs><path d="M12 60A48 48 0 0 1 108 60" fill="none" stroke="url(#mmg)" stroke-width="11" stroke-linecap="round"/><circle cx="${(60 + 48 * Math.cos(a)).toFixed(1)}" cy="${(60 - 48 * Math.sin(a)).toFixed(1)}" r="8" fill="#fff" stroke="#1E1A2B" stroke-width="3.5"/></svg><strong>${Math.round(v)}</strong><b class="${fgc(v)}">${lab}</b><small>${sub}</small></div>`; };
-  $('mkMood').innerHTML = `<span class="line">${line}</span><div class="mm-t">` + all.map(([s, n]) => s === 'NQ=F' ? ['^IXIC', '나스닥'] : [s, n]).filter(([s]) => c(s) != null).map(([s, n]) => `<div class="${c(s) > 0 ? 'u' : 'd'}"><span>${n}</span><strong class="${c(s) > 0 ? 'up' : 'down'}">${(c(s) >= 0 ? '+' : '') + c(s).toFixed(2)}%</strong><small>${basis(s) || (/-USD$/.test(s) ? '24시간' : '지금 시세')}</small></div>`).join('') + '</div><div class="mm-g">' +
+  $('mkMood').innerHTML = `<span class="line">${line}</span><div class="mm-t">` + all.map(([s, n]) => s === 'NQ=F' ? ['^IXIC', '나스닥'] : [s, n]).filter(([s]) => c(s) != null).map(([s, n]) => `<div class="${c(s) > 0 ? 'u' : 'd'}"><span>${n}</span><em class="ix">${fmtV(D.q[s].p, META[s][4])}</em><strong class="${c(s) > 0 ? 'up' : 'down'}">${(c(s) >= 0 ? '+' : '') + c(s).toFixed(2)}%</strong><small>${basis(s) || (/-USD$/.test(s) ? '24시간' : '지금 시세')}</small></div>`).join('') + '</div><div class="mm-g">' +
     (D.cnn ? gauge('미국주식 공포·탐욕', D.cnn.v, CK[D.cnn.c] || D.cnn.c, `어제 ${Math.round(D.cnn.p)} · 1주 전 ${Math.round(D.cnn.w)}`) : '') +
     (f ? gauge('코인 공포·탐욕', +f.v, KO[f.c] || f.c, D.fng[1] ? `어제 ${D.fng[1].v}` : '') : '') +
     `</div><div class="mm-b">크게 움직인 것 ${big.map(s => { const v = c(s); return `<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${esc(META[s][1])} ${(v >= 0 ? '+' : '') + v.toFixed(2)}%</b>`; }).join('')}</div>`;
@@ -4020,23 +4026,24 @@ const RSUB = {'미국 증시': '나스닥', '미국 선물': '나스닥 선물',
 const PCT = '<span class="(up|down)"[^>]*>([+\\-−]?[\\d.,]+%)<\\/span>';
 const RKV = {'미국 증시': new RegExp('나스닥\\s*(?:<b[^>]*>)?' + PCT), '미국 선물': new RegExp(PCT), '코인': new RegExp('24시간\\s*(?:<b[^>]*>)?' + PCT),
   '한국': new RegExp('코스피\\s*(?:<b[^>]*>)?' + PCT), '금리·안전자산': /공포·탐욕\s*(?:<[^>]+>)*(\d+)/, '비트코인 파생': /롱 비중\s*(\d+%)/};
+const RIX = {'미국 증시': '^IXIC', '미국 선물': 'NQ=F', '코인': 'BTC-USD', '한국': '^KS11'};   // 카드의 큰 등락률 위에 같이 적을 지수·가격
 const RSEEN = new Set();
 const RCH = {'미국 증시': ['^GSPC', '^DJI', '^SOX'], '미국 선물': ['ES=F'], '금리·안전자산': ['^VIX', '^TNX', 'GC=F'], '코인': ['ETH-USD'], '한국': ['^KQ11']};
 // 긴 문장에서 한 줄 요약만 뽑는다: 굵게 쓴 판단이 든 마디 → '→' 뒤 → 숫자 없는 마지막 마디 → 첫 괄호 속 말
 function rdHead(html){
-  const pl = html.replace(/<[^>]+>/g, ''), cl = pl.split(/,\s+|\.\s*|→/).map(x => x.trim()).filter(Boolean);
+  const pl = html.replace(/<[^>]+>/g, '').replace(/\([^()]*요일 마감\)\s*/g, ''), cl = pl.split(/,\s+|\.(?!\d)\s*|→/).map(x => x.trim()).filter(Boolean);
   const bd = [...html.matchAll(/<b(?:\s[^>]*)?>([^<]*[가-힣][^<]*)<\/b>/g)].map(m => m[1]).find(x => !/%/.test(x));
   let h = bd && cl.find(c => c.includes(bd));
-  if (!h && pl.includes('→')) h = pl.split('→')[1].split(/\.\s*/)[0].trim();
+  if (!h && pl.includes('→')) h = pl.split('→')[1].split(/\.(?!\d)\s*/)[0].trim();
   if (!h) h = cl.slice().reverse().find(c => !/\d/.test(c) && c.length >= 6);
   if (!h) { const m = pl.match(/\(([^()%]*[가-힣][^()%]*)\)/); h = m ? m[1].replace(/,\s*/g, ' · ') : ''; }
   return h.replace(/\s*\([^)]*마감\)\s*/g, '').replace(/[.。]$/, '');
 }
 function rdRow(t){ const m = t.match(/^([^:<]{2,10}):\s*/), k = m && RLB[m[1]] ? m[1] : null, [ic, col] = k ? RLB[k] : ['dot', '#6b6370'], tx = k ? t.slice(m[0].length) : t;
   const r = k && RKV[k] ? tx.match(RKV[k]) : (k === '미국 섹터' ? tx.match(new RegExp(PCT)) : null), kv = r ? (r.length > 2 ? [r[0], r[1], r[2]] : [r[0], '', r[1]]) : null, key = k || tx.slice(0, 20), nw = !RSEEN.has(key); RSEEN.add(key);
-  const ch = (RCH[k] || []).filter(s => D.q[s] && chg(D.q[s]) != null).map(s => { const v = chg(D.q[s]); return `<span>${esc(META[s][1])}<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${(v >= 0 ? '+' : '') + v.toFixed(2)}%</b></span>`; }).join('');
+  const ch = (RCH[k] || []).filter(s => D.q[s] && chg(D.q[s]) != null).map(s => { const v = chg(D.q[s]); return `<span>${esc(META[s][1])}<i class="ix">${fmtV(D.q[s].p, META[s][4])}</i><b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${(v >= 0 ? '+' : '') + v.toFixed(2)}%</b></span>`; }).join('');
   const hl = rdHead(tx);
-  return `<div class="rd${nw ? ' rv' : ''}" style="--c:${col}"><span class="ic" aria-hidden="true">${window.svgi(ic)}</span><span class="lb">${k || '참고'}${k && RSUB[k] ? `<small>${RSUB[k]}</small>` : ''}</span>${kv ? `<span class="kv ${kv[1]}">${kv[2]}</span>` : '<span></span>'}<div class="tx">${hl ? `<div class="hl">${esc(hl)}</div>` : ''}${ch ? `<div class="chs">${ch}</div>` : ''}<details><summary>자세히</summary><p>${tx}</p></details></div></div>`; }
+  return `<div class="rd${nw ? ' rv' : ''}" style="--c:${col}"><span class="ic" aria-hidden="true">${window.svgi(ic)}</span><span class="lb">${k || '참고'}${k && RSUB[k] ? `<small>${RSUB[k]}</small>` : ''}</span>${kv ? `<span class="kv ${kv[1]}">${RIX[k] && D.q[RIX[k]] ? `<i class="ix">${fmtV(D.q[RIX[k]].p, META[RIX[k]][4])}</i>` : ''}${kv[2]}</span>` : '<span></span>'}<div class="tx">${hl ? `<div class="hl">${esc(hl)}</div>` : ''}${ch ? `<div class="chs">${ch}</div>` : ''}<details><summary>자세히</summary><p>${tx}</p></details></div></div>`; }
 let rvIO = null;
 function rvWatch(root){ const L = root.querySelectorAll('.rd.rv:not(.in)'); if (!L.length) return;
   if (!('IntersectionObserver' in window)) { L.forEach(e => e.classList.add('in')); return; }
@@ -4058,7 +4065,8 @@ function renderRead(){
   // 3. 코인: 비트 vs 나스닥, 알트 vs 비트
   if (ok('BTC-USD')) { const b = c('BTC-USD'), n = ok('NQ=F') && fresh('NQ=F') ? c('NQ=F') : ok('^IXIC') && fresh('^IXIC') ? c('^IXIC') : null, alts = ['ETH-USD','SOL-USD','XRP-USD'].filter(ok), ab = alts.length ? alts.reduce((a, s) => a + c(s), 0) / alts.length : null;
     let t = `코인: 비트코인 24시간 <b class="${b >= 0 ? 'up' : 'down'}">${f(b)}</b>`;
-    if (n != null) t += Math.sign(b) === Math.sign(n) ? (Math.abs(b) > Math.abs(n) * 2 ? `, 주식과 같은 방향이지만 폭이 ${Math.abs(b / (n || 1e-9)).toFixed(1)}배라 <b>위험자산 흐름에 코인이 더 크게 반응</b>했어요` : `, 주식과 같은 방향이에요`) : `, 주식과 반대로 움직여 <b>코인만의 재료</b>가 있는 날이에요`;
+    if (n != null && ok('NQ=F') && fresh('NQ=F') && flat('NQ=F')) t += `, <b>미국 선물은 잠잠한데 코인이 ${b >= 0 ? '오르는' : '빠지는'} 중</b>이에요. 나스닥 선물 ${f(n)}`;
+    else if (n != null) t += Math.sign(b) === Math.sign(n) ? (Math.abs(b) > Math.abs(n) * 2 ? `, 주식과 같은 방향이지만 폭이 ${Math.abs(b / (n || 1e-9)).toFixed(1)}배라 <b>위험자산 흐름에 코인이 더 크게 반응</b>했어요` : `, 주식과 같은 방향이에요`) : `, 주식과 반대로 움직여 <b>코인만의 재료</b>가 있는 날이에요`;
     if (n == null && ok('^IXIC')) t += `. 주식 장이 닫혀 있어(${basis('^IXIC')}) 코인과 직접 비교하지 않았어요`;
     if (ab != null && Math.abs(ab) > Math.abs(b) * 1.3 && Math.sign(ab) === Math.sign(b)) t += `. 알트코인 평균 ${f(ab)}로 비트보다 ${b < 0 ? '더 빠졌어요' : '더 올랐어요'}`;
     const fg = D.fng && D.fng[0]; if (fg) t += `. 공포·탐욕 지수 <b class="${fgc(fg.v)}">${fg.v}</b>${D.fng[1] ? `(어제 ${D.fng[1].v})` : ''}`;
@@ -4093,8 +4101,8 @@ function renderRead(){
   if (ok('KRW=X') && Math.abs(z('KRW=X')) >= 1.5) W.push(`원/달러가 평소의 ${Math.abs(z('KRW=X')).toFixed(1)}배 움직였어요(${f(c('KRW=X'))}). 미국주식 원화 손익이 크게 흔들려요.`);
   if (wkd) W.push('주말이라 주식·선물 장이 닫혀 있고 코인만 움직여요. 월요일 장이 열릴 때 그 사이 움직임이 한꺼번에 반영될 수 있어요.');
   // 결론: 분위기 + 주도 자산 + 주의 개수
-  const rk = ['NQ=F', 'BTC-USD', '^KS11', '^SOX'].filter(s => ok(s) && fresh(s)), upN = rk.filter(s => c(s) > 0).length;
-  const mood = !rk.length ? '' : rk.every(s => /-USD$/.test(s)) ? `주식 장이 닫혀 있고 코인이 24시간 ${c('BTC-USD') >= 0 ? '오르는' : '빠지는'} 중` : upN === rk.length ? '위험자산이 같이 오르는 날' : upN === 0 ? '위험자산이 같이 빠지는 날' : '자산마다 방향이 엇갈리는 날';
+  const rk0 = ['NQ=F', 'BTC-USD', '^KS11', '^SOX'].filter(s => ok(s) && fresh(s)), rk1 = rk0.filter(s => !flat(s)), rk = rk1.length ? rk1 : rk0, upN = rk.filter(s => c(s) > 0).length;
+  const mood = !rk.length ? '' : rk0.every(s => /-USD$/.test(s)) ? `주식 장이 닫혀 있고 코인이 24시간 ${c('BTC-USD') >= 0 ? '오르는' : '빠지는'} 중` : upN === rk.length ? '위험자산이 같이 오르는 날' : upN === 0 ? '위험자산이 같이 빠지는 날' : '자산마다 방향이 엇갈리는 날';
   const lead = Object.keys(META).filter(s => D.q[s] && fresh(s)).sort((a, b) => Math.abs(sc(b)) - Math.abs(sc(a))).slice(0, 2).map(s => `<b class="${c(s) > 0 ? 'up' : 'down'}">${esc(META[s][1])} ${f(c(s)).replace(/<[^>]+>/g, '')}</b>`).join(' · ');   // 지금 열린 시장 중에서, 오르면 빨강·내리면 파랑
   const con = mood ? `${mood}이에요${lead ? ` (가장 크게 움직인 것: ${lead})` : ''}. ${W.length >= 3 ? '불안 신호가 여러 개 겹쳐 있어서 <b>변동성이 큰 구간</b>이에요. 새로 들어가기보다 정해 둔 규칙대로만 움직이는 게 좋은 날이에요.' : W.length ? '주의할 신호가 있어요. 아래 주의를 확인하세요.' : '눈에 띄는 과열·공포 신호는 없어요.'}` : '';
   $('mkRead').innerHTML = R.length ? `<h3>오늘의 시장 읽기</h3>${con ? `<div class="mk-con"><b class="h">결론</b>${con}</div>` : ''}${rdGroups(R)}${W.length ? `<div class="mk-warn"><b class="h">⚠️ 주의</b><ul>${W.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}<p class="hint" style="margin-top:6px">지표끼리 견줘 규칙으로 만든 설명이에요. 이유는 "왜 움직였나" 뉴스로 확인하세요.</p>` : '';
