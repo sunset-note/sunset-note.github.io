@@ -667,6 +667,17 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .td-row .when{font:600 12.5px var(--font);color:var(--muted);min-width:64px}
 .td-row.hot{font-weight:600}
 .td-ipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+/* 오늘은 주황 테두리·큰 제목으로 강조, 다음 7일은 색을 빼고 작게 */
+.ip-hd{display:flex;align-items:center;gap:9px;margin:0 0 10px;min-height:36px}.ip-hd span{font:700 15px var(--font);color:var(--muted)}
+.ip-hd strong{font:800 17px var(--font);letter-spacing:-.03em;color:var(--muted)}
+.ip-now{border-radius:22px;padding:14px;background:linear-gradient(135deg,color-mix(in srgb,#ff8a3c 20%,var(--panel)),color-mix(in srgb,#ff6f91 13%,var(--panel)));border:2px solid color-mix(in srgb,#f0672a 62%,var(--panel));box-shadow:0 8px 24px color-mix(in srgb,#f0672a 18%,transparent)}
+.ip-now .ip-hd strong{font-size:26px;line-height:1.2;color:#fff;background:linear-gradient(135deg,#d9481c,#d8456a);border-radius:13px;padding:4px 15px}.ip-now .ip-hd span{font-size:18px;font-weight:800;color:var(--ink)}
+.ip-now .ip-hd em{margin-left:auto;font:800 15px var(--font);color:var(--ink);background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:999px;padding:4px 12px}
+.ip-now.none{border:1px solid var(--line);background:var(--soft);box-shadow:none}.ip-now.none .ip-hd strong{background:var(--muted)}
+@media (max-width:760px){.td-sec.k-ipo{padding-left:12px;padding-right:12px}.ip-now{padding:9px}.ip-now .iv-c{padding:13px 11px}}
+.ip-now .iv-a.done{background:color-mix(in srgb,var(--ink) 9%,var(--panel));color:var(--ink)}
+.ip-next{padding:14px 2px 0}.ip-next .iv-c{background:var(--soft);border:1px solid var(--line);box-shadow:none}.ip-next .iv-a{background:color-mix(in srgb,var(--ink) 7%,var(--panel));color:var(--muted)}
+.ip-next .iv-s{background:color-mix(in srgb,var(--ink) 9%,var(--panel));color:var(--ink)}.ip-dd{font:800 13px var(--font);border-radius:999px;padding:4px 10px;background:var(--ink);color:var(--panel)}
 /* 공모주: 넓은 화면은 왼쪽 오늘 · 오른쪽 다음 7일로 나눠 빈 곳을 없앤다. 한쪽만 있으면 큰 카드와 작은 줄을 나란히 */
 .ip2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.ig{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
 @media (min-width:900px){.ip2.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.ip2.two .iv-m{grid-template-columns:minmax(0,1fr)}.ip2:not(.two) .ig.mix{grid-template-columns:repeat(2,minmax(0,1fr))}.ip2:not(.two) .ig.mix .iv-m{grid-template-columns:minmax(0,1fr)}}
@@ -4196,6 +4207,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const T0 = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 const add = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); };
 const WD = ['일','월','화','수','목','금','토'];
+const late = () => new Date(Date.now() + 9*3600e3).getUTCHours() >= 16;   // 청약은 16시에 끝난다: 그 뒤에는 '마감됨'으로 바꾸고 할 일에서 뺀다
 const li = (st, t, d) => window.chkLi ? window.chkLi({st, t, d}) : `<li>${t}</li>`;
 let busy = false, US_LAST = null, usBusy = false;
 function usPull(){ if (usBusy || !window.usToday) return; usBusy = true;
@@ -4216,7 +4228,7 @@ function renderTop(T, k, L, A, CT){
     for (const u of A.upcoming.filter(u => !A.isSpac(u.name))) {
       let go = false, rk = ''; try { rk = (A.rec(u) || {}).k || ''; go = ['l', 'p', 'e'].includes(rk) || (A.mine() || []).includes(u.no); } catch(e){}
       const push = (d, t) => { if (d && d >= T && d <= add(T, 7)) E.push([d, t, go, rk]); };
-      if (u.sub) { push(u.sub[0], nm(u) + ' 청약 시작'); if (u.sub[1] !== u.sub[0]) push(u.sub[1], nm(u) + ' 청약 마감 16시'); }
+      if (u.sub) { push(u.sub[0], nm(u) + ' 청약 시작'); if (u.sub[1] !== u.sub[0]) push(u.sub[1], nm(u) + (u.sub[1] === T && late() ? ' 청약 마감됨' : ' 청약 마감 16시')); }
       push(u.refund, nm(u) + ' 환불'); push(u.list, nm(u) + ' 상장');
     } }
   E.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
@@ -4237,7 +4249,7 @@ function renderTop(T, k, L, A, CT){
   if (k != null && L && ((BL != null && k <= BL) || (k >= L[1] && hu > 0))) { todo++; TD.push(BL != null && k <= BL ? '김프 매수선 아래' + (hu > 0 ? ` (보유 ${hu.toLocaleString('ko-KR')} USDT)` : '') : `김프 매도선 위 · 보유 ${hu.toLocaleString('ko-KR')} USDT 매도 점검`); }
   const LVk = window.LIVE, pk0 = LVk && LVk.tick.bithumb, fx0 = LVk && LVk.fx;
   R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
-  const td = E.filter(e => e[0] === T && e[2]);   // 할 일은 청약할 종목(등급 l·p·e)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
+  const td = E.filter(e => e[0] === T && e[2] && !/마감됨$/.test(e[1]));   // 할 일은 청약할 종목(등급 l·p·e)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
   todo += td.length; for (const e of td) TD.push(e[1]);
   if (CT) for (const a of CT.heads) { todo++; TD.push(a); }
   const tdA = E.filter(e => e[0] === T);
@@ -4302,21 +4314,21 @@ window.todayRender = function(){
       const U = A.upcoming.filter(u => !A.isSpac(u.name)), M = A.mine(), nm = u => esc(u.name.replace(/\s*\(.*?\)/g, ''));
       const ACTX = {p: '비례 청약', l: '마통까지 비례 청약', e: '균등 최소 청약', c: '패스 권장', x: '패스', w: '수요예측 결과 대기'};
       // 패스 등급이고 내 청약도 아니면 한 줄로 작게, 챙길 종목만 큰 카드로
-      const card = (u, ev, evc) => { const R = A.rec(u), mine = M.includes(u.no), bk = A.bkSort(u).map(A.bkIco).join(' ');
+      const card = (u, ev, evc, dd) => { const R = A.rec(u), mine = M.includes(u.no), bk = A.bkSort(u).map(A.bkIco).join(' ');
         if (R && R.k === 'x' && !mine) return {s: `<a class="${evc}" href="#ipo"><span class="d">${ev.replace(/오늘 |\(.\)/g, '').replace(/^(\S+) /, '$1<br>').replace(/ 16시| · 9시 시초| 시작/, '')}</span><span><b class="n">${nm(u)}</b><small>${A.bkSort(u).map(esc).join('·')} · 패스</small></span>${u.score != null ? A.scoreTag(u.score, u, 2) : ''}</a>`};
-        return {b: `<div class="iv-c g-${R ? R.k : 'w'}"><div class="iv-h"><div><div class="iv-p"><span class="iv-s">${ev}</span>${R ? `<span class="rec ${A.REC[R.k][1]}">${A.REC[R.k][0]}</span>` : ''}${mine ? '<span class="mine on" title="내 청약">★</span>' : ''}</div><b class="nm">${nm(u)}</b><div class="iv-b">${bk}${own && A.whoDots ? A.whoDots(u) : ''}</div></div><div class="iv-r">${u.score != null ? A.scoreTag(u.score, u, 1) : ''}</div></div>
-          ${A.ipoStats(u)}${A.ipoSteps(u)}${R && A.phase(u) !== 'wait' ? `<div class="iv-a">👉 ${ACTX[R.k] || ''}</div>` : ''}</div>`}; };
+        return {b: `<div class="iv-c g-${R ? R.k : 'w'}"><div class="iv-h"><div><div class="iv-p">${dd ? `<span class="ip-dd">${dd === 1 ? '내일' : dd + '일 뒤'}</span>` : ''}<span class="iv-s">${ev}</span>${R ? `<span class="rec ${A.REC[R.k][1]}">${A.REC[R.k][0]}</span>` : ''}${mine ? '<span class="mine on" title="내 청약">★</span>' : ''}</div><b class="nm">${nm(u)}</b><div class="iv-b">${bk}${own && A.whoDots ? A.whoDots(u) : ''}</div></div><div class="iv-r">${u.score != null ? A.scoreTag(u.score, u, 1) : ''}</div></div>
+          ${A.ipoStats(u)}${A.ipoSteps(u)}${R && A.phase(u) !== 'wait' ? (ev === '오늘 청약 끝' ? `<div class="iv-a done">✓ 청약 끝${u.refund ? ` · 환불 ${A.sd(u.refund)}` : ''}</div>` : `<div class="iv-a">👉 ${ACTX[R.k] || ''}</div>`) : ''}</div>`}; };
       const grid = L => `<div class="ig${L.some(o => o.b) && L.some(o => o.s) ? ' mix' : ''}">` + (L.some(o => o.b) ? `<div class="td-ipos">${L.map(o => o.b || '').join('')}</div>` : '') + (L.some(o => o.s) ? `<div class="iv-m" >${L.map(o => o.s || '').join('')}</div>` : '') + '</div>';
       const today = [], next = [];
       for (const u of U) {
-        if (u.sub && u.sub[1] === T) today.push(card(u, '오늘 마감 16시', 'ev-s'));
+        if (u.sub && u.sub[1] === T) today.push(card(u, late() ? '오늘 청약 끝' : '오늘 마감 16시', 'ev-s'));
         else if (u.sub && u.sub[0] <= T && T < u.sub[1]) today.push(card(u, '청약 중', 'ev-s'));
         if (u.list === T) today.push(card(u, '오늘 상장 · 9시 시초', 'ev-l'));
         if (u.refund === T) today.push(card(u, '오늘 환불', 'ev-r'));
       }
       for (let i = 1; i <= 7; i++) { const d = add(T, i);
-        for (const u of U) { if (u.sub && u.sub[0] === d) next.push(card(u, `${A.sd(d)} 청약 시작`, 'ev-p')); if (u.list === d) next.push(card(u, `${A.sd(d)} 상장`, 'ev-l')); } }
-      S.push(`<div class="td-sec k-ipo wide"><h3><span class="ic">📋</span>공모주</h3><div class="ip2${today.length && next.length ? ' two' : ''}"><div><h3 class="sub">오늘</h3>${today.length ? grid(today) : '<p class="td-empty">오늘은 청약·상장·환불이 없어요.</p>'}</div>${next.length ? `<div><h3 class="sub">다음 7일</h3>${grid(next.slice(0, 8))}</div>` : ''}</div><p class="hint" style="margin-top:8px"><a href="#ipo">공모주 탭에서 자세히 →</a></p></div>`);
+        for (const u of U) { if (u.sub && u.sub[0] === d) next.push(card(u, `${A.sd(d)} 청약 시작`, 'ev-p', i)); if (u.list === d) next.push(card(u, `${A.sd(d)} 상장`, 'ev-l')); } }
+      S.push(`<div class="td-sec k-ipo wide"><h3><span class="ic">📋</span>공모주</h3><div class="ip2${today.length && next.length ? ' two' : ''}"><div class="ip-now${today.length ? '' : ' none'}"><div class="ip-hd"><strong>오늘</strong><span>${A.sd(T)}</span>${today.length ? `<em>${today.length}건</em>` : ''}</div>${today.length ? grid(today) : '<p class="td-empty">오늘은 청약·상장·환불이 없어요.</p>'}</div>${next.length ? `<div class="ip-next"><div class="ip-hd"><strong>다음 7일</strong><span>아직 할 일 없음</span></div>${grid(next.slice(0, 8))}</div>` : ''}</div><p class="hint" style="margin-top:8px"><a href="#ipo">공모주 탭에서 자세히 →</a></p></div>`);
     }
     // 카드 이벤트: 내 카드 기록이 있는 기기에서만
     const CT = window.cardToday && window.cardToday();
