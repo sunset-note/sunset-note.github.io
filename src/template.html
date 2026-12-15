@@ -646,6 +646,18 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .td-top span{font:600 14px var(--font);color:var(--muted);background:var(--glass);border-radius:999px;padding:4px 12px}
 .td-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 @media (max-width:760px){.td-grid{grid-template-columns:minmax(0,1fr)}}
+/* 김프·미국주식 칸 높이 맞추기: 나란히 놓일 때만 늘리고, 남는 높이는 김프 위치 그림이 나눠 갖는다 */
+@media (min-width:761px){.td-grid>.k-kimp:not(.wide),.td-grid>.k-us{align-self:stretch;display:flex;flex-direction:column}.k-kimp:not(.wide) .km{flex:1 0 auto}.k-us .us-mv{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-around}}
+.k-more{margin-top:10px}
+.km{display:flex;flex-direction:column;justify-content:center;gap:10px;margin-top:12px;padding:14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,#6aa8f0 14%,var(--panel)),color-mix(in srgb,#f07aa6 12%,var(--panel)))}
+.km p.hint{margin:0;font-size:12.5px}
+.km-t{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--down) 55%,var(--panel)) 0 var(--b),color-mix(in srgb,var(--ink) 11%,var(--panel)) var(--b) var(--s),color-mix(in srgb,var(--up) 55%,var(--panel)) var(--s) 100%)}
+.km-t i{position:absolute;top:-4px;width:2px;height:20px;margin-left:-1px;border-radius:2px;background:color-mix(in srgb,var(--ink) 55%,var(--panel))}
+.km-t em{position:absolute;top:-5px;width:22px;height:22px;margin-left:-11px;border-radius:50%;box-sizing:border-box;background:#fff;border:5px solid #d2558a;box-shadow:0 2px 8px rgba(60,20,60,.3)}
+.km-l{position:relative;height:20px;margin-top:9px}.km-l b{position:absolute;transform:translateX(-50%);white-space:nowrap;font:800 14px/20px var(--font);color:var(--ink)}
+.km-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.km-g>div{border-radius:13px;padding:9px 11px;background:color-mix(in srgb,var(--panel) 82%,transparent);border:2px solid transparent;min-width:0}
+.km-g small{display:block;font:700 12.5px var(--font);color:var(--muted)}.km-g b{display:block;font:800 18px/1.35 var(--font);letter-spacing:-.03em;color:var(--ink);white-space:nowrap}.km-g span{font:700 13px var(--font)}
+.km-g .b span{color:var(--down)}.km-g .s span{color:var(--up)}.km-g .b.on{border-color:color-mix(in srgb,var(--down) 45%,var(--panel))}.km-g .s.on{border-color:color-mix(in srgb,var(--up) 45%,var(--panel))}
 .td-sec{--a:#c9b8a6;background:var(--panel);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:20px;padding:16px 18px 14px;box-shadow:0 1px 3px rgba(40,20,80,.05),0 12px 32px rgba(60,30,110,.08);min-width:0}
 .td-sec.wide{grid-column:1/-1}
 @media (min-width:900px){.td-sec.k-kimp.wide{display:grid;grid-template-columns:minmax(240px,auto) minmax(0,1fr);column-gap:32px;align-items:start}.td-sec.k-kimp.wide>h3{grid-column:1/-1}.td-sec.k-kimp.wide>.td-hero{grid-column:1;grid-row:2/span 3}.td-sec.k-kimp.wide>:not(h3):not(.td-hero){grid-column:2}.td-sec.k-kimp.wide>p.hint:first-of-type{margin-top:0!important}}
@@ -4264,6 +4276,16 @@ function renderTop(T, k, L, A, CT){
 }
 $('tdSch').addEventListener('click', () => { location.hash = '#ipo'; });
 $('tdSch').addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#ipo'; });
+// 김프 위치 그림: 2차 매수선 · 1차 매수선 · 매도선 사이에서 지금이 어디인지 + 지금 환율로 바꾼 테더 가격
+function kmLine(k, L, fx, stage){
+  if (!L || !L.slice(0, 3).every(v => v != null && isFinite(v))) return '';
+  const V = [L[2], L[0], L[1]].concat(k == null ? [] : [k]), lo0 = Math.min(...V), hi0 = Math.max(...V), pad = (hi0 - lo0 || 1) * .08, lo = lo0 - pad, hi = hi0 + pad;
+  const x = v => ((v - lo) / (hi - lo) * 100).toFixed(1), f = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%', won = v => fx ? Math.round(fx * (1 + v / 100)).toLocaleString('ko-KR') + '원' : '–';
+  const box = (c, n, v, on) => `<div class="${c}${on ? ' on' : ''}"><small>${n}</small><b>${won(v)}</b><span>${f(v)}</span></div>`;
+  return `<div class="km"><div class="km-b"><div class="km-t" style="--b:${x(L[0])}%;--s:${x(L[1])}%"><i style="left:${x(L[2])}%"></i><i style="left:${x(L[0])}%"></i><i style="left:${x(L[1])}%"></i>${k == null ? '' : `<em style="left:${x(k)}%"></em>`}</div>
+    <div class="km-l">${k == null ? '' : `<b style="left:clamp(44px,${x(k)}%,calc(100% - 44px))">지금 ${f(k)}</b>`}</div></div>
+    <div class="km-g">${box('b', '2차 매수선', L[2], stage === 2)}${box('b', '1차 매수선', L[0], stage === 1)}${box('s', '매도선', L[1], stage === 3)}</div><p class="hint">원 = 지금 환율로 바꾼 테더 가격</p></div>`;
+}
 window.todayRender = function(){
   if (busy || $('tab-today').hidden) return; busy = true;
   try {
@@ -4278,7 +4300,7 @@ window.todayRender = function(){
     if (k != null && L) badge = BL2 != null && k <= BL2 ? '<span class="badge down">매수 구간</span>' : k >= L[1] ? '<span class="badge up">매도선 위</span>' : BL2 == null ? '<span class="badge">다 산 상태</span>' : `<span class="badge">매수선까지 ${(k - BL2).toFixed(2)}%p</span>`;
     let ks = `<div class="td-sec k-kimp${US_LAST ? '' : ' wide'}"><h3><span class="ic">💹</span>빗썸 테더 김프</h3><div class="td-hero"><span class="big ${k == null ? '' : k > 0 ? 'up' : 'down'}">${k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%'}</span>${badge}<span class="sub">${p && fx ? `USDT ${p.toLocaleString('ko-KR')}원 · 환율 ${fx.toFixed(2)}` : '시세 연결 중…'}</span></div>`;
     if (X) { const top = X.R.filter(r => r.st !== 'info' && !/지금 김프/.test(r.t)).slice(0, 4);
-      ks += `<p class="hint" style="margin:10px 0 0;font-weight:600;color:var(--ink)">${esc(X.big)}</p>${top.length ? `<ul class="chk">${top.map(window.chkLi).join('')}</ul>` : ''}<p class="hint" style="margin-top:8px"><a href="#kimp">매수 전 점검 전체 보기 →</a></p>`; }
+      ks += `<p class="hint" style="margin:10px 0 0;font-weight:600;color:var(--ink)">${esc(X.big)}</p>${kmLine(k, L, fx, X.stage)}${top.length ? `<ul class="chk">${top.map(window.chkLi).join('')}</ul>` : ''}<p class="hint k-more"><a href="#kimp">매수 전 점검 전체 보기 →</a></p>`; }
     if (X) S.push(ks + '</div>');   // 점검 줄이 없으면 맨 위 요약 카드의 김프 줄로 충분
     // 미국주식(내 기기에 기록이 있을 때만): 최근 거래일 하루 손익 원화·달러
     if (US_LAST) {
