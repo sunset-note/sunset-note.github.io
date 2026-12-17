@@ -4222,8 +4222,8 @@ async function renderWhy(){
   const seen = [], P = [];
   if (hasUs) { const T = un.filter(x => US_RE.test(dent(x.t))), K = NK.map(k => [k, T.filter(x => dent(x.t).includes(k)).length]).filter(k => k[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 5), pk = pick(un, US_RE, uc, 4, seen);
     P.push(head('미국 증시 (나스닥)', uc, usNow() ? '장중 · 지금 시세' : basis('^IXIC') || '마감') + (K.length ? `<div class="mk-kw"><small>최근 ${uh}시간 기사 ${T.length}건 제목에 많이 나온 말</small>${K.map(([k, n], i) => `<span class="${i ? '' : 'on'}">${k} <b>${n}</b></span>`).join('')}</div>` : '') + nl(pk, 4)); }
-  for (let i = 0; i < R.length; i++) { const s = R[i], c = chg(D.q[s]), pk = pick(rn[i], topic(s), c, 3, seen);
-    P.push(head(esc(META[s][1]), c, `평소의 ${Math.abs(sc(s)).toFixed(1)}배`) + (pk.length ? nl(pk, 3) : '<p class="hint">새 기사 중에 이 움직임을 설명하는 제목이 없어요.</p>')); }
+  for (let i = 0; i < R.length; i++) { const s = R[i], c = chg(D.q[s]), isU = hasUs && (/^\^(SOX|RUT)$/.test(s) || SEC(s)), pk = pick(isU ? [...rn[i].filter(x => x.at), ...un.filter(x => x.at)] : rn[i], topic(s), c, 3, seen);   // 미국 쪽은 시각을 아는 기사만
+    P.push(head(esc(META[s][1]), c, `평소의 ${Math.abs(sc(s)).toFixed(1)}배`) + (pk.length ? nl(pk, 3) : `<p class="hint">${isU ? '위 미국 증시 기사 말고는 새로 나온 기사가 없어요.' : '새 기사 중에 이 움직임을 설명하는 제목이 없어요.'}</p>`)); }
   $('mkWhyT').textContent = hasUs ? '왜 움직였나 · 미국 증시와 크게 움직인 것' : '왜 움직였나 · 가장 크게 움직인 3개';
   $('mkWhy').innerHTML = `<div class="mk-why">${P.join('')}</div>`;
 }
