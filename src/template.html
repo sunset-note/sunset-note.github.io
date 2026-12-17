@@ -886,6 +886,22 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .mk-warn{border:0;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,#f0b429 24%,var(--panel)),color-mix(in srgb,#ff8a5c 18%,var(--panel)))}
 .mk-t{border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--bg-t,var(--soft)) 55%,var(--panel)),var(--bg-t,var(--soft)))}
 .mk-dv .box{border:0;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,#e08a1e 14%,var(--panel)),color-mix(in srgb,#e0609f 8%,var(--panel)))}.mk-bar{background:linear-gradient(90deg,#4a8df0,#2f62cc)}.mk-bar i{background:linear-gradient(90deg,#f0607a,#f08a5c)}
+/* 시장 탭 안의 보기 전환 + 시총 Top10 한 줄 요약 */
+.mk-seg{display:flex;gap:6px;margin-bottom:14px;padding:5px;border-radius:16px;background:color-mix(in srgb,#5446c8 9%,var(--panel));max-width:420px}
+.mk-seg a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border-radius:12px;font-weight:700;font-size:15.5px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.mk-seg a[aria-current=true]{background:var(--panel);color:var(--ink);box-shadow:0 3px 10px rgba(75,95,224,.16)}
+.cps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px;color:var(--ink);text-decoration:none}.cps[hidden]{display:none}
+.cps-c{display:flex;flex-direction:column;gap:7px;padding:15px 16px;border-radius:18px;min-width:0}
+.cps-c.us{background:linear-gradient(135deg,color-mix(in srgb,#2b78d8 15%,var(--panel)),color-mix(in srgb,#27a9c6 13%,var(--panel)))}
+.cps-c.kr{background:linear-gradient(135deg,color-mix(in srgb,#f08a4a 17%,var(--panel)),color-mix(in srgb,#e86a92 13%,var(--panel)))}
+.cps .h{font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:8px}.cps .h small{font-weight:500;font-size:13px;color:var(--muted);white-space:nowrap}
+.cps .v{display:flex;align-items:baseline;gap:4px}.cps .v b{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.03em}.cps .v i{font-style:normal;font-size:14px;color:var(--muted);margin-right:10px}
+.cps .bar{display:flex;gap:3px;height:7px}.cps .bar i{border-radius:7px;background:var(--up)}.cps .bar i+i{background:var(--down)}
+.cps .t{font-size:14px;line-height:1.5;word-break:keep-all}
+@media (max-width:600px){.cps{grid-template-columns:minmax(0,1fr);gap:10px}}
+#tab-market #tab-cap .card.hero .cp-seg{background:rgba(255,255,255,.55);border-color:rgba(84,70,200,.14)}
+#tab-market #tab-cap .card.hero .cp-seg button{color:var(--muted)}#tab-market #tab-cap .card.hero .cp-seg button[aria-pressed=true]{color:var(--ink);background:var(--panel)}
+.cp-my{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font:700 11.5px var(--font);color:#fff;background:linear-gradient(120deg,#b02f5e,#c04a28);vertical-align:1px}
 /* 시총 */
 .cp-tile{background:linear-gradient(145deg,color-mix(in srgb,var(--bg-t) 62%,var(--panel)),var(--bg-t) 75%);border-radius:12px}.cp-tile.nw .m{display:none}
 .cp-r{grid-template-columns:28px minmax(0,1fr) 96px 84px 90px;border-bottom:0;padding:9px 6px}.cp-r .rk{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--g1) 13%,var(--panel));color:var(--ink)}.cp-r:nth-child(-n+3) .rk{color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2))}
@@ -947,7 +963,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <span class="tk time" id="tkTime">연결 중…</span>
 </div></div>
 
-<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#cap" data-tab="cap">시총 Top10</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#event" data-tab="event">이벤트</a><a href="#card" data-tab="card">카드 이벤트</a><a href="#ops" data-tab="ops" id="opsLink" hidden>운영</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
+<nav class="tabs" id="tabs"><span class="brand"><img src="favicon.svg" alt="" width="22" height="22" style="vertical-align:-5px;margin-right:6px">sunset의 투자노트</span><a href="#today" data-tab="today">오늘</a><a href="#market" data-tab="market">시장</a><a href="#etf" data-tab="etf">미국 ETF</a><a href="#kimp" data-tab="kimp">테더 김프</a><a href="#earn" data-tab="earn" id="earnLink" hidden>예치·LP</a><a href="#ipo" data-tab="ipo">공모주</a><a href="#rate" data-tab="rate">금리</a><a href="#event" data-tab="event">이벤트</a><a href="#card" data-tab="card">카드 이벤트</a><a href="#ops" data-tab="ops" id="opsLink" hidden>운영</a><button type="button" class="sync-btn" id="syncBtn" aria-expanded="false"><span class="dot" id="syncDot"></span>기기 연동</button></nav>
 <nav class="bnav" id="bnav" aria-label="주요 탭">
 <a href="#today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>오늘</a>
 <a href="#kimp" data-tab="kimp"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>김프</a>
@@ -976,10 +992,13 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 </div>
 
 <div class="wrap" id="tab-market" hidden>
+  <nav class="mk-seg" id="mkSeg" aria-label="시장 보기"><a href="#market"><span aria-hidden="true">🌍</span>한눈에</a><a href="#cap"><span aria-hidden="true">🏆</span>시총 Top10</a></nav>
+  <div id="mkOne" hidden>
   <section class="card mk-head hero" style="margin-bottom:14px">
     <div class="chk-head"><h2 style="margin:0">시장 한눈에</h2><span class="hint" id="mkTime">불러오는 중…</span></div>
     <div class="mk-mood" id="mkMood"></div>
   </section>
+  <a class="cps" id="cpSum" href="#cap" hidden></a>
   <section class="card" style="margin-bottom:14px"><div class="mk-read" id="mkRead"></div></section>
   <div class="mk-grid">
     <section class="card"><div id="mkMap"></div><p class="hint" style="margin-top:8px">칸 색 = 오늘 등락(빨강 상승 · 파랑 하락, 진할수록 평소보다 크게 움직임). 코인은 24시간 전 대비, 나머지는 전 거래일 종가 대비. 칸을 누르면 그 자산 뉴스가 나옵니다. 1분마다 갱신(야후 파이낸스·alternative.me).</p></section>
@@ -990,8 +1009,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div class="mk-news" id="mkNews"></div>
   </section>
 </div>
-
-<div class="wrap" id="tab-cap" hidden>
+  <div id="tab-cap" hidden>
   <section class="card hero">
     <div class="cp-ctl">
       <div><h2 style="margin:0">시가총액 Top 10</h2><p class="hint" id="cpTime" style="margin-top:4px">불러오는 중…</p></div>
@@ -1002,7 +1020,8 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <section class="card"><div class="cp-h"><h2>🇺🇸 미국</h2><span class="tot" id="cpTotUs"></span></div><div class="cp-map" id="cpMapUs"></div><div class="cp-rows" id="cpRowsUs"></div></section>
     <section class="card"><div class="cp-h"><h2>🇰🇷 한국 (코스피)</h2><span class="tot" id="cpTotKr"></span></div><div class="cp-map" id="cpMapKr"></div><div class="cp-rows" id="cpRowsKr"></div></section>
   </div>
-  <p class="hint" style="margin-top:12px">칸 크기 = 시가총액, 칸 색 = 고른 기간의 주가 등락(빨강 상승 · 파랑 하락, 진할수록 크게 움직임). 순위는 매시간 갱신(미국 companiesmarketcap · 한국 네이버 증권, 우선주 제외), 오늘 시세는 탭을 보는 동안 1분마다 갱신(야후 파이낸스, 미국은 장중 약 15분 지연). 시가총액은 순위를 받은 뒤 주가가 움직인 만큼 다시 맞춘 추정치예요.</p>
+  <p class="hint" style="margin-top:12px">칸 크기 = 시가총액, 칸 색 = 고른 기간의 주가 등락(빨강 상승 · 파랑 하락, 진할수록 크게 움직임). 순위는 매시간 갱신(미국 companiesmarketcap · 한국은 금융감독원 공시의 보통주 수 × 현재 주가, 우선주 제외), 오늘 시세는 탭을 보는 동안 1분마다 갱신(야후 파이낸스, 미국은 장중 약 15분 지연). 시가총액은 순위를 받은 뒤 주가가 움직인 만큼 다시 맞춘 추정치예요.</p>
+  </div>
 </div>
 
 <div class="wrap" id="tab-kimp">
@@ -2397,7 +2416,10 @@ kcUI(); buildKC();
 const tabs = [...document.querySelectorAll('#tabs a')];
 function show(name){
   if (name === 'cardev') { name = 'card'; window.cardKind && window.cardKind('own'); }
+  const cap = name === 'cap'; if (cap) name = 'market';   // 시총 Top10은 시장 탭 안의 보기(#cap 주소는 그대로 열림)
   if (!document.getElementById('tab-' + name)) name = 'kimp';
+  document.getElementById('mkOne').hidden = name !== 'market' || cap; document.getElementById('tab-cap').hidden = !cap;
+  document.querySelectorAll('#mkSeg a').forEach(a => a.setAttribute('aria-current', (a.hash === '#cap') === cap ? 'true' : 'false'));
   for (const a of tabs) {
     const on = a.dataset.tab === name;
     a.setAttribute('aria-current', on ? 'page' : 'false');
@@ -2410,8 +2432,8 @@ function show(name){
   document.getElementById('bsheet').hidden = true;
   if (name === 'kimp' && window.kimpRebuild) requestAnimationFrame(window.kimpRebuild);
   if (name === 'today' && window.todayRender) window.todayRender();
-  if (name === 'market' && window.marketShow) window.marketShow();
-  if (name === 'cap' && window.capShow) requestAnimationFrame(window.capShow);
+  if (name === 'market' && !cap && window.marketShow) window.marketShow();
+  if (name === 'market' && window.capShow) requestAnimationFrame(window.capShow);
   if (name === 'etf' && window.etfShow) requestAnimationFrame(window.etfShow);
   if (name === 'rate' && window.rateShow) window.rateShow();
   if (name === 'event' && window.eventShow) window.eventShow();
@@ -3417,6 +3439,7 @@ function calc(){
   return {H, val, cost, realized, fxPnl, day, valU, costU, dayU, have};
 }
 // 백테스터용 비중: 평가액(없으면 매수 금액) 기준, 국내 상장 ETF는 같은 지수의 미국 ETF로 바꾼다(채권 혼합형은 S&P500·나스닥100 50 + 미국채 IEF 50)
+window.usHeld = () => calc().H.filter(p => !isKR(p.sym)).map(p => p.sym);   // 시총 Top10의 '보유' 표시용
 window.usPfWeights = () => {
   const c = calc(), W = {}, add = (s, v) => { W[s] = (W[s] || 0) + v; };
   const MAP = {sp: [['SPY', 1]], nq: [['QQQ', 1]], spb: [['SPY', .5], ['IEF', .5]], nqb: [['QQQ', .5], ['IEF', .5]], bond: [['IEF', 1]], div: [['SCHD', 1]], gold: [['GLD', 1]]};
@@ -4183,7 +4206,7 @@ async function renderIssues(){
 const tLbl = () => { const s = new Date(D.at * 1000 + 9 * 3600e3).toISOString();
   return Date.now() / 1000 - D.at > 600 ? `${s.slice(5, 10)} ${s.slice(11, 16)} 기준 · 이전 값` : `${s.slice(11, 16)} 기준 · 1분마다 갱신`; };
 async function load(){
-  if (busy || document.hidden || $('tab-market').hidden) return; busy = true;
+  if (busy || document.hidden || $('mkOne').hidden) return; busy = true;
   try { const j = await fetch(PROXY + '/mkt').then(r => r.ok ? r.json() : null);
     if (j && j.q) { D = j; await loadAdd(); try { localStorage.setItem('mkt-last', JSON.stringify(j)); } catch(e){} }
     $('mkTime').textContent = D ? tLbl() : '시세를 받지 못했어요';
@@ -4211,8 +4234,8 @@ window.mktToday = () => {
   return {ks: g('^KS11'), nq: g('^IXIC')};
 };
 window.marketShow = () => { if (D) { renderMood(); renderRead(); renderMap(); renderWhy(); } load(); renderIssues(); if (!timer) timer = setInterval(load, 60000); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('tab-market').hidden) load(); });
-if (!$('tab-market').hidden) window.marketShow();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('mkOne').hidden) load(); });
+if (!$('mkOne').hidden) window.marketShow();
 })();
 </script>
 <script>
@@ -4408,6 +4431,23 @@ function chg(x){
   return b ? p / b - 1 : null;
 }
 const capNow = x => x.cap * cur(x) / x.p;
+// 내 미국주식 포트폴리오(이 기기에만 있는 기록)에 있는 종목: 매수-매도 수량이 남은 것
+function mine(){ try { return new Set((window.usHeld && window.usHeld() || []).map(s => s.replace('.', '-').replace(/^GOOGL$/, 'GOOG'))); } catch(e) { return new Set(); } }
+const isMine = (M, x) => M.has(x.s.replace(/^GOOGL$/, 'GOOG'));
+// 최근 거래일 등락(기간 선택과 무관). 시장 '한눈에'의 한 줄 요약에 쓴다
+const day = x => { const L = LIVE[x.s]; if (L && L.pc) return L.p / L.pc - 1; const h = x.h, b = h[h.length - 2]; return b ? h[h.length - 1] / b - 1 : null; };
+function sum(){
+  const el = $('cpSum'); if (!C || !el) return;
+  const one = (k, flag, nm) => { const L = (C[k] || []).map(x => ({x, c: day(x)})).filter(o => o.c != null); if (L.length < 8) return '';
+    const up = L.filter(o => o.c > 0).length, dn = L.filter(o => o.c < 0).length, S = [...L].sort((a, b) => b.c - a.c), hi = S[0], lo = S[S.length - 1], ch = o => `${esc(o.x.n)} <b class="${o.c > 0 ? 'up' : o.c < 0 ? 'down' : ''}">${pct(o.c)}</b>`;
+    const ts = Math.max(0, ...L.map(o => (LIVE[o.x.s] || {}).t || 0)), d = ts ? new Intl.DateTimeFormat('ko-KR', {timeZone: k === 'us' ? 'America/New_York' : 'Asia/Seoul', month: 'numeric', day: 'numeric'}).format(ts * 1000).replace(/\. ?/, '/').replace('.', '') + ' 장' : '최근 장';
+    let x = '';
+    if (k === 'kr') { const two = L.filter(o => /^(005930|000660)/.test(o.x.s)), v = o => o.x.cap / o.x.p * ((LIVE[o.x.s] || {}).p || o.x.h[o.x.h.length - 1]), tot = L.reduce((a, o) => a + v(o), 0);
+      if (two.length === 2) { const g = o => v(o) - v(o) / (1 + o.c), T = L.reduce((a, o) => a + g(o), 0), G = two.reduce((a, o) => a + g(o), 0), j = n => (n >= 0 ? '+' : '−') + Math.abs(n / 1e12).toFixed(Math.abs(n) < 1e13 ? 1 : 0) + '조';
+        x = `<span class="t">삼성전자·SK하이닉스가 10개 시총의 <b>${Math.round(two.reduce((a, o) => a + v(o), 0) / tot * 100)}%</b>. 하루 변화 ${j(T)} 중 두 종목이 ${j(G)}</span>`; } }
+    return `<span class="cps-c ${k}"><span class="h">${flag} ${nm} Top10<small>${d}</small></span><span class="v"><b class="up">${up}</b><i>상승</i><b class="down">${dn}</b><i>하락</i></span><span class="bar"><i style="width:${up / L.length * 100}%"></i><i style="width:${dn / L.length * 100}%"></i></span><span class="t">가장 강함 ${ch(hi)} · 가장 약함 ${ch(lo)}</span>${x}</span>`; };
+  const h = one('us', '🇺🇸', '미국') + one('kr', '🇰🇷', '한국'); el.hidden = !h; el.innerHTML = h;
+}
 const fmtUsCap = v => v >= 1e12 ? (v / 1e12).toFixed(2) + '조 달러' : (v / 1e11).toFixed(1) + '천억 달러';
 const fmtKrCap = v => v >= 1e12 ? Math.round(v / 1e12).toLocaleString('ko-KR') + '조' : Math.round(v / 1e8).toLocaleString('ko-KR') + '억';
 const fmtP = (v, us) => us ? '$' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : Math.round(v).toLocaleString('ko-KR') + '원';
@@ -4441,28 +4481,30 @@ function draw(k){
   const L = C && C[k], us = k === 'us', map = $(us ? 'cpMapUs' : 'cpMapKr'), rows = $(us ? 'cpRowsUs' : 'cpRowsKr');
   if (!L) { map.innerHTML = '<p class="hint" style="padding:16px">자료를 받지 못했어요.</p>'; rows.innerHTML = ''; return; }
   const items = L.map(it => ({it, v: capNow(it), c: chg(it)})).sort((a, b) => b.v - a.v);
-  const tot = items.reduce((a, b) => a + b.v, 0);
+  const tot = items.reduce((a, b) => a + b.v, 0), MY = us ? mine() : new Set(), my = x => isMine(MY, x) ? '<em class="cp-my">보유</em>' : '';
   const xk = P === 'd' && L.map(x => LIVE[x.s] && LIVE[x.s].x && LIVE[x.s].k).find(Boolean);
   $(us ? 'cpTotUs' : 'cpTotKr').innerHTML = (xk ? `<b class="cp-x">${XK[xk]} 시세</b> ` : '') + '10개 합계 ' + (us ? fmtUsCap(tot) : fmtKrCap(tot));
   const W = map.clientWidth || 600, H = map.clientHeight || 380;
   map.innerHTML = squarify(items, 0, 0, W, H).map(t => { const m = Math.min(t.w, t.h), fs = Math.max(11, Math.min(26, Math.sqrt(t.w * t.h) / 7.5)), sz = (m < 46 ? ' xxs' : m < 74 ? ' xs' : '') + (t.w < 66 || t.h < 56 ? ' nw' : '');
     return `<button type="button" class="cp-tile${sz}${SEL[k] === t.it.s ? ' sel' : ''}" data-k="${k}" data-s="${esc(t.it.s)}" style="left:${t.x.toFixed(1)}px;top:${t.y.toFixed(1)}px;width:${t.w.toFixed(1)}px;height:${t.h.toFixed(1)}px;--bg-t:${tint(t.c)};--fs:${fs.toFixed(0)}px" title="${esc(t.it.n)} · 시총 ${us ? fmtUsCap(t.v) : fmtKrCap(t.v)} (${(t.v / tot * 100).toFixed(1)}%) · ${PER[P][0]} ${pct(t.c)}"><span class="n">${esc(t.it.n)}</span><span class="c ${t.c > 0 ? 'up' : t.c < 0 ? 'down' : ''}">${pct(t.c)}</span><span class="m">${us ? fmtUsCap(t.v) : fmtKrCap(t.v)}</span></button>`; }).join('');
-  rows.innerHTML = items.map((t, i) => `<button type="button" class="cp-r${SEL[k] === t.it.s ? ' sel' : ''}" data-k="${k}" data-s="${esc(t.it.s)}"><span class="rk">${i + 1}</span><span class="nm">${esc(t.it.n)}<small>${us ? fmtUsCap(t.v) : fmtKrCap(t.v)} · ${(t.v / tot * 100).toFixed(1)}%</small><i class="sb" style="width:${(t.v / items[0].v * 100).toFixed(0)}%"></i></span><span class="pr">${fmtP(cur(t.it), us)}${ext(t.it)}</span><span class="ch ${t.c > 0 ? 'up' : t.c < 0 ? 'down' : ''}">${pct(t.c)}</span>${spark(t.it)}</button>`).join('');
+  rows.innerHTML = items.map((t, i) => `<button type="button" class="cp-r${SEL[k] === t.it.s ? ' sel' : ''}" data-k="${k}" data-s="${esc(t.it.s)}"><span class="rk">${i + 1}</span><span class="nm">${esc(t.it.n)}${my(t.it)}<small>${us ? fmtUsCap(t.v) : fmtKrCap(t.v)} · ${(t.v / tot * 100).toFixed(1)}%</small><i class="sb" style="width:${(t.v / items[0].v * 100).toFixed(0)}%"></i></span><span class="pr">${fmtP(cur(t.it), us)}${ext(t.it)}</span><span class="ch ${t.c > 0 ? 'up' : t.c < 0 ? 'down' : ''}">${pct(t.c)}</span>${spark(t.it)}</button>`).join('');
 }
 function render(){
   document.querySelectorAll('#cpPer button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === P));
+  sum(); if ($('tab-cap').hidden) return;
   draw('us'); draw('kr');
   if (C) { const kst = t => new Date(t * 1000 + 9 * 3600e3).toISOString().slice(5, 16).replace('-', '/').replace('T', ' ');
     $('cpTime').textContent = `순위 ${kst(C.t)} 기준` + (lastLive ? ` · 시세 ${kst(lastLive / 1000).slice(6)} 갱신` : ''); }
 }
 async function live(){
-  if (!C || busy || document.hidden || $('tab-cap').hidden) return; busy = true;
+  const one = !$('mkOne').hidden;   // '한눈에'에서는 요약만 쓰므로 5분에 한 번
+  if (!C || busy || document.hidden || ($('tab-cap').hidden && !(one && Date.now() - lastLive > 3e5))) return; busy = true;
   const all = [...(C.us || []), ...(C.kr || [])];
   let ok = 0;
   await Promise.all(all.map(async x => { try { const us = !/\.KS$/.test(x.s);
     const r = (await fetch(`${PROXY}/chart/${encodeURIComponent(x.s)}?range=1d&interval=5m${us ? '&includePrePost=true' : ''}`).then(r => r.json())).chart.result[0], m = r.meta;
     if (!m.regularMarketPrice) return;
-    const o = {p: m.regularMarketPrice, pc: m.chartPreviousClose}, ts = r.timestamp || [], cl = ((r.indicators.quote[0] || {}).close) || [], tp = m.currentTradingPeriod;
+    const o = {p: m.regularMarketPrice, pc: m.chartPreviousClose, t: m.regularMarketTime}, ts = r.timestamp || [], cl = ((r.indicators.quote[0] || {}).close) || [], tp = m.currentTradingPeriod;
     // 미국: 정규장 종가 시각 뒤에 찍힌 5분봉이 있으면 개장 전(프리) 또는 장 마감 후(애프터) 시세
     if (us && tp) for (let i = ts.length - 1; i >= 0; i--) { if (cl[i] == null) continue;
       if (ts[i] > m.regularMarketTime + 60 && (ts[i] < tp.regular.start || ts[i] >= tp.regular.end)) { o.x = cl[i]; o.k = ts[i] < tp.regular.start ? 'pre' : 'post'; } break; }
@@ -4478,8 +4520,8 @@ $('cpPer').addEventListener('click', e => { const b = e.target.closest('[data-p]
 $('tab-cap').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.k; SEL[k] = SEL[k] === b.dataset.s ? null : b.dataset.s; draw(k); });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('tab-cap').hidden) render(); }, 150); });
 window.capShow = () => { if (C) { render(); live(); } else load(); if (!timer) timer = setInterval(live, 60000); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('tab-cap').hidden) live(); });
-if (!$('tab-cap').hidden) window.capShow();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) live(); });
+if (!$('tab-cap').hidden || !$('mkOne').hidden) window.capShow();
 })();
 </script>
 <script>

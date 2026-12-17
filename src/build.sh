@@ -33,6 +33,7 @@ DART_KEY= run "공모주 예측 모델" python3 -I "$S/dart_eq.py"
 fi
 # 시가총액 Top10(미국·한국). 실패하면 기존 mcap.json을 그대로 둔다
 run "시총 Top10" python3 -I "$S/mcap.py" "$R/mcap.json"
+[ -n "$GITHUB_ACTIONS" ] && [ -f "$S/kr_shares.json" ] && git -C "$R" add src/kr_shares.json || true
 # 거래소 예치 상품. 실패해도 페이지 빌드는 막지 않는다
 run "거래소 예치" python3 -I "$S/earn.py" "$R/earn.json"
 # 금리 비교(저축은행 파킹통장 공시). 실패하면 기존 rate.json을 둔다
