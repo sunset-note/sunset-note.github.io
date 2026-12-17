@@ -63,7 +63,8 @@ def shares(codes):
                     d = json.loads(dart("stockTotqySttus.json", corp_code=corp[c][0], bsns_year=yy, reprt_code=rp)); time.sleep(0.1)
                     v = [r["istc_totqy"].replace(",", "") for r in d.get("list", []) if "보통" in r.get("se", "") or r.get("se", "").strip() == "의결권 있는 주식"]
                     if v and v[0].isdigit() and int(v[0]) > 0: S[c] = {"n": int(v[0]), "name": corp[c][1], "at": now, "rp": f"{yy}-{rp}"}; break
-                else: print(f"DART 주식 수 없음: {c} {corp[c][1]}", file=sys.stderr)
+                else:
+                    print(f"DART 주식 수 없음: {c} {corp[c][1]}", file=sys.stderr); S[c] = {"n": S.get(c, {}).get("n", 0), "name": corp[c][1], "at": now}   # 매시간 다시 찾지 않게 7일 뒤에 재시도
             json.dump(S, open(SH, "w"), ensure_ascii=False, indent=0, sort_keys=True)
         except Exception as e: print(f"주식 수 갱신 실패: {e}", file=sys.stderr)
     return S
@@ -79,7 +80,7 @@ def kr_top():
     if len(cand) < 15: raise ValueError(f"한국 후보 {len(cand)}개뿐")
     S = shares(list(cand)); out = []
     for c, ref in cand.items():
-        if c not in S:
+        if not S.get(c, {}).get("n"):
             print(f"시총 계산 제외(주식 수 없음): {c}", file=sys.stderr); continue
         h, p, _ = hist(c + ".KS"); time.sleep(0.3); cap = S[c]["n"] * p
         if ref and not 0.6 < cap / ref < 1.2:   # 액면분할 등으로 보고서 주식 수가 낡았을 때
