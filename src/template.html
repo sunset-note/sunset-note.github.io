@@ -778,6 +778,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .mk-t .st{font-size:12.5px;color:var(--muted)}
 .mk-why h4{margin:12px 0 4px;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .mk-why h4:first-child{margin-top:0}
+.mk-kw{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.mk-kw small{flex-basis:100%;font-size:13px;color:var(--muted)}.mk-kw span{padding:4px 11px;border-radius:999px;font-size:14px;font-weight:600;background:color-mix(in srgb,#5446c8 9%,var(--panel))}.mk-kw span.on{background:linear-gradient(120deg,color-mix(in srgb,#4b5fe0 24%,var(--panel)),color-mix(in srgb,#d070d0 24%,var(--panel)))}
 .mk-nl{list-style:none;margin:0;padding:0}
 .mk-nl li{padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:15.5px;line-height:1.5}
 .mk-nl li:last-child{border-bottom:0}
@@ -1002,7 +1003,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <section class="card" style="margin-bottom:14px"><div class="mk-read" id="mkRead"></div></section>
   <div class="mk-grid">
     <section class="card"><div id="mkMap"></div><p class="hint" style="margin-top:8px">칸 색 = 오늘 등락(빨강 상승 · 파랑 하락, 진할수록 평소보다 크게 움직임). 코인은 24시간 전 대비, 나머지는 전 거래일 종가 대비. 칸을 누르면 그 자산 뉴스가 나옵니다. 1분마다 갱신(야후 파이낸스·alternative.me).</p></section>
-    <section class="card" id="mkWhyCard"><div class="chk-head"><h2 style="margin:0" id="mkWhyT">왜 움직였나</h2><span class="hint">최근 24시간 뉴스 제목</span></div><div id="mkWhy" style="margin-top:8px"></div></section>
+    <section class="card" id="mkWhyCard"><div class="chk-head"><h2 style="margin:0" id="mkWhyT">왜 움직였나</h2><span class="hint">최신 기사부터</span></div><div id="mkWhy" style="margin-top:8px"></div></section>
   </div>
   <section class="card" style="margin-top:14px">
     <div class="chk-head"><h2 style="margin:0">오늘의 이슈</h2><span class="hint">구글 뉴스 · 최근 24시간</span></div>
@@ -4180,8 +4181,28 @@ async function drawCh(){
   } catch(e) { if ($('mkCh')) $('mkCh').innerHTML = '<p class="hint">차트를 받지 못했어요.</p>'; }
 }
 const NEWS = {};
-async function news(q){ if (NEWS[q] && Date.now() - NEWS[q].at < 6e5) return NEWS[q].items;
-  try { const j = await fetch(`${PROXY}/news?q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : null); const it = (j && j.items) || []; NEWS[q] = {at: Date.now(), items: it}; return it; } catch(e) { return []; } }
+// h를 주면 최근 h시간 기사를 최신순으로(구글 기본은 관련도순이라 어젯밤 기사가 위에 온다)
+async function news(q, h){ const k = q + '|' + (h || ''); if (NEWS[k] && Date.now() - NEWS[k].at < 6e5) return NEWS[k].items;
+  try { const j = await fetch(`${PROXY}/news?q=${encodeURIComponent(q)}${h ? '&h=' + h : ''}`).then(r => r.ok ? r.json() : null); const it = (j && j.items) || []; if (j) NEWS[k] = {at: Date.now(), items: it}; return it; } catch(e) { return []; } }
+const N_UP = /상승|급등|반등|랠리|강세|훈풍|껑충|회복|↑|올라|올랐|오른|오름/, N_DN = /하락|급락|약세|폭락|추락|하회|쇼크|휘청|↓|내려|내렸|내린|내림|밀려/, N_WHY = /에 (?:상승|하락|반등|급등|급락|강세|약세|일제)|(?:강세|약세|기대|우려|훈풍|쇼크|반등|랠리|경계|매수|매도)에|왜|이유|덕분|영향|프리뷰/;
+const US_RE = /뉴욕\s?(?:3대\s?)?증시|미국\s?증시|美\s?증시|뉴욕개장|뉴욕마감|나스닥|S&P|다우|월가|3대 지수/;
+const etMin = t => { const [h, m] = new Intl.DateTimeFormat('en-GB', {timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(t).split(':'); return +h * 60 + +m; };
+const hq = h => [3, 4, 6, 9, 12, 18, 24].find(x => x >= h) || 24;   // 캐시가 잘 맞게 몇 단계로만
+// 그 움직임이 나온 뒤의 기사만 보도록: 미국 장중이면 개장 2시간 반 전부터, 닫힌 시장이면 마감 1시간 반 전부터
+function newsH(s){ const q = D.q[s], now = Date.now(), age = (now / 1000 - q.t) / 3600;
+  if (/-USD$/.test(s)) return 9;
+  if (/^\^(GSPC|IXIC|DJI|SOX|RUT)$/.test(s) || SEC(s)) return hq(usNow() ? (etMin(now) - 570) / 60 + 2.5 : age + 1.5);
+  return hq(age < 1 ? 9 : age + 4); }
+// 제목에 주제가 있고 방향이 맞는 것만, 이유가 드러난 제목을 조금 앞세워 최신순으로
+function pick(L, re, c, n, seen){ const now = Date.now() / 1000, out = [], tk = t => new Set(dent(t).replace(/[^가-힣A-Za-z0-9.%]+/g, ' ').split(' ').filter(w => w.length > 1));
+  const R = L.filter(x => { const t = dent(x.t); if (!re.test(t)) return false; const u = N_UP.test(t), d = N_DN.test(t); return (u || d || N_WHY.test(t)) && !(c > 0 ? d && !u : u && !d); })   // 등락·이유가 없는 제목은 뺀다
+    .map(x => { const t = dent(x.t); return {x, v: -(x.at ? (now - x.at) / 3600 : 30) + (N_WHY.test(t) ? 1.5 : 0) + ((c > 0 ? N_UP : N_DN).test(t) ? 1 : 0)}; }).sort((a, b) => b.v - a.v);
+  for (const {x} of R) { if (!x.at && out.length > 1) continue; const a = tk(x.t);   // 시각을 모르는 기사는 모자랄 때만
+     if (seen.some(b => { let k = 0; a.forEach(w => b.has(w) && k++); return k >= Math.min(a.size, b.size) * .7; })) continue; seen.push(a); out.push(x); if (out.length >= n) break; }
+  return out.sort((a, b) => b.at - a.at); }
+const topic = s => { const W = [META[s][1].replace(/\(.*/, ''), ...META[s][3].split(' ')].filter(w => w.length > 1 && !/^(증시|가격|지수|미국|일본|홍콩|유럽|국채|금리|종합지수|환율|공포지수|뉴욕증시|관련주)$/.test(w)); if (s === '^SOX') W.push('반도체'); if (s === '^TNX') W.push('국채', '금리'); if (s === 'KRW=X') W.push('환율');
+  return new RegExp((W.length ? W : [META[s][1]]).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')); };
+const NK = ['반도체','마이크론','엔비디아','애플','테슬라','브로드컴','AI','실적','금리','국채','연준','물가','고용','유가','관세','중국','환율','달러','지정학','전쟁','셧다운','저가 매수'];
 const dent = t => String(t).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)));
 const nl = (L, n) => L.length ? `<ul class="mk-nl">${L.slice(0, n).map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(dent(x.t))}</a><small>${esc(dent(x.s))}${x.at ? ' · ' + ago(x.at) : ''}</small></li>`).join('')}</ul>` : '<p class="hint">관련 뉴스를 찾지 못했어요.</p>';
 async function renderWhy(){
@@ -4193,13 +4214,22 @@ async function renderWhy(){
       <div class="mk-ch"><div class="mk-rng">${RNG.map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${k === RG}">${l}</button>`).join('')}</div><div id="mkCh"><p class="hint">차트 불러오는 중…</p></div></div>
       <h4 style="margin-top:6px">관련 뉴스</h4>${nl(it, 8)}</div><p class="hint" style="margin-top:8px"><a href="#market" data-auto>← 가장 크게 움직인 것 보기</a></p>`;
     drawCh(); return; }
-  const parts = await Promise.all(L.map(async s => { const q = D && D.q[s], c = chg(q), it = await news(META[s][3]);
-    return `<h4><span>${esc(META[s][1])}</span><b class="${c > 0 ? 'up' : 'down'}">${c == null ? '' : (c >= 0 ? '+' : '') + c.toFixed(2) + '%'}</b><span class="hint">평소의 ${Math.abs(sc(s)).toFixed(1)}배</span></h4>${nl(it, SEL ? 8 : 3)}`; }));
-  $('mkWhy').innerHTML = `<div class="mk-why">${parts.join('')}</div>${SEL ? '<p class="hint" style="margin-top:8px"><a href="#market" data-auto>← 가장 크게 움직인 것 보기</a></p>' : ''}`;
+  // 미국 증시가 왜 움직였는지를 맨 앞에, 그다음 크게 움직인 것 2개
+  const head = (nm, c, sub) => `<h4><span>${nm}</span><b class="${c > 0 ? 'up' : 'down'}">${c == null ? '' : (c >= 0 ? '+' : '') + c.toFixed(2) + '%'}</b><span class="hint">${sub}</span></h4>`;
+  const uc = chg(D && D.q['^IXIC']), hasUs = uc != null, R = L.filter(s => !(hasUs && /^(\^GSPC|\^IXIC|\^DJI|NQ=F|ES=F)$/.test(s))).slice(0, hasUs ? 2 : 3), uh = hasUs ? newsH('^IXIC') : 0;
+  const [un, ...rn] = await Promise.all([hasUs ? news('뉴욕증시', uh) : [], ...R.map(s => news(META[s][3], newsH(s)))]);
+  if (SEL) return;
+  const seen = [], P = [];
+  if (hasUs) { const T = un.filter(x => US_RE.test(dent(x.t))), K = NK.map(k => [k, T.filter(x => dent(x.t).includes(k)).length]).filter(k => k[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 5), pk = pick(un, US_RE, uc, 4, seen);
+    P.push(head('미국 증시 (나스닥)', uc, usNow() ? '장중 · 지금 시세' : basis('^IXIC') || '마감') + (K.length ? `<div class="mk-kw"><small>최근 ${uh}시간 기사 ${T.length}건 제목에 많이 나온 말</small>${K.map(([k, n], i) => `<span class="${i ? '' : 'on'}">${k} <b>${n}</b></span>`).join('')}</div>` : '') + nl(pk, 4)); }
+  for (let i = 0; i < R.length; i++) { const s = R[i], c = chg(D.q[s]), pk = pick(rn[i], topic(s), c, 3, seen);
+    P.push(head(esc(META[s][1]), c, `평소의 ${Math.abs(sc(s)).toFixed(1)}배`) + (pk.length ? nl(pk, 3) : '<p class="hint">새 기사 중에 이 움직임을 설명하는 제목이 없어요.</p>')); }
+  $('mkWhyT').textContent = hasUs ? '왜 움직였나 · 미국 증시와 크게 움직인 것' : '왜 움직였나 · 가장 크게 움직인 3개';
+  $('mkWhy').innerHTML = `<div class="mk-why">${P.join('')}</div>`;
 }
 const ISS = [['미국 증시', '뉴욕증시 마감'], ['한국 증시', '코스피 마감'], ['코인', '비트코인 시황'], ['환율 · 금리', '환율 금리']];
 async function renderIssues(){
-  const R = await Promise.all(ISS.map(([, q]) => news(q)));
+  const R = await Promise.all(ISS.map(([h, q]) => h === '미국 증시' && D && D.q['^IXIC'] && usNow() ? news('뉴욕증시', newsH('^IXIC')).then(L => L.filter(x => US_RE.test(dent(x.t)))) : news(q)));   // 미국 장중에는 어젯밤 마감 기사 대신 오늘 기사
   $('mkNews').innerHTML = ISS.map(([h], i) => `<div><h3>${h}</h3>${nl(R[i], 4)}</div>`).join('');
 }
 // 받은 시각이 10분보다 오래됐으면(/mkt 실패로 저장해 둔 값) 날짜까지 보여 주고 '이전 값'이라고 알림
@@ -4211,7 +4241,7 @@ async function load(){
     if (j && j.q) { D = j; await loadAdd(); try { localStorage.setItem('mkt-last', JSON.stringify(j)); } catch(e){} }
     $('mkTime').textContent = D ? tLbl() : '시세를 받지 못했어요';
   } catch(e) { $('mkTime').textContent = D ? tLbl() : '시세를 받지 못했어요'; }
-  busy = false; renderMood(); renderRead(); renderMap(); renderWhy();
+  busy = false; renderMood(); renderRead(); renderMap(); renderWhy(); renderIssues();
 }
 try { D = JSON.parse(localStorage.getItem('mkt-last') || 'null'); } catch(e){}
 $('mkMap').addEventListener('click', e => {
@@ -4233,7 +4263,7 @@ window.mktToday = () => {
   const g = s => ({c: chg(D.q[s]), st: D.q[s] && !fresh(s) ? basis(s) : ''});
   return {ks: g('^KS11'), nq: g('^IXIC')};
 };
-window.marketShow = () => { if (D) { renderMood(); renderRead(); renderMap(); renderWhy(); } load(); renderIssues(); if (!timer) timer = setInterval(load, 60000); };
+window.marketShow = () => { if (D) { renderMood(); renderRead(); renderMap(); renderWhy(); } load(); if (!timer) timer = setInterval(load, 60000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('mkOne').hidden) load(); });
 if (!$('mkOne').hidden) window.marketShow();
 })();
