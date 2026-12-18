@@ -112,13 +112,27 @@ def main(path):
         except Exception as e:
             print(f"{fn} 불러오기 실패: {e}", file=sys.stderr)
     got, fails = {}, {}
-    import io, contextlib
+    import io, threading
+    from concurrent.futures import ThreadPoolExecutor
     KIND = {"park": "저축은행 파킹통장", "bank": "은행 파킹통장", "cma": "CMA", "rp": "달러 RP", "ev": "증권사 이벤트", "cx": "코인 거래소 이벤트"}
-    for k, f in srcs:
-        buf = io.StringIO()
+    # 수집처마다 다른 회사 서버라 동시에 받는다(차례로 받으면 시간 초과 난 곳들을 하나씩 기다려 8분 넘게 걸림).
+    # 각 수집기가 stderr에 남기는 '건너뜀' 줄은 스레드별로 따로 모아 아래에서 원래 순서대로 처리한다
+    tl, real = threading.local(), sys.stderr
+    class _Err:
+        def write(self, s): return (getattr(tl, "buf", None) or real).write(s)
+        def flush(self): pass
+    sys.stderr = _Err()
+    def one(f):
+        tl.buf = buf = io.StringIO()
+        try: return f(), None, buf
+        except Exception as e: return None, e, buf
+        finally: tl.buf = None
+    with ThreadPoolExecutor(len(srcs)) as ex:
+        res_ = list(ex.map(one, [f for _, f in srcs]))
+    sys.stderr = real
+    for (k, f), (v, err, buf) in zip(srcs, res_):
         try:
-            with contextlib.redirect_stderr(buf):
-                v = f()
+            if err: raise err
             if not v and k not in ("ev", "cx"): raise ValueError("0개")
             got.setdefault(k, []).extend(v or [])
         except Exception as e:
@@ -202,13 +216,15 @@ def main(path):
             if x.get("url") in sm: x["sm"] = sm[x["url"]]
     if len(res) == 1: sys.exit(1)
     json.dump(res, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
-    record_sources(os.path.join(os.path.dirname(os.path.abspath(path)), "status.json"), got, fails, old, KIND)
-    # 운영 탭: 맥미니 국내 수집이 살아 있는지
     sp = importlib.util.spec_from_file_location("st", os.path.join(here, "st.py")); st = importlib.util.module_from_spec(sp); sp.loader.exec_module(st)
-    spath = os.path.join(os.path.dirname(os.path.abspath(path)), "status.json"); d = st.load(spath); jobs = d.setdefault("jobs", {})
-    ok = kr_age is not None and kr_age < 3 * 3600
-    jobs["맥미니 국내 수집"] = st.mark(jobs.get("맥미니 국내 수집"), ok, "" if ok else ("kr.json 없음" if kr_age is None else f"{kr_age // 3600}시간째 안 올라옴(맥미니 꺼짐?)"))
-    st.save(spath, d)
+    spath = os.path.join(os.path.dirname(os.path.abspath(path)), "status.json")
+    with st.lock(spath):   # 빌드의 다른 단계와 동시에 돌므로 잠그고 쓴다
+        record_sources(spath, got, fails, old, KIND)
+        # 운영 탭: 맥미니 국내 수집이 살아 있는지
+        d = st.load(spath); jobs = d.setdefault("jobs", {})
+        ok = kr_age is not None and kr_age < 3 * 3600
+        jobs["맥미니 국내 수집"] = st.mark(jobs.get("맥미니 국내 수집"), ok, "" if ok else ("kr.json 없음" if kr_age is None else f"{kr_age // 3600}시간째 안 올라옴(맥미니 꺼짐?)"))
+        st.save(spath, d)
     p = res.get("park", [])
     print("금리 수집: 저축은행", len(p), "개(구간표", sum(1 for x in p if x["t"]), ") 은행", len(res.get("bank", [])), "CMA", len(res.get("cma", [])), "달러RP", len(res.get("rp", [])), "이벤트", len(res.get("ev", [])), "코인이벤트", len(res.get("cx", [])))
 

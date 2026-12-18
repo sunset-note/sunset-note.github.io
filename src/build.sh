@@ -11,6 +11,16 @@ run(){ n="$1"; shift; c=0; "$@" 2> "$T/err.txt" || c=$?; cat "$T/err.txt" >&2; p
 END=$(TZ=Asia/Seoul python3 -c "import datetime;print(datetime.date.today()-datetime.timedelta(1))")
 # 김프 시세·공모주(38)가 실패해도 아래 금리·예치·카드 수집은 계속 돈다. 둘 다 성공했을 때만 페이지를 다시 그린다(아니면 기존 index.html 유지)
 runc(){ n="$1"; shift; c=0; "$@" 2> "$T/err.txt" || c=$?; cat "$T/err.txt" >&2; python3 -I "$S/st.py" "$R/status.json" job "$n" "$c" "$T/err.txt" || true; return $c; }
+# 김프·공모주와 상관없는 수집(시총·거래소 예치·금리·카드)은 처음부터 함께 돌린다(차례로 돌리면 30분 가까이 걸림).
+# 단계마다 출력·오류를 따로 모았다가 끝에서 순서대로 찍는다. status.json은 st.py가 잠그고 쓴다
+bg(){ id="$1"; n="$2"; shift 2; ( c=0; "$@" > "$T/out.$id" 2> "$T/err.$id" || c=$?; python3 -I "$S/st.py" "$R/status.json" job "$n" "$c" "$T/err.$id" || true ) & }
+# 시가총액 Top10(미국·한국). 실패하면 기존 mcap.json을 그대로 둔다
+bg mcap "시총 Top10" python3 -I "$S/mcap.py" "$R/mcap.json"
+# 거래소 예치 상품. 실패해도 페이지 빌드는 막지 않는다
+bg earn "거래소 예치" python3 -I "$S/earn.py" "$R/earn.json"
+# 금리 비교(저축은행 파킹통장 공시)·증권사 이벤트. 실패하면 기존 rate.json을 둔다
+bg rate "금리·이벤트" python3 -I "$S/rate.py" "$R/rate.json"
+bg card "카드 이벤트" python3 -I "$S/card.py" "$R/card.json"
 ok=1
 runc "김프 시세" sh -c 'python3 -I "$1/fetch.py" raw.json && python3 -I "$1/build.py" raw.json kimp.json "$2" && python3 -I "$1/fetch_h.py" rawh.json && python3 -I "$1/build_h.py" rawh.json kimp.json all.json' _ "$S" "$END" || ok=0
 run "DART 수요예측" python3 -I "$S/dart_fc.py"
@@ -31,14 +41,10 @@ python3 -I "$S/cal.py" ipo.json > "$T/cal.json" && cp "$T/cal.json" "$R/cal.json
 # 새 수요예측 결과를 바로 반영해 예상 시초·균등을 다시 계산(DART 실적 수집 없이 모델만)
 DART_KEY= run "공모주 예측 모델" python3 -I "$S/dart_eq.py"
 fi
-# 시가총액 Top10(미국·한국). 실패하면 기존 mcap.json을 그대로 둔다
-run "시총 Top10" python3 -I "$S/mcap.py" "$R/mcap.json"
+# 함께 돌린 수집이 끝나길 기다렸다가 로그를 단계 순서대로 남긴다
+wait
+for id in mcap earn rate card; do cat "$T/out.$id" 2>/dev/null; cat "$T/err.$id" >&2 2>/dev/null; done
 [ -n "$GITHUB_ACTIONS" ] && [ -f "$S/kr_shares.json" ] && git -C "$R" add src/kr_shares.json || true
-# 거래소 예치 상품. 실패해도 페이지 빌드는 막지 않는다
-run "거래소 예치" python3 -I "$S/earn.py" "$R/earn.json"
-# 금리 비교(저축은행 파킹통장 공시). 실패하면 기존 rate.json을 둔다
-run "금리·이벤트" python3 -I "$S/rate.py" "$R/rate.json"
-run "카드 이벤트" python3 -I "$S/card.py" "$R/card.json"
 # update.yml의 커밋 단계에 함께 들어가도록 미리 올려 둔다
 [ -n "$GITHUB_ACTIONS" ] && git -C "$R" add earn.json rate.json status.json card.json || true
 echo "빌드 완료: $END까지"

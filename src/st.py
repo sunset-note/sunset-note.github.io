@@ -2,7 +2,15 @@
 #   python3 -I st.py status.json job <이름> <종료코드> <오류로그파일>   : 빌드 단계 하나의 성공·실패
 #   (rate.py는 같은 파일의 "src"에 금융사별 상태를 직접 쓴다: record_sources)
 # 연속 실패 횟수(streak)와 마지막 성공 시각(last_ok)을 이어서 센다. 비밀값은 넣지 않는다.
-import json, os, sys, time
+import contextlib, fcntl, json, os, sys, time
+
+@contextlib.contextmanager
+def lock(path):
+    """빌드 단계들이 동시에 돌 때 status.json을 서로 덮어쓰지 않게(읽기~쓰기 사이를 잠근다)"""
+    with open(path + ".lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try: yield
+        finally: fcntl.flock(f, fcntl.LOCK_UN)
 
 def load(path):
     try: return json.load(open(path))
@@ -26,6 +34,9 @@ def mark(prev, ok, err="", n=None, maint=False):
     return r
 
 def job(path, name, code, logf):
+    with lock(path): _job(path, name, code, logf)
+
+def _job(path, name, code, logf):
     d = load(path); jobs = d.setdefault("jobs", {})
     err = ""
     try:
