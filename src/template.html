@@ -941,11 +941,13 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .kc-big .now,.kb-o b{color:var(--ink)}.kc-big .up{color:var(--up)}.kc-big .down{color:var(--down)}.kb-n span+span,.kb-o span{background:color-mix(in srgb,var(--panel) 78%,transparent)}.kb-r{background:linear-gradient(90deg,#5cb8ee,#e9dfb4 50%,#f5897a)}
 #tab-kimp .kpis.glow .kpi,#tab-kimp .kpis.glow .kpi .v{color:var(--ink)}#tab-kimp .kpis.glow .kpi .k,#tab-kimp .kpis.glow .kpi .s,#tab-kimp .kpis.glow .kpi .s *{color:var(--muted)}
 #tab-kimp .kpis.glow .up,#tab-kimp .kpis.glow .kpi .v.up{color:var(--up)}#tab-kimp .kpis.glow .down,#tab-kimp .kpis.glow .kpi .v.down{color:var(--down)}
-/* 넓은 판은 진한 바탕+흰 글씨 대신 탭 색의 연한 파스텔+진한 글씨(2026-12-15 김프 탭 지적을 미국 ETF·공모주·금리 판까지 넓힘, 12-20) */
-.kpis.glow{background:linear-gradient(135deg,color-mix(in srgb,var(--g1) 13%,var(--panel)),color-mix(in srgb,var(--g2) 13%,var(--panel)));box-shadow:none}
+/* 넓은 판은 진한 바탕+흰 글씨 대신 밝은 파스텔+진한 글씨(12-15 김프 지적, 12-20 전 탭). 진한 탭 색(--g1/--g2)을 섞으면 회색(시멘트색)이 돼서(12-20 지적) 탭마다 채도 높은 밝은 색 두 개(--p1/--p2)를 따로 둔다 */
+:root{--p1:#9a8cff;--p2:#ff9ac8}
+#tab-market{--p1:#7c8cff;--p2:#b98cff} #tab-cap{--p1:#3fc8d8;--p2:#6a9bff} #tab-etf{--p1:#ff7aa8;--p2:#ffb07a} #tab-kimp,#tab-earn{--p1:#34d399;--p2:#5ab8ff} #tab-ipo{--p1:#ff8a6a;--p2:#ffc36a} #tab-rate{--p1:#5b9bff;--p2:#3fd6e0} #tab-event{--p1:#c07aff;--p2:#ff8a9a} #tab-card{--p1:#8f7aff;--p2:#ff8ac8}
+.kpis.glow,#tab-kimp .kpis.glow,.rt-split{color:var(--ink);background:linear-gradient(130deg,color-mix(in srgb,var(--p1) 24%,var(--panel)),color-mix(in srgb,var(--p2) 22%,var(--panel)));box-shadow:0 10px 26px color-mix(in srgb,var(--p1) 22%,transparent)}
 .kpis.glow .kpi,.kpis.glow .kpi .v{color:var(--ink)}.kpis.glow .kpi .k,.kpis.glow .kpi .s,.kpis.glow .kpi .s *{color:var(--muted)}
 .kpis.glow .up,.kpis.glow .kpi .v.up{color:var(--up)}.kpis.glow .down,.kpis.glow .kpi .v.down{color:var(--down)}
-.rt-split{color:var(--ink);background:linear-gradient(120deg,color-mix(in srgb,var(--g1) 13%,var(--panel)),color-mix(in srgb,var(--g2) 13%,var(--panel)));box-shadow:none}.rt-split .hint{color:var(--muted)}.rt-split .rt-st td{border-color:var(--line)}.rt-split .rt-np{color:var(--ink);border-color:var(--line)}
+.rt-split .hint{color:var(--muted)}.rt-split .rt-st td{border-color:color-mix(in srgb,var(--ink) 12%,transparent)}.rt-split .rt-np{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
 .ep-b{margin:4px 0 22px}.ep-b h3{margin:0;font-size:21px;font-weight:800;letter-spacing:-.03em}.ep-b h3 small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:3px}
 .ep-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin:18px 0 9px}.ep-h>span{font-size:19px}.ep-h b{font-size:17px;font-weight:800}.ep-h small{color:var(--muted);font-size:13px}
 .ep-g{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));align-items:start}
