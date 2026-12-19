@@ -120,6 +120,7 @@ th:first-child,td:first-child{text-align:left}
 .rt-st td+td{text-align:right;white-space:nowrap;padding-left:10px}
 .rt-sum{margin:8px 0 4px;font-size:14.5px}
 .rt-np{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px}
+.rt-stale{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:11px 14px;border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,#f08a4a 16%,var(--panel)),color-mix(in srgb,#e04a5a 14%,var(--panel)));color:var(--ink);font-size:14px;line-height:1.5}.rt-stale b{flex:none;padding:3px 10px;border-radius:99px;background:linear-gradient(120deg,#c94a1e,#c0303a);color:#fff;font-size:13px}
 .rt-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:10px}
 .rt-amt{width:150px}
 .rt-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
@@ -5104,7 +5105,13 @@ function render(){
   $('rtBiz').parentNode.hidden = $('rtTgt').parentNode.hidden = view !== 'park';
   for (const b of $('rtView').children) b.setAttribute('aria-pressed', b.dataset.v === view);
   const h = view === 'park' ? splitBox(A, biz) + parkRows(A, biz) : view === 'cma' ? cmaRows(A) : rpRows(usd);
-  $('rtRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
+  // 출처가 막혀 지난 값을 그대로 보여 줄 때 기준 시각을 크게 알린다(2026-12-11 저축은행중앙회가 봇 차단을 붙여 9일간 모르고 옛 금리를 보여 줌)
+  const stale = (L, who) => { const t = Math.max(0, ...(L || []).map(x => x.at || 0)); if (!t || Date.now() / 1e3 - t < 86400) return '';
+    const k = new Date(t * 1000 + 9 * 3600e3), w = `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`;
+    return `<div class="rt-stale"><b>${w} 기준</b><span>${who}</span></div>`; };
+  const sb = view === 'park' ? stale(D.park, '저축은행 금리는 저축은행중앙회가 자동 접속을 막아 그 뒤로 갱신이 멈췄어요. 지금 금리는 각 은행 앱에서 확인하세요.')
+    : view === 'cma' ? stale(D.cma, 'CMA 금리를 하루 넘게 새로 받지 못했어요.') : stale(D.rp, '달러 RP 금리를 하루 넘게 새로 받지 못했어요(주말·휴일엔 비어 있을 수 있어요).');
+  $('rtRows').innerHTML = sb + (h || '<p class="hint">아직 모은 자료가 없어요.</p>');
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   $('rtAt').textContent = '저축은행 ' + (D.park || []).length + ' · 은행 ' + (D.bank || []).length + ' · CMA ' + (D.cma || []).length + ' · 달러 RP ' + (D.rp || []).length + ' · 이벤트 ' + (D.ev || []).length + ' · ' + at + ' 수집';
   $('rtNote').innerHTML = {
