@@ -5116,7 +5116,11 @@ function render(){
   const stale = (L, who) => { const t = Math.max(0, ...(L || []).map(x => x.at || 0)); if (!t || Date.now() / 1e3 - t < 86400) return '';
     const k = new Date(t * 1000 + 9 * 3600e3), w = `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`;
     return `<div class="rt-stale"><b>${w} 기준</b><span>${who}</span></div>`; };
-  const sb = view === 'park' ? stale(D.park, '저축은행 금리는 저축은행중앙회가 자동 접속을 막아 그 뒤로 갱신이 멈췄어요. 지금 금리는 각 은행 앱에서 확인하세요.')
+  // 저축은행: 공시가 막힌 뒤로는 자동 접속을 허용하는 은행 홈페이지에서 금리가 그대로인지 확인한 상품만 새 시각을 받는다(12-20)
+  const pk = D.park || [], pkF = pk.filter(x => Date.now() / 1e3 - (x.at || 0) < 86400), pkB = new Set(pkF.map(x => x.bank)).size;
+  const sb = view === 'park' ? (pkF.length && pkF.length < pk.length
+      ? stale(pk.filter(x => Date.now() / 1e3 - (x.at || 0) >= 86400), `저축은행 ${pk.length}개 중 ${pkF.length}개(${pkB}개 은행)는 오늘 은행 홈페이지에서 금리를 확인했어요. 나머지는 저축은행중앙회가 자동 접속을 막아 그때 값이에요(줄마다 '며칠 전 값' 표시).`)
+      : stale(pk, '저축은행 금리는 저축은행중앙회가 자동 접속을 막아 그 뒤로 갱신이 멈췄어요. 지금 금리는 각 은행 앱에서 확인하세요.'))
     : view === 'cma' ? stale(D.cma, 'CMA 금리를 하루 넘게 새로 받지 못했어요.') : stale(D.rp, '달러 RP 금리를 하루 넘게 새로 받지 못했어요(주말·휴일엔 비어 있을 수 있어요).');
   $('rtRows').innerHTML = sb + (h || '<p class="hint">아직 모은 자료가 없어요.</p>');
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');

@@ -65,8 +65,64 @@ def tiers(text):
 BIZ = re.compile(r"법인|기업|사업자|개인사업|단체|임의단체|모임통장|급여통장전용")
 
 def collect():
-    """맥미니(kr.py)용: 국내 회선으로 저축은행 파킹통장 공시를 받는다(해외 GitHub에선 막힘)"""
-    return parking()
+    """맥미니(kr.py)용: 국내 회선으로 저축은행 파킹통장 공시를 받는다(해외 GitHub에선 막힘).
+    공시가 막히면(2026-12-11부터 저축은행중앙회 봇 차단) 자동 접속을 허용하는 저축은행 홈페이지에서 지난 목록의 금리를 다시 확인한 상품만 돌려준다(sbv=1)"""
+    try:
+        return parking()
+    except Exception as e:
+        print(f"[rate.py] 저축은행 파킹통장 건너뜀: 공시 실패({str(e)[:80]}), 은행 홈페이지로 확인", file=sys.stderr)
+        base = json.loads(urllib.request.urlopen(urllib.request.Request(
+            "https://sunset-note.github.io/rate.json?t=%d" % time.time(), headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read()).get("park") or []
+        return sb_refresh(base)
+
+
+# 저축은행 홈페이지 확인(파킹픽처럼 각 은행 공식 상품 페이지를 읽는다). robots.txt가 허용(또는 없음)이고
+# 금리표가 페이지 글자로 들어 있는 곳만(2026-12-20 시험). 고려·예가람은 금리표를 스크립트로 불러와서, 교보SBI·KB·DB·웰컴 등은 자동 접속을 끊거나 화면을 스크립트로 그려서 뺐다.
+SB_OK = ("daolsb.com", "moasb.co.kr", "hisntm.com", "woorisavingsbank.com",
+         "incheonbank.com", "kiwoomyesbank.com", "pepperbank.kr")
+
+def _page_text(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=25) as r:
+        b = r.read(1500000)
+    try: s = b.decode("utf-8")
+    except UnicodeDecodeError: s = b.decode("euc-kr", "ignore")
+    import html as _h
+    s = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", s)
+    s = re.sub(r"(?i)<br\s*/?>|</(p|li|tr|div|h\d)>", "\n", s)
+    return _h.unescape(re.sub(r"<[^>]+>", " ", s))
+
+def sb_refresh(base):
+    """지난 목록(base) 중 허용 은행 상품의 페이지에서 최고금리가 그대로인지 본다. 그대로면 at을 지금으로(sbv=1).
+    금리가 달라 보이면 잘못 읽을 위험이 있어 갱신하지 않고 경고만 남긴다(사이트엔 옛 값 + '며칠 전 값' 표시가 그대로)."""
+    now, out, cache = int(time.time()), [], {}
+    for x in base:
+        u = (x.get("url") or "").strip()
+        host = urllib.parse.urlparse(u).netloc.lower()
+        if not u.startswith("http") or not any(host.endswith(d) for d in SB_OK): continue
+        try:
+            if u not in cache: cache[u] = _page_text(u)
+            t = cache[u]
+        except Exception as e:
+            print(f"[rate.py] {x.get('bank')} 건너뜀: 홈페이지 {type(e).__name__}", file=sys.stderr); continue
+        flat = re.sub(r"\s+", " ", t)
+        # 상품 이름은 띄어쓰기가 공시와 달라도 찾는다(e-모아파킹통장 / e-모아 파킹통장). 숫자는 빈칸을 살려야 표 숫자가 붙지 않음
+        nm = re.sub(r"\s+", "", x.get("n") or "")
+        name = re.sub(r"\s+", " ", x.get("n") or "").strip()
+        spots = [m.start() for m in re.finditer(r"\s?".join(map(re.escape, nm)), flat)] if nm else []
+        hi = float(x.get("hi") or 0)
+        fm = "|".join(re.escape(f) for f in {f"{hi:g}", f"{hi:.1f}", f"{hi:.2f}"})
+        def seen(w):
+            """최고금리가 '3.30%'처럼 %와 붙어 있거나, 금리표 안(앞뒤 40자에 소수 금리가 2개 이상 더)에 있어야 인정(우연히 같은 숫자 방지)"""
+            if not re.search(r"금리|이율", w): return False
+            if re.search(r"(?<![\d.])(" + fm + r")\s?%", w): return True
+            for m in re.finditer(r"(?<![\d.])(" + fm + r")(?![\d])", w):
+                if len(re.findall(r"\d\.\d{1,2}", w[max(0, m.start() - 40):m.end() + 40])) >= 3: return True
+            return False
+        if hi and any(seen(flat[i:i + 2500]) for i in spots):
+            out.append(dict(x, at=now, sbv=1))
+        else:
+            print(f"[rate.py] {x.get('bank')} 건너뜀: '{name}' 최고금리 {hi}%를 홈페이지에서 못 찾음(금리 변경 가능)", file=sys.stderr)
+    return out
 
 
 def parking():
@@ -111,7 +167,7 @@ def main(path):
             srcs.append((k, m.collect))
         except Exception as e:
             print(f"{fn} 불러오기 실패: {e}", file=sys.stderr)
-    got, fails = {}, {}
+    got, fails, sbv = {}, {}, {}
     import io, threading
     from concurrent.futures import ThreadPoolExecutor
     KIND = {"park": "저축은행 파킹통장", "bank": "은행 파킹통장", "cma": "CMA", "rp": "달러 RP", "ev": "증권사 이벤트", "cx": "코인 거래소 이벤트"}
@@ -164,8 +220,11 @@ def main(path):
                 if add: got.setdefault(k, []).extend(add)
             # 저축은행 파킹통장: GitHub에서 못 받았으면 맥미니가 받은 것으로(한 번에 전체 목록이라 통째로)
             if not got.get("park") and kr.get("park"):
-                got["park"] = [dict(x, at=kr["t"], kr=1) for x in kr["park"]]
-                fails = {fk: fv for fk, fv in fails.items() if fk[0] != "park"}
+                if all(x.get("sbv") for x in kr["park"]):
+                    sbv = {(x.get("bank"), x.get("n")): dict(x, kr=1) for x in kr["park"]}   # 은행 홈페이지로 다시 확인한 일부 상품
+                else:
+                    got["park"] = [dict(x, at=kr["t"], kr=1) for x in kr["park"]]
+                    fails = {fk: fv for fk, fv in fails.items() if fk[0] != "park"}
             # 코인 이벤트: 업비트 공지 서버는 해외(GitHub) 접속을 403으로 막아서 맥미니가 읽은 것으로 채운다(같은 url이면 이번 값 우선)
             have = {x.get("url") for x in got.get("cx", [])}
             add = [dict(x, at=kr["t"], kr=1) for x in kr.get("cx", []) if x.get("url") not in have]
@@ -205,7 +264,8 @@ def main(path):
             have = {key(x) for x in v}
             v = v + [x for x in old[k] if key(x) not in have and ((x.get("end") or "9") >= today if k == "ev" else (x.get("at") or now) > now - 7 * 86400)]
         elif k == "park" and not v:
-            v = old.get("park", [])
+            # 공시를 못 받으면 지난 목록을 두되, 맥미니가 은행 홈페이지에서 금리가 그대로임을 확인한 상품은 확인 시각으로 바꾼다
+            v = [sbv.get((x.get("bank"), x.get("n")), x) for x in old.get("park", [])]
         if v: res[k] = v
     # 이벤트 요약(sm): 맥미니가 새로 읽은 것(kr.json의 evs) → 없으면 지난번 것을 이어 쓴다. 한 번 읽은 이벤트는 다시 읽지 않는다
     sm = {x["url"]: x["sm"] for k in ("ev", "cx") for x in old.get(k, []) if x.get("url") and "sm" in x}
