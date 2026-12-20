@@ -96,7 +96,13 @@ def _page_text(u):
 
 # 금리표를 스크립트로 그리는 은행(robots 허용 확인 2026-12-20). 맥의 크롬을 화면 없이 띄워 사람이 보는 것처럼 다 그린 뒤 읽는다.
 # 크롬이 없는 곳(GitHub Actions 등)에선 조용히 건너뜀. OK·NH·애큐온·KB는 이렇게 해도 금리가 안 나와 뺐다(화면 없는 크롬 차단 가능성 → 우회 안 함).
-SB_HL = ("goryosb.co.kr", "yegaramsb.co.kr", "sb.koreainvestment.com", "prsb.co.kr", "shinhansavings.com")
+SB_HL = ("goryosb.co.kr", "yegaramsb.co.kr", "sb.koreainvestment.com", "prsb.co.kr", "shinhansavings.com",
+         "hbsb.co.kr", "welcomebank.co.kr")
+# 공시엔 홈페이지 주소만 있어서 상품 페이지를 직접 짚어 준다(2026-12-20 확인). 웰컴은 첫 화면에 상품별 금리가 나옴
+SB_URL = {("HB저축은행", "HB하루플러스통장"): "http://www.hbsb.co.kr/deposit/haru-plus"}
+
+def _sb_url(x):
+    return SB_URL.get((x.get("bank"), x.get("n"))) or (x.get("url") or "").strip()
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 def _chrome_text(u):
@@ -114,8 +120,7 @@ def sb_refresh(base):
     금리가 달라 보이면 잘못 읽을 위험이 있어 갱신하지 않고 경고만 남긴다(사이트엔 옛 값 + '며칠 전 값' 표시가 그대로)."""
     now, out, cache = int(time.time()), [], {}
     # 크롬으로 그릴 페이지는 3개씩 동시에 미리 받아 둔다(하나에 10~15초)
-    hu = sorted({(x.get("url") or "").strip() for x in base
-                 if any(urllib.parse.urlparse((x.get("url") or "").strip()).netloc.lower().endswith(d) for d in SB_HL)})
+    hu = sorted({_sb_url(x) for x in base if any(urllib.parse.urlparse(_sb_url(x)).netloc.lower().endswith(d) for d in SB_HL)})
     if hu and os.path.exists(CHROME):
         from concurrent.futures import ThreadPoolExecutor
         def get(u):
@@ -124,7 +129,7 @@ def sb_refresh(base):
         with ThreadPoolExecutor(3) as ex:
             cache.update({u: t for u, t in ex.map(get, hu) if t is not None})
     for x in base:
-        u = (x.get("url") or "").strip()
+        u = _sb_url(x)
         host = urllib.parse.urlparse(u).netloc.lower()
         hl = any(host.endswith(d) for d in SB_HL)
         if not u.startswith("http") or not (hl or any(host.endswith(d) for d in SB_OK)): continue
