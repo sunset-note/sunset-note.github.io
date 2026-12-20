@@ -2,7 +2,7 @@
 # 파킹통장: 저축은행중앙회 소비자포털 '입출금자유예금' 공시(공식). 화면이 부르는 공시 응답을 그대로 받는다.
 # 공시의 '기타 유의사항' 글에서 잔액 구간별 금리를 읽어 내 금액 실효금리 계산에 쓴다(못 읽으면 최고·기본금리로 보수 계산).
 # 실패하면 기존 파일을 그대로 둔다(빈 값으로 덮지 않음).
-import json, re, sys, time, urllib.parse, urllib.request
+import json, os, re, sys, time, urllib.parse, urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.fsb.or.kr/ratanym_0100.act"}
 
@@ -81,26 +81,56 @@ def collect():
 SB_OK = ("daolsb.com", "moasb.co.kr", "hisntm.com", "woorisavingsbank.com",
          "incheonbank.com", "kiwoomyesbank.com", "pepperbank.kr")
 
-def _page_text(u):
-    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=25) as r:
-        b = r.read(1500000)
-    try: s = b.decode("utf-8")
-    except UnicodeDecodeError: s = b.decode("euc-kr", "ignore")
+def _html_text(s):
     import html as _h
     s = re.sub(r"(?is)<(script|style|noscript)\b.*?</\1>", " ", s)
     s = re.sub(r"(?i)<br\s*/?>|</(p|li|tr|div|h\d)>", "\n", s)
     return _h.unescape(re.sub(r"<[^>]+>", " ", s))
 
+def _page_text(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=25) as r:
+        b = r.read(1500000)
+    try: s = b.decode("utf-8")
+    except UnicodeDecodeError: s = b.decode("euc-kr", "ignore")
+    return _html_text(s)
+
+# 금리표를 스크립트로 그리는 은행(robots 허용 확인 2026-12-20). 맥의 크롬을 화면 없이 띄워 사람이 보는 것처럼 다 그린 뒤 읽는다.
+# 크롬이 없는 곳(GitHub Actions 등)에선 조용히 건너뜀. OK·NH·애큐온·KB는 이렇게 해도 금리가 안 나와 뺐다(화면 없는 크롬 차단 가능성 → 우회 안 함).
+SB_HL = ("goryosb.co.kr", "yegaramsb.co.kr", "sb.koreainvestment.com", "prsb.co.kr", "shinhansavings.com")
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+def _chrome_text(u):
+    import subprocess, tempfile, shutil
+    d = tempfile.mkdtemp(prefix="sbhl-")
+    try:
+        r = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={d}",
+                            "--virtual-time-budget=12000", "--dump-dom", u], capture_output=True, timeout=60)
+        return _html_text(r.stdout.decode("utf-8", "ignore"))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
 def sb_refresh(base):
     """지난 목록(base) 중 허용 은행 상품의 페이지에서 최고금리가 그대로인지 본다. 그대로면 at을 지금으로(sbv=1).
     금리가 달라 보이면 잘못 읽을 위험이 있어 갱신하지 않고 경고만 남긴다(사이트엔 옛 값 + '며칠 전 값' 표시가 그대로)."""
     now, out, cache = int(time.time()), [], {}
+    # 크롬으로 그릴 페이지는 3개씩 동시에 미리 받아 둔다(하나에 10~15초)
+    hu = sorted({(x.get("url") or "").strip() for x in base
+                 if any(urllib.parse.urlparse((x.get("url") or "").strip()).netloc.lower().endswith(d) for d in SB_HL)})
+    if hu and os.path.exists(CHROME):
+        from concurrent.futures import ThreadPoolExecutor
+        def get(u):
+            try: return u, _chrome_text(u)
+            except Exception as e: print(f"[rate.py] 크롬 읽기 실패 {urllib.parse.urlparse(u).netloc}: {type(e).__name__}", file=sys.stderr); return u, None
+        with ThreadPoolExecutor(3) as ex:
+            cache.update({u: t for u, t in ex.map(get, hu) if t is not None})
     for x in base:
         u = (x.get("url") or "").strip()
         host = urllib.parse.urlparse(u).netloc.lower()
-        if not u.startswith("http") or not any(host.endswith(d) for d in SB_OK): continue
+        hl = any(host.endswith(d) for d in SB_HL)
+        if not u.startswith("http") or not (hl or any(host.endswith(d) for d in SB_OK)): continue
+        if hl and not os.path.exists(CHROME): continue
         try:
-            if u not in cache: cache[u] = _page_text(u)
+            if u not in cache: cache[u] = _chrome_text(u) if hl else _page_text(u)
             t = cache[u]
         except Exception as e:
             print(f"[rate.py] {x.get('bank')} 건너뜀: 홈페이지 {type(e).__name__}", file=sys.stderr); continue
