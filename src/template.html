@@ -1430,6 +1430,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div class="presets rt-ck" id="rtCk"></div>
     <div class="earn-opts" id="rtOpts"><label class="earn-chk"><input type="checkbox" id="rtTgt" checked>청년·군인 등 대상 제한 상품 숨기기</label><label class="earn-chk"><input type="checkbox" id="rtBiz">법인·모임 통장 포함</label></div>
     <div id="rtRows" class="er-list"></div>
+    <div id="rtLk"></div>
     <p class="hint" id="rtNote" style="margin-top:12px"></p>
   </section>
 </div>
@@ -1441,6 +1442,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div class="rt-evf" id="cxF"><div class="field"><span>거래소</span><div class="seg" id="cxX"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="업비트" aria-pressed="false"><i class="xd" style="--xc:#1763d8"></i>업비트</button><button type="button" data-v="빗썸" aria-pressed="false"><i class="xd" style="--xc:#f37321"></i>빗썸</button><button type="button" data-v="고팍스" aria-pressed="false"><i class="xd" style="--xc:#12a08a"></i>고팍스</button><button type="button" data-v="디지털엑스" aria-pressed="false"><i class="xd" style="--xc:#6b4bd8"></i>디지털엑스</button></div></div><div class="field"><span>받는 방식</span><div class="seg" id="cxHow"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="입금" aria-pressed="false">입금</button><button type="button" data-v="거래금액" aria-pressed="false">거래 금액</button><button type="button" data-v="선착순" aria-pressed="false">선착순</button><button type="button" data-v="전원" aria-pressed="false">모두 지급</button><button type="button" data-v="추첨" aria-pressed="false">추첨</button><button type="button" data-v="랭킹" aria-pressed="false">랭킹</button><button type="button" data-v="에어드랍" aria-pressed="false">에어드랍</button></div></div><div class="field"><span>정렬</span><div class="seg" id="cxSort"><button type="button" data-v="tot" aria-pressed="true">경품 큰 순</button><button type="button" data-v="end" aria-pressed="false">마감 순</button></div></div></div>
     <div class="rt-evf" id="rtEvF"><label class="field"><span>증권사</span><select id="rtEvCo"><option value="">전체</option></select></label><div class="field"><span>분야</span><div class="presets" id="rtEvCat"></div></div><div class="field"><span>대상</span><div class="seg" id="rtEvTgt"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="신규" aria-pressed="false">신규</button><button type="button" data-v="기존" aria-pressed="false">기존</button></div></div><div class="field"><span>받는 방식</span><div class="seg" id="rtEvHow"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="전원" aria-pressed="false">모두 지급</button><button type="button" data-v="선착순" aria-pressed="false">선착순</button><button type="button" data-v="추첨" aria-pressed="false">추첨</button><button type="button" data-v="?" aria-pressed="false">확인 필요</button></div></div><label class="earn-chk"><input type="checkbox" id="rtEvAmt">혜택 금액 적힌 것만</label></div>
     <div id="evRows" class="er-list"></div>
+    <div id="evLk"></div>
     <p class="hint" id="evNote" style="margin-top:12px"></p>
   </section>
 </div>
@@ -1477,6 +1479,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     </details>
     <div class="earn-opts"><label class="earn-chk"><input type="checkbox" id="cdHi" checked>연회비 10만원 넘는 카드만 있는 이벤트 빼기</label><label class="earn-chk" id="cdCanL" hidden><input type="checkbox" id="cdCan" checked>지금 참여 못 하는 카드사 빼기</label></div>
     <div id="cdRows" class="er-list"></div>
+    <div id="cdLk"></div>
     <p class="hint" style="margin-top:12px"><span id="cdSrc"></span>카드고릴라·뱅크샐러드·아정당의 공개 이벤트 안내와, 네이버 카드검색에 실린 카드사 홈페이지 단독 행사(대부분 첫해 연회비 돌려주기)를 매시간 읽어요. 같은 카드사라도 채널마다 금액·조건이 달라서, 카드사마다 <b>받는 돈 − 가장 싼 대상 카드 연회비</b>가 가장 큰 채널을 위에 올려요. 금액·기간은 원문에서 그대로 찾은 것만 보여 주고, 못 찾으면 "원문 확인"으로 둬요. 광고의 "최대 OO만원"은 해외·고액 이용까지 다 채운 값이라 따로 적었어요. 네이버페이(로그인 필요)·카카오페이·토스(앱 안에서만 보임) 이벤트는 공개 페이지가 없어 못 읽어요. 신청 전에 원문을 꼭 다시 확인하세요.</p>
   </section>
   <section class="card" id="cdOwn" hidden>
@@ -1487,7 +1490,8 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
       <div class="field"><span>정렬</span><div class="seg" id="ceSort" style="white-space:nowrap"><button type="button" data-v="amt" aria-pressed="true">금액 큰 순</button><button type="button" data-v="end" aria-pressed="false">마감 임박</button></div></div>
       <label class="earn-chk"><input type="checkbox" id="ceAmt" checked>금액이 적힌 것만</label><label class="earn-chk"><input type="checkbox" id="ceFin" checked>무이자 할부·대출·보험 안내 빼기</label></div>
     <div id="ceRows" class="er-list"></div>
-    <p class="hint" style="margin-top:12px">KB국민·삼성·현대·롯데·우리·하나·NH농협·BC(페이북) 공식 이벤트 게시판을 매시간 읽어요. 신한은 이벤트 목록이 있는 경로를 신한카드가 robots.txt로 막아 둬서 읽지 않아요. 대상(보유 회원·오래 안 쓴 회원·신규 발급)은 상세 페이지의 대상 문장으로 나누고, 상세를 아직 못 읽은 건 제목으로 나눠요(<b>제목 기준</b> 표시). 금액은 제목·본문에 적힌 "최대" 금액이라 실제로는 이용 금액 단계별로 덜 받을 수 있어요. 응모가 필요한 이벤트는 응모부터 해야 돼요.</p>
+    <div id="ceLk"></div>
+    <p class="hint" style="margin-top:12px">KB국민·현대·롯데·우리·하나·NH농협·BC(페이북) 공식 이벤트 게시판을 매시간 읽어요. 삼성은 자동 수집을 막아 둬서 읽지 않고, 신한은 이벤트 목록이 있는 경로를 신한카드가 robots.txt로 막아 둬서 읽지 않아요. 대상(보유 회원·오래 안 쓴 회원·신규 발급)은 상세 페이지의 대상 문장으로 나누고, 상세를 아직 못 읽은 건 제목으로 나눠요(<b>제목 기준</b> 표시). 금액은 제목·본문에 적힌 "최대" 금액이라 실제로는 이용 금액 단계별로 덜 받을 수 있어요. 응모가 필요한 이벤트는 응모부터 해야 돼요.</p>
   </section>
 </div>
 
@@ -4773,7 +4777,7 @@ window.EVU = (() => {
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const B = {삼성카드:['삼성','#1c3fa8'],현대카드:['현대','#23252b'],롯데카드:['롯데','#d8352a'],신한카드:['신한','#1a4fe0'],KB국민카드:['KB','#ffbf1f','#3d3000'],우리카드:['우리','#0a6cb4'],하나카드:['하나','#0a8a86'],NH농협카드:['NH','#1a9a4b'],IBK기업은행:['IBK','#1b5fb0'],'BC 바로카드':['BC','#e8404d'],
     한국투자증권:['한투','#7b5230'],KB증권:['KB','#ffbf1f','#3d3000'],미래에셋증권:['미래','#e8741c'],삼성증권:['삼성','#1c3fa8'],신한투자증권:['신한','#1a4fe0'],NH투자증권:['NH','#1a9a4b'],키움증권:['키움','#b5127a'],하나증권:['하나','#0a8a86'],DB증권:['DB','#12804f'],유안타증권:['유안타','#d9641e'],유진투자증권:['유진','#1667b7'],LS증권:['LS','#27458f'],현대차증권:['현대차','#123c6b'],다올투자증권:['다올','#5d3a94'],한화투자증권:['한화','#ee7626'],iM증권:['iM','#0aa39a'],우리투자증권:['우리','#0a6cb4'],교보증권:['교보','#1f6b4a'],대신증권:['대신','#1b8fc4'],메리츠증권:['메리츠','#d22a35'],
-    업비트:['업비트','#1763d8'],빗썸:['빗썸','#f37321'],고팍스:['고팍스','#12a08a'],디지털엑스:['디엑','#6b4bd8']};
+    토스뱅크:['토스','#1f5fe0'],카카오뱅크:['카카오','#ffe100','#3d3000'],업비트:['업비트','#1763d8'],빗썸:['빗썸','#f37321'],고팍스:['고팍스','#12a08a'],디지털엑스:['디엑','#6b4bd8']};
   const HC = ['#b8356a','#7a45c8','#2f62cc','#0b7796','#127a58','#8a5a12','#b8482a','#5b4fc0'];
   const brand = co => B[co] || [String(co).replace(/저축은행|은행|증권|투자|\(.*?\)/g, '').trim().slice(0, 2) || String(co).slice(0, 2), HC[[...String(co)].reduce((a, c) => a + c.charCodeAt(0), 0) % HC.length]];
   const tile = (co, rank) => { const b = brand(co); return '<div class="ec-t" aria-hidden="true" style="--bc:' + b[1] + (b[2] ? ';--bt:' + b[2] : '') + '">' + esc(b[0]) + (rank ? '<i>' + rank + '</i>' : '') + '</div>'; };
@@ -4806,7 +4810,16 @@ window.EVU = (() => {
   const paint = co => { const b = brand(co), dk = !!b[2], g = GR[co] || (dk ? [b[1], b[1], 'color-mix(in srgb,' + b[1] + ' 50%,#fff)'] : ['color-mix(in srgb,' + b[1] + ' 62%,#000)', 'color-mix(in srgb,' + b[1] + ' 80%,#000)', 'color-mix(in srgb,' + b[1] + ' 70%,#fff)']); return '--bc:' + b[1] + (dk ? ';--bt:' + b[2] : '') + ';--g1:' + g[0] + ';--g2:' + g[1] + ';--g3:' + g[2]; };
   // 맨 위 큰 카드: L = [{k, co, big, n, end}]
   const top3 = L => L.length ? '<div class="ec-w' + (L.length === 1 ? ' one' : '') + '">' + L.map(o => '<button type="button" data-open="' + esc(o.k) + '" style="' + paint(o.co) + '"><span class="t"><b>' + esc(o.co) + '</b>' + (o.end ? '<span class="cv-d' + (left(o.end) <= 7 ? ' hot' : '') + '">' + (left(o.end) <= 0 ? '오늘 마감' : 'D-' + left(o.end)) + '</span>' : o.tag ? '<span class="cv-d">' + esc(o.tag) + '</span>' : '') + '</span><strong>' + o.big + '</strong><em>' + esc(String(o.n).length > 42 ? String(o.n).slice(0, 41) + '…' : o.n) + '</em></button>').join('') + '</div>' : '';
-  return {tile, dd, left, sum, row, strip, go, IC, paint, top3, brand};
+  // 회사가 자동 수집을 막아 둬서(robots.txt) 읽지 않는 곳: 공식 페이지 바로가기만 보여 준다(2026-12-22). [회사, 이름, 주소]
+  const LK = {
+    ev: [['한국투자증권', '진행 중 이벤트', 'https://www.truefriend.com/main/customer/notice/Event.jsp'], ['NH투자증권', '진행 중 이벤트', 'https://m.nhsec.com/customer/event/eventList'],
+      ['하나증권', '진행 중 이벤트', 'https://www.hanaw.com/corebbs5/eventNIng/list/list.cmd'], ['LS증권', '진행 중 이벤트', 'https://www.ls-sec.co.kr/customer/event/CustomerEvent.jsp?left_menu_no=1147&front_menu_no=391&parent_menu_no=1147']],
+    park: [['토스뱅크', '토스뱅크 통장 금리', 'https://www.tossbank.com/product-service/savings/account'], ['카카오뱅크', '세이프박스 금리', 'https://www.kakaobank.com/products/safeboxes']],
+    cma: [['한국투자증권', 'CMA 금리', 'https://securities.koreainvestment.com/mobile/asset/CmaInfo.jsp'], ['하나증권', 'CMA 금리', 'https://www.hanaw.com/main/finance/CMA/FP_040300_P.cmd']],
+    rp: [['한국투자증권', '외화 RP 금리', 'https://www.truefriend.com/main/mall/product/bond/foreign_rp.jsp']],
+    card: [['삼성카드', '진행 중 이벤트', 'https://www.samsungcard.com/personal/event/ing/UHPPBE1401M0.jsp']]};
+  const links = k => LK[k] ? '<h3 class="cv-h">직접 확인할 곳</h3><p class="hint" style="margin:0 0 10px">자동 수집을 막아 둔 회사라 위 목록에 없어요. 누르면 공식 페이지가 열려요.</p><div class="cv-o">' + LK[k].map(([co, n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="' + paint(co) + '"><b>' + esc(co) + '</b><small>' + esc(n) + ' ↗</small></a>').join('') + '</div>' : '';
+  return {tile, dd, left, sum, row, strip, go, IC, paint, top3, brand, links};
 })();
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
@@ -5045,6 +5058,7 @@ function evRender(){
   if (!D) return;
   for (const b of $('evKind').children) b.setAttribute('aria-pressed', b.dataset.v === evK);
   $('cxF').hidden = evK !== 'cx'; $('rtEvF').hidden = evK !== 'sec'; if (evK === 'sec') evOpts();
+  $('evLk').innerHTML = evK === 'sec' ? window.EVU.links('ev') : '';
   $('evRows').innerHTML = (evK === 'cx' ? cxRows() : evRows()) || '<p class="hint">조건에 맞는 진행 중 이벤트가 없어요.</p>';
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   $('evAt').textContent = '코인 거래소 ' + (D.cx || []).length + ' · 증권사 ' + (D.ev || []).length + ' · ' + at + ' 수집';
@@ -5073,6 +5087,7 @@ function render(){
       ? stale(pk.filter(x => Date.now() / 1e3 - (x.at || 0) >= 86400), `저축은행 ${pk.length}개 중 ${pkF.length}개(${pkB}개 은행)는 오늘 은행 홈페이지에서 금리를 확인했어요. 나머지는 저축은행중앙회가 자동 접속을 막아 그때 값이에요(줄마다 '며칠 전 값' 표시).`)
       : stale(pk, '저축은행 금리는 저축은행중앙회가 자동 접속을 막아 그 뒤로 갱신이 멈췄어요. 지금 금리는 각 은행 앱에서 확인하세요.'))
     : view === 'cma' ? stale(D.cma, 'CMA 금리를 하루 넘게 새로 받지 못했어요.') : stale(D.rp, '달러 RP 금리를 하루 넘게 새로 받지 못했어요(주말·휴일엔 비어 있을 수 있어요).');
+  $('rtLk').innerHTML = window.EVU.links(view);
   $('rtRows').innerHTML = sb + (h || '<p class="hint">아직 모은 자료가 없어요.</p>');
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   $('rtAt').textContent = '저축은행 ' + (D.park || []).length + ' · 은행 ' + (D.bank || []).length + ' · CMA ' + (D.cma || []).length + ' · 달러 RP ' + (D.rp || []).length + ' · 이벤트 ' + (D.ev || []).length + ' · ' + at + ' 수집';
@@ -5412,6 +5427,7 @@ function render(){
     const L = ev.filter(x => !(hiOut && (fee(x) ?? 0) >= 10) && !(canOnly && LOG.length && elig(x).s === 'no')).sort((a, b) => a.co.localeCompare(b.co) || (b.cash != null) - (a.cash != null) || net(b) - net(a));
     h = L.map(x => row(x, '', x._k, null)).join('');
   }
+  $('cdLk').innerHTML = window.EVU.links('card');
   $('cdRows').innerHTML = h || '<p class="hint">아직 모은 자료가 없어요.</p>';
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   const n = s => D.ev.filter(x => x.src === s).length;
@@ -5575,6 +5591,7 @@ function render(){
     return U.row({k, open: o, co: x.co, name: esc(x.title), sub: esc(x.co) + ' · ' + per, end: x.end, tags: tg, big: x.amt ? '<small style="margin:0">최대</small>' + m(x.amt) : '',
       more: () => (x.sub ? '<p style="margin:0 0 8px">' + esc(x.sub) + '</p>' : '') + U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
   }).join('');
+  $('ceLk').innerHTML = window.EVU.links('card');
   $('ceRows').innerHTML = h || '<p class="hint">조건에 맞는 이벤트가 없어요.</p>';
   const at = D.cev_t ? new Date(D.cev_t * 1000 + 9*3600e3).toISOString().slice(5,16).replace('T',' ').replace('-', '/') : '';
   $('ceAt').textContent = cos.length + '개 카드사 · ' + all.length + '건 중 ' + L.length + '건' + (at ? ' · ' + at + ' 수집' : '');
