@@ -238,7 +238,7 @@ def main(path):
     # 해외(GitHub)에서 막힌 회사는 맥미니가 한국 회선으로 받아 올린 kr.json(3시간 이내)으로 채운다
     kr_age = None
     try:
-        kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json")))
+        kr = json.load(open(os.path.join(os.environ["PRIV_DIR"], "kr.json")))
         kr_age = now - kr.get("t", 0)
         if kr_age < 3 * 3600:
             for k in ("bank", "cma", "rp", "ev"):
@@ -307,7 +307,7 @@ def main(path):
         if v: res[k] = v
     # 이벤트 요약(sm): 맥미니가 새로 읽은 것(kr.json의 evs) → 없으면 지난번 것을 이어 쓴다. 한 번 읽은 이벤트는 다시 읽지 않는다
     sm = {x["url"]: x["sm"] for k in ("ev", "cx") for x in old.get(k, []) if x.get("url") and "sm" in x}
-    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json"))).get("evs") or [] if x["sm"].get("v", 0) >= (sm.get(x["url"]) or {}).get("v", 0)})
+    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.environ["PRIV_DIR"], "kr.json"))).get("evs") or [] if x["sm"].get("v", 0) >= (sm.get(x["url"]) or {}).get("v", 0)})
     except Exception as e: print(f"이벤트 요약 못 읽음: {e}", file=sys.stderr)
     for k in ("ev", "cx"):
         for x in res.get(k, []):

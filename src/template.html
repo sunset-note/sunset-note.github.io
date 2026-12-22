@@ -1,11 +1,4 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
-<script>
-// 옛 주소에서 넘어온 기기 기록(#mv=)을 받는다. 이미 연동된 기기는 덮어쓰지 않는다
-(function(){ const m = location.hash.match(/^#mv=([A-Za-z0-9_-]+)$/); if (!m) return;
-  try { if (!localStorage.getItem('sync-id')) { const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-    for (const k in d) if (typeof d[k] === 'string') localStorage.setItem(k, d[k]); } } catch (e) { alert('기록을 옮기지 못했어요: ' + e.message); }
-  history.replaceState(null, '', location.pathname + '#today'); })();
-</script>
 <title>sunset의 투자노트</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -3902,7 +3895,7 @@ function ui(){
   $('syncState').textContent = sid ? (err ? err : `연동 중 · 마지막 동기화 ${hm(last)}`) : '연동 안 함';
   $('syncBody').innerHTML = sid
     ? `<p style="margin:0 0 8px">다른 기기(폰)에서 아래 링크를 한 번 열면 같은 기록을 보게 됩니다.</p>
-       <div class="presets"><button type="button" data-a="copy">연동 링크 복사</button><button type="button" data-a="gs">캘린더 스크립트 복사</button><button type="button" data-a="now">지금 동기화</button><button type="button" data-a="off">이 기기 연동 해제</button></div>`
+       <div class="presets"><button type="button" data-a="copy">연동 링크 복사</button><button type="button" data-a="now">지금 동기화</button><button type="button" data-a="off">이 기기 연동 해제</button></div>`
     : `<p style="margin:0 0 8px">기록이 가장 많은 기기(지금 입력해 둔 컴퓨터)에서 '연동 시작'을 누르고, 나오는 링크를 폰에서 한 번 여세요. 폰에 있던 기록은 컴퓨터 기록으로 바뀝니다.</p>
        <div class="presets"><button type="button" data-a="start">연동 시작</button></div>`;
 }
@@ -3914,7 +3907,6 @@ $('syncBody').addEventListener('click', async e => {
     put('sync-id', sid); put('sync-ver', String(Date.now())); await push();
   }
   if (a.dataset.a === 'copy') { try { await navigator.clipboard.writeText(link()); $('syncState').textContent = '링크를 복사했습니다. 폰으로 보내서(나에게 카톡 등) 한 번 여세요.'; } catch(err) { prompt('아래 링크를 복사하세요', link()); } return; }
-  if (a.dataset.a === 'gs') { try { await navigator.clipboard.writeText($('calGs').textContent.trim().replace('__KEY__', sid)); $('syncState').textContent = '복사했어요. script.google.com의 기존 캘린더 스크립트를 전부 지우고 붙여넣은 뒤 저장하세요. 연동키가 들어 있으니 남에게 보여 주지 마세요.'; } catch(err) { $('syncState').textContent = '복사하지 못했어요.'; } }
   if (a.dataset.a === 'now') { await pull(true); await push(); }
   if (a.dataset.a === 'off') { if (!confirm('이 기기의 연동을 끌까요? 기록은 이 기기에 그대로 남습니다.')) return; sid = null; try { LS.removeItem('sync-id'); } catch(err) {} }
   ui();
@@ -5174,6 +5166,7 @@ const SKIP = /청구|환수|자동 ?출금|→|예\)|예시|중복 (?:적용|참
 // → [{k, since, n, t, alt}] k: use 결제이력 · close 탈회이력 · rejoin 탈회 후 경과 · hold 보유이력 · first 처음 · ev 다른 이벤트 혜택 · anyNew 올해 다른 신용카드 발급
 function parse(x){
   if (x._c) return x._c;
+  if (x.cdn) return (x._c = x.cdn);   // 공개 자료에는 원문 대신 빌드 때 읽은 조건만 있다(card_pub.mjs)
   const out = [], seen = new Set();
   const lines = String(x.sum || '').split(/\n|(?<=[다요음])\.\s+/).map(s => s.trim()).filter(Boolean);
   const nhAlt = x.co === 'NH농협카드' && lines.some(l => /기존 신용카드 보유 고객은/.test(l));
@@ -5277,6 +5270,7 @@ const TODO = [
   ['phone', '응모할 때 카드사에 등록된 이름·휴대폰번호 그대로 입력', /등록된 (?:휴대폰|휴대전화)번호와 동일|등록된 정보와 다른 경우/],
 ];
 function todo(x){
+  if (x.todo) return x.todo;
   const s = String(x.sum || ''), out = [];
   for (const [id, t, re] of TODO){
     const lines = s.split('\n').filter(l => re.test(l));
@@ -5375,7 +5369,7 @@ function row(x, i, k, others){
     { const td = CDN.todo(x), E = elig(x);
       h += '<b>꼭 해야 할 일 (원문에서 읽음)</b>' + (td.length ? '<ul style="margin:4px 0 8px;padding-left:18px">' + td.map(o => '<li' + (o.keep ? ' style="color:var(--down,#c62828)"' : '') + '>' + esc(o.t) + (o.opt ? ' <span class="hint">— 하면 추가 혜택(필수 아님)</span>' : '') + (o.id === 'rev' && !o.opt ? ' <span class="hint">— 리볼빙은 수수료가 큰 빚이에요. 결제는 항상 전액 결제로 하고, 혜택 받은 뒤 해지</span>' : '') + '</li>').join('') + '</ul>' : '<p class="hint" style="margin:4px 0 8px">동의·응모 조건을 원문에서 못 읽었어요. 원문을 꼭 보세요.</p>');
       h += '<b>참여 대상</b>' + (E.list.length ? '<div class="rt-tags" style="margin:5px 0 12px">' + E.list.map(o => '<span' + (LOG.length ? ' class="' + (o.r.s === 'ok' ? 'cl-ok' : o.r.s === 'no' ? 'cl-no' : '') + '"' : ' style="color:var(--ink)"') + '>' + (LOG.length ? (o.r.s === 'ok' ? '✓ ' : o.r.s === 'no' ? '✕ ' : '? ') : '') + esc(CDN.NAME[o.c.k] + (['use', 'close', 'hold', 'ev'].includes(o.c.k) ? (o.c.since ? ' · ' + o.c.since.slice(2).replace(/-/g, '.') + ' 이후' : o.c.n ? ' · 최근 ' + o.c.n + '개월' : ' · 기간 안 적힘(예전 것도 해당될 수 있음)') : '')) + '</span>').join('') + '</div>' : '<p class="hint" style="margin:4px 0 8px">대상 조건을 원문에서 못 읽었어요. 원문을 꼭 보세요.</p>')
-        + '<details style="margin:0 0 10px"><summary style="cursor:pointer"><b>조건 원문·연회비·다른 채널 자세히</b></summary>' + (E.list.length ? '<ul style="margin:4px 0 8px;padding-left:18px;list-style:none">' + E.list.map(o => '<li style="margin:3px 0"><span class="' + (o.r.s === 'ok' ? 'cl-ok' : o.r.s === 'no' ? 'cl-no' : '') + '">' + (o.r.s === 'ok' ? '✓' : o.r.s === 'no' ? '✕' : '?') + '</span> ' + esc(CDN.NAME[o.c.k]) + (o.c.alt ? ' <span class="hint">(여러 경로 중 하나)</span>' : '') + (LOG.length ? ' <span class="hint">— ' + esc(o.r.why) + '</span>' : '') + '<div class="hint" style="margin:1px 0 0 16px">“' + esc(o.c.t) + '”</div></li>').join('') + '</ul>' : '');
+        + '<details style="margin:0 0 10px"><summary style="cursor:pointer"><b>조건·연회비·다른 채널 자세히</b></summary>' + (E.list.length ? '<ul style="margin:4px 0 8px;padding-left:18px;list-style:none">' + E.list.map(o => '<li style="margin:3px 0"><span class="' + (o.r.s === 'ok' ? 'cl-ok' : o.r.s === 'no' ? 'cl-no' : '') + '">' + (o.r.s === 'ok' ? '✓' : o.r.s === 'no' ? '✕' : '?') + '</span> ' + esc(CDN.NAME[o.c.k]) + (o.c.alt ? ' <span class="hint">(여러 경로 중 하나)</span>' : '') + (LOG.length ? ' <span class="hint">— ' + esc(o.r.why) + '</span>' : '') + '</li>').join('') + '</ul>' : '');
     }
     h += '<table>'
       + (x.base ? '<tr><td>받는 조건</td><td>' + esc(x.base) + (x.plus ? ' <span class="hint">(+' + m(x.plus) + '은 추가 조건)</span>' : '') + '</td></tr>' : '')
@@ -5385,7 +5379,7 @@ function row(x, i, k, others){
     if (others && others.length) h += '<b>다른 채널 같은 카드사</b><ul style="margin:4px 0 8px;padding-left:18px">' + others.map(y => '<li>' + esc(y.src) + ' · ' + esc(y.title) + ' — ' + (y.refund ? (y.spend ? m(y.spend) + ' 쓰면 ' : '') + '첫해 연회비 ' + m(y.cash) + ' 돌려받음' : y.cash != null ? m(y.spend) + ' 쓰면 ' + (y.upto ? '최대 ' : '') + m(got(y)) + (fee(y) != null ? ' (연회비 ' + m(fee(y)) + '~)' : '') : esc(y.head)) + ' <a href="' + esc(y.url) + '" target="_blank" rel="noopener">원문</a></li>').join('') + '</ul>';
     const ck = (x.chk || []).filter(c => ['12개월 내 해지 시 환수', '할부 이용', '간편결제 조건', '연회비·세부 조건 원문 확인'].includes(c));
     if (ck.length) h += '<b>그 밖에 확인</b><ul style="margin:4px 0 8px;padding-left:18px">' + ck.map(c => '<li>' + esc(c) + (c === '리볼빙 신청' ? ' — 리볼빙은 수수료가 큰 빚이에요. 받은 뒤 바로 해지할 수 있는지 확인' : c === '카드론 이용동의' ? ' — 대출을 받는 게 아니라 이용 동의만. 혜택 받은 뒤 철회 가능 여부 확인' : c === '12개월 내 해지 시 환수' ? ' — 1년 안에 해지하면 받은 돈을 돌려줘야 해요' : c === '직전 6개월 무실적' ? ' — 최근 6개월 그 카드사 신용카드를 안 쓴 사람만' : '') + '</li>').join('') + '</ul>';
-    h += '</details><details><summary style="cursor:pointer">안내문 전체 보기</summary><div style="white-space:pre-wrap;font-size:12.5px;max-height:320px;overflow:auto;margin-top:6px">' + esc(x.sum) + '</div></details>'
+    h += '</details>'
       + '<p class="hint" style="margin:8px 0">🔎 신청 전에 <a href="https://search.naver.com/search.naver?query=' + encodeURIComponent(x.co + ' 신규 발급 캐시백 이벤트') + '" target="_blank" rel="noopener">네이버 검색</a>과 카카오페이·네이버페이 앱의 카드 이벤트도 확인해 보세요. 거기에만 있는 행사가 더 클 때가 있어요.</p>'
       + '<p style="margin:8px 0 0">' + U.go(x.url, x.src + '에서 원문 보기') + ' &nbsp;<button type="button" class="linkbtn" data-log="' + esc(x._k) + '" style="border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:0">이 이벤트 참여 기록하기</button></p>';
     return h;
@@ -5660,17 +5654,3 @@ window.opsShow = show;
 if (!$('tab-ops').hidden) show();
 })();
 </script>
-<script>
-// 옛 공개 주소에서만: 새 비공개 주소로 옮기는 안내(내 기기에만 보임). 옛 주소를 닫으면 지운다
-(function(){ if (location.hostname !== 'sunset-note.github.io' || !localStorage.getItem('sync-id')) return;
-  const N = 'https://sunset-site.ghlckd01.workers.dev/', d = document.createElement('div');
-  d.style.cssText = 'margin:12px 16px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#5b3fcb,#b0389b);color:#fff;font:600 15px/1.6 sans-serif';
-  const bt = 'display:inline-block;margin:10px 8px 0 0;padding:10px 14px;border-radius:12px;background:#fff;color:#5b3fcb;font-weight:800;text-decoration:none';
-  d.innerHTML = '사이트를 비공개 주소로 옮기고 있어요. 이 기기에서 순서대로 눌러 주세요.<br><a style="' + bt + '" target="_blank" rel="noopener" href="' + N + '">① 새 주소 로그인</a><a style="' + bt + '" id="mvGo" href="#">② 내 기록 옮기기</a>';
-  document.querySelector('.tabs').after(d);
-  d.querySelector('#mvGo').onclick = e => { e.preventDefault(); const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); }
-    let s = ''; for (const c of new TextEncoder().encode(JSON.stringify(o))) s += String.fromCharCode(c);
-    location.href = N + '#mv=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-})();
-</script>
-<script type="text/plain" id="calGs">__CALGS__</script>

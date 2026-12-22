@@ -212,7 +212,7 @@ def cardev(old, path):
     L = ev_card.collect()
     fresh = bool(L)   # 이번 실행(GitHub)이나 3시간 안의 맥미니 값에서 실제로 받은 게 있어야 '수집 시각'을 새로 찍는다
     try:
-        kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json")))
+        kr = json.load(open(os.path.join(os.environ["PRIV_DIR"], "kr.json")))
         if time.time() - kr.get("t", 0) < 3 * 3600:
             have = {x["co"] for x in L}
             add = [x for x in kr.get("cev") or [] if x["co"] not in have]
@@ -254,7 +254,7 @@ def main(path):
     # 맥미니가 만든 이벤트 요약(ev_sum.py)을 붙인다
     import os
     sm = {x["url"]: x["sm"] for x in old.get("cev") or [] if "sm" in x}
-    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), "kr.json"))).get("evs") or [] if x["sm"].get("v", 0) >= (sm.get(x["url"]) or {}).get("v", 0)})
+    try: sm.update({x["url"]: x["sm"] for x in json.load(open(os.path.join(os.environ["PRIV_DIR"], "kr.json"))).get("evs") or [] if x["sm"].get("v", 0) >= (sm.get(x["url"]) or {}).get("v", 0)})
     except Exception as e: print(f"[card] 이벤트 요약 못 읽음: {e}", file=sys.stderr)
     for x in cev or []:
         if x.get("url") in sm: x["sm"] = sm[x["url"]]

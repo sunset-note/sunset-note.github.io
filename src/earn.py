@@ -368,7 +368,7 @@ def collect():
 def from_kr(path, name, now):
     import os
     try:
-        kr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(path)), 'kr.json')))
+        kr = json.load(open(os.path.join(os.environ['PRIV_DIR'], 'kr.json')))
         if now - kr.get('t', 0) < 3 * 3600 and kr.get(name):
             seen, uniq = set(), []
             for it in kr[name]:

@@ -455,7 +455,7 @@ def collect():
     import os
     if not os.environ.get("GITHUB_ACTIONS"):   # 맥미니(kr.py): 사이트에 이미 있는 상세는 다시 쓰고 새로 생긴 것만 읽는다
         try:
-            with open(os.path.join(os.environ["SITE_DIR"], "card.json"), encoding="utf-8") as r:
+            with open(os.path.join(os.environ["PRIV_DIR"], "card.json"), encoding="utf-8") as r:
                 known = {x["url"]: x for x in json.loads(r.read()).get("cev") or []}
         except Exception: known = {}
         enrich(out, known, cap=200)
