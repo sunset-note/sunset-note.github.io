@@ -3902,7 +3902,7 @@ function ui(){
   $('syncState').textContent = sid ? (err ? err : `연동 중 · 마지막 동기화 ${hm(last)}`) : '연동 안 함';
   $('syncBody').innerHTML = sid
     ? `<p style="margin:0 0 8px">다른 기기(폰)에서 아래 링크를 한 번 열면 같은 기록을 보게 됩니다.</p>
-       <div class="presets"><button type="button" data-a="copy">연동 링크 복사</button><button type="button" data-a="now">지금 동기화</button><button type="button" data-a="off">이 기기 연동 해제</button></div>`
+       <div class="presets"><button type="button" data-a="copy">연동 링크 복사</button><button type="button" data-a="gs">캘린더 스크립트 복사</button><button type="button" data-a="now">지금 동기화</button><button type="button" data-a="off">이 기기 연동 해제</button></div>`
     : `<p style="margin:0 0 8px">기록이 가장 많은 기기(지금 입력해 둔 컴퓨터)에서 '연동 시작'을 누르고, 나오는 링크를 폰에서 한 번 여세요. 폰에 있던 기록은 컴퓨터 기록으로 바뀝니다.</p>
        <div class="presets"><button type="button" data-a="start">연동 시작</button></div>`;
 }
@@ -3914,6 +3914,7 @@ $('syncBody').addEventListener('click', async e => {
     put('sync-id', sid); put('sync-ver', String(Date.now())); await push();
   }
   if (a.dataset.a === 'copy') { try { await navigator.clipboard.writeText(link()); $('syncState').textContent = '링크를 복사했습니다. 폰으로 보내서(나에게 카톡 등) 한 번 여세요.'; } catch(err) { prompt('아래 링크를 복사하세요', link()); } return; }
+  if (a.dataset.a === 'gs') { try { await navigator.clipboard.writeText($('calGs').textContent.trim().replace('__KEY__', sid)); $('syncState').textContent = '복사했어요. script.google.com의 기존 캘린더 스크립트를 전부 지우고 붙여넣은 뒤 저장하세요. 연동키가 들어 있으니 남에게 보여 주지 마세요.'; } catch(err) { $('syncState').textContent = '복사하지 못했어요.'; } }
   if (a.dataset.a === 'now') { await pull(true); await push(); }
   if (a.dataset.a === 'off') { if (!confirm('이 기기의 연동을 끌까요? 기록은 이 기기에 그대로 남습니다.')) return; sid = null; try { LS.removeItem('sync-id'); } catch(err) {} }
   ui();
@@ -5672,3 +5673,4 @@ if (!$('tab-ops').hidden) show();
     location.href = N + '#mv=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 })();
 </script>
+<script type="text/plain" id="calGs">__CALGS__</script>
