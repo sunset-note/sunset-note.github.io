@@ -295,8 +295,12 @@ def hmsec():
     lst = base + "/main/usage-guide/announcements-events/events/events-ing/event-ing-list"
     today = _today()
     body = json.dumps({"rqstNcs": 0, "cnscIqryCndtVal": "", "PMTN_NM": "", "IQRY_CLF_V1": "1"}).encode()
-    j = json.loads(_get(base + "/api/v2/event/exposure-list", data=body,
-                        headers={"Content-Type": "application/json", "Referer": lst}))
+    raw = _get(base + "/api/v2/event/exposure-list", data=body,
+               headers={"Content-Type": "application/json", "Referer": lst})
+    # 홈페이지 전체 점검 때는 어느 주소든 안내 페이지(HTML)를 준다(2026-12-20 긴급 점검) → 실패가 아니라 점검으로 남긴다
+    if raw.lstrip().startswith("<") and re.search(r"서비스\s*일시\s*중단|긴급\s*점검", raw):
+        raise RuntimeError("점검 중(홈페이지 일시 중단 안내)")
+    j = json.loads(raw)
     rows = ((j.get("data") or {}).get("result") or {}).get("RSPN1_OGRD")
     if rows is None:
         raise ValueError("exposure-list 응답 형식 변경")
