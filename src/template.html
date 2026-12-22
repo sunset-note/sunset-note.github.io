@@ -2452,7 +2452,7 @@ function show(name){
   if (name === 'rate' && window.rateShow) window.rateShow();
   if (name === 'event' && window.eventShow) window.eventShow();
   if (name === 'card' && window.cardShow) window.cardShow();
-  if (name === 'ops' && window.opsShow) window.opsShow();
+  if (name === 'ops') { if (window.opsShow) window.opsShow(); else setTimeout(() => { if (!window.opsShow && location.hash === '#ops') location.hash = 'today'; }, 0); }   // 남의 기기에서 #ops를 직접 쳐도 오늘 탭으로
 }
 let first = location.hash.slice(1);
 if (first.startsWith('setup=')) first = 'ipo';
@@ -5617,10 +5617,11 @@ if (location.hash === '#cardev') window.cardKind('own');
 if (!$('tab-card').hidden && cdK === 'own') load();
 })();
 
-// ---- 운영 ---- 주인 기기에만: status.json(수집·빌드 단계), GitHub 빌드 기록·커밋, 워커 /health
+// ---- 운영 ---- 연동된 주인 기기에만: 수집·빌드 기록은 공개 파일이 아니라 중계 서버 /ops/<연동키>에서 받는다
 (function(){
 const $ = id => document.getElementById(id);
-if (!(window.isOwnDevice && window.isOwnDevice())) { if (!$('tab-ops').hidden) location.hash = 'today'; return; }
+const sid = localStorage.getItem('sync-id');
+if (!sid || !(window.isOwnDevice && window.isOwnDevice())) { if (!$('tab-ops').hidden) location.hash = 'today'; return; }
 $('opsLink').hidden = false;
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ago = s => { if (!s) return '없음'; const m = Math.round((Date.now() / 1000 - s) / 60); return m < 60 ? m + '분 전' : m < 48 * 60 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
@@ -5631,11 +5632,10 @@ let busy = false;
 async function show(){
   if (busy) return; busy = true;
   try {
-    const [st, h, runs, cm] = await Promise.all([
-      j('status.json?t=' + Date.now()).catch(() => ({})),
-      j('https://sunset-fx.ghlckd01.workers.dev/health').catch(() => null),
-      j('ops.json?t=' + Date.now()).then(o => o.runs).catch(() => null),
-      j('ops.json?t=' + Date.now()).then(o => o.commits).catch(() => null)]);
+    const [o, h] = await Promise.all([
+      j('https://sunset-fx.ghlckd01.workers.dev/ops/' + sid).catch(() => ({})),
+      j('https://sunset-fx.ghlckd01.workers.dev/health').catch(() => null)]);
+    const st = o.st || {}, runs = o.runs, cm = o.commits;
     const src = Object.values(st.src || {}), jobs = Object.entries(st.jobs || {});
     const okN = src.filter(x => x.ok).length, maintN = src.filter(x => !x.ok && x.maint && !x.blocked).length, blockN = src.filter(x => x.blocked).length, bad = src.filter(x => !x.ok && !x.maint);
     const lastRun = runs && runs.workflow_runs ? runs.workflow_runs.find(r => r.name === 'update') : null;
