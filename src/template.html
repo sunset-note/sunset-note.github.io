@@ -1441,8 +1441,8 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
     <div class="seg earn-tabs" id="evKind" style="margin-bottom:12px"><button type="button" data-v="cx" aria-pressed="true">코인 거래소</button><button type="button" data-v="sec" aria-pressed="false">증권사</button></div>
     <div class="rt-evf" id="cxF"><div class="field"><span>거래소</span><div class="seg" id="cxX"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="업비트" aria-pressed="false"><i class="xd" style="--xc:#1763d8"></i>업비트</button><button type="button" data-v="빗썸" aria-pressed="false"><i class="xd" style="--xc:#f37321"></i>빗썸</button><button type="button" data-v="고팍스" aria-pressed="false"><i class="xd" style="--xc:#12a08a"></i>고팍스</button><button type="button" data-v="디지털엑스" aria-pressed="false"><i class="xd" style="--xc:#6b4bd8"></i>디지털엑스</button></div></div><div class="field"><span>받는 방식</span><div class="seg" id="cxHow"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="입금" aria-pressed="false">입금</button><button type="button" data-v="거래금액" aria-pressed="false">거래 금액</button><button type="button" data-v="선착순" aria-pressed="false">선착순</button><button type="button" data-v="전원" aria-pressed="false">모두 지급</button><button type="button" data-v="추첨" aria-pressed="false">추첨</button><button type="button" data-v="랭킹" aria-pressed="false">랭킹</button><button type="button" data-v="에어드랍" aria-pressed="false">에어드랍</button></div></div><div class="field"><span>정렬</span><div class="seg" id="cxSort"><button type="button" data-v="tot" aria-pressed="true">경품 큰 순</button><button type="button" data-v="end" aria-pressed="false">마감 순</button></div></div></div>
     <div class="rt-evf" id="rtEvF"><label class="field"><span>증권사</span><select id="rtEvCo"><option value="">전체</option></select></label><div class="field"><span>분야</span><div class="presets" id="rtEvCat"></div></div><div class="field"><span>대상</span><div class="seg" id="rtEvTgt"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="신규" aria-pressed="false">신규</button><button type="button" data-v="기존" aria-pressed="false">기존</button></div></div><div class="field"><span>받는 방식</span><div class="seg" id="rtEvHow"><button type="button" data-v="" aria-pressed="true">전체</button><button type="button" data-v="전원" aria-pressed="false">모두 지급</button><button type="button" data-v="선착순" aria-pressed="false">선착순</button><button type="button" data-v="추첨" aria-pressed="false">추첨</button><button type="button" data-v="?" aria-pressed="false">확인 필요</button></div></div><label class="earn-chk"><input type="checkbox" id="rtEvAmt">혜택 금액 적힌 것만</label></div>
+    <div id="evLk" style="margin-bottom:14px"></div>
     <div id="evRows" class="er-list"></div>
-    <div id="evLk"></div>
     <p class="hint" id="evNote" style="margin-top:12px"></p>
   </section>
 </div>
@@ -4818,8 +4818,8 @@ window.EVU = (() => {
     cma: [['한국투자증권', 'CMA 금리', 'https://securities.koreainvestment.com/mobile/asset/CmaInfo.jsp'], ['하나증권', 'CMA 금리', 'https://www.hanaw.com/main/finance/CMA/FP_040300_P.cmd']],
     rp: [['한국투자증권', '외화 RP 금리', 'https://www.truefriend.com/main/mall/product/bond/foreign_rp.jsp']],
     card: [['삼성카드', '진행 중 이벤트', 'https://www.samsungcard.com/personal/event/ing/UHPPBE1401M0.jsp']]};
-  const links = k => LK[k] ? '<h3 class="cv-h">직접 확인할 곳</h3><p class="hint" style="margin:0 0 10px">자동 수집을 막아 둔 회사라 위 목록에 없어요. 누르면 공식 페이지가 열려요.</p><div class="cv-o">' + LK[k].map(([co, n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="' + paint(co) + '"><b>' + esc(co) + '</b><small>' + esc(n) + ' ↗</small></a>').join('') + '</div>' : '';
-  return {tile, dd, left, sum, row, strip, go, IC, paint, top3, brand, links};
+  const links = k => LK[k] ? '<h3 class="cv-h">직접 확인할 곳</h3><p class="hint" style="margin:0 0 10px">' + (k === 'ev' ? '자동 수집을 막아 둔 증권사예요. 목록에는 웹 검색으로 찾은 것만 있으니, 나머지는 눌러서 공식 페이지를 보세요.' : '자동 수집을 막아 둔 회사라 위 목록에 없어요. 누르면 공식 페이지가 열려요.') + '</p><div class="cv-o">' + LK[k].map(([co, n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="' + paint(co) + '"><b>' + esc(co) + '</b><small>' + esc(n) + ' ↗</small></a>').join('') + '</div>' : '';
+  return {tile, dd, left, sum, row, strip, go, IC, paint, top3, brand, links, LK};
 })();
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
@@ -5028,8 +5028,8 @@ function evRows(){
   return pk + (pk ? '<div class="ep-h all"><span>📋</span><b>전체 이벤트</b><small>마감이 빠른 순서</small></div>' : '') + head + L.slice(0, 400).map(x => {
     const per = (x.start ? x.start.slice(5).replace('-', '.') : '') + ' ~ ' + (x.end ? x.end.slice(5).replace('-', '.') : '');
     return U.row({k: x.co + x.title, open: open === x.co + x.title, co: x.co, name: esc(x.title), sub: esc(x.co) + ' · ' + per, end: x.end,
-      tags: [(U.IC[x.cat] || '📌') + ' ' + x.cat, x.tgt, x.how === '전원' ? {t: '모두 지급'} : x.how, x.apply ? '신청 필요' : '', evFake(x) ? {t: '⚠ ' + evFake(x)[3]} : x.amt >= 5e5 ? {t: '⚠ 최대 금액은 큰돈이나 추첨 조건'} : ''].filter(Boolean),
-      big: x.amt && !evFake(x) ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
+      tags: [(U.IC[x.cat] || '📌') + ' ' + x.cat, x.web ? {t: '🔎 검색으로 찾음'} : '', x.tgt, x.how === '전원' ? {t: '모두 지급'} : x.how, x.apply ? '신청 필요' : '', evFake(x) ? {t: '⚠ ' + evFake(x)[3]} : x.amt >= 5e5 ? {t: '⚠ 최대 금액은 큰돈이나 추첨 조건'} : ''].filter(Boolean),
+      big: x.amt && !evFake(x) ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => x.web ? (x.ben ? '<p style="margin:0 0 8px">' + esc(x.ben) + '</p>' : '') + '<p class="hint" style="margin:0 0 8px">웹 검색 결과를 AI가 줄여 적은 거라 틀리거나 바뀌었을 수 있어요. 신청 전에 공식 페이지에서 확인하세요.</p>' + U.go(U.LK.ev.find(l => l[0] === x.co)[2], x.co + ' 공식 이벤트') + ' ' + U.go(x.url, '찾은 곳') : U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
   }).join('');
 }
 function evOpts(){

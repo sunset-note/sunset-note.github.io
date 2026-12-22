@@ -411,7 +411,7 @@ def collect(ev=None, cards=None, cx=None, cap=40, sec=420):
     if sys.platform != "darwin": return []
     if ev is None:
         d = json.load(open(os.path.join(os.environ["SITE_DIR"], "rate.json"), encoding="utf-8"))
-        ev, cx, cards = d.get("ev") or [], d.get("cx") or [], _cards()
+        ev, cx, cards = [x for x in d.get("ev") or [] if not x.get("web")], d.get("cx") or [], _cards()
     t0, out, com = time.time(), [], {}
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
     new = lambda x: (x.get("sm") or {}).get("v") != V and x.get("url") and (x.get("end") or "9") >= today

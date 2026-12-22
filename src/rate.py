@@ -279,6 +279,9 @@ def main(path):
     for D in (got, old):
         for k, nm in NOBOT:
             if D.get(k): D[k] = [x for x in D[k] if x.get("bank" if k == "bank" else "co") != nm]
+    # 그 증권사들의 이벤트는 웹 검색으로 찾은 것(주 2회, ev_web_check.py가 검사)만 싣는다. 홈페이지는 읽지 않는다
+    try: got.setdefault("ev", []).extend(x for x in json.load(open(os.path.join(os.environ["PRIV_DIR"], "ev_web.json"), encoding="utf-8")) if x["end"] >= time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600)))
+    except Exception as e: print(f"검색 이벤트 못 읽음: {e}", file=sys.stderr)
     # 증권사 이벤트 받는 방식: 수집기가 못 정한 것 중 '신청하면 누구나 받는' 형태(수수료·금리·한도 우대, 조건 충족 지원금 등)는 전원으로
     ALL = re.compile(r"수수료.{0,10}(우대|할인|무료|0원|0%|면제)|우대\s*(수수료|금리|수익률)|한도.{0,6}우대|특판|캐시백|투자\s*지원금|조건\s*충족\s*시|구간별|1인\s*1회")
     for x in got.get("ev", []):
@@ -365,6 +368,9 @@ def record_sources(spath, got, fails, old, KIND):
         names |= {n for kk, n in NOBOT if kk == k}
         for nm in names:
             id_ = k + "|" + nm
+            if (k, nm) in NOBOT and nm in cnt:   # 검색으로 찾은 이벤트
+                src[id_] = st.mark(prev.get(id_), True, n=cnt[nm]); src[id_]["kind"] = KIND[k]; src[id_]["name"] = nm + " (웹 검색)"
+                continue
             if (k, nm) in NOBOT:
                 src[id_] = st.mark(prev.get(id_), False, "robots.txt 수집 금지 — 수집 안 함", maint=True); src[id_]["blocked"] = True
                 src[id_]["kind"] = KIND[k]; src[id_]["name"] = nm
