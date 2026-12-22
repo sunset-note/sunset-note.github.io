@@ -1,13 +1,14 @@
 #!/bin/bash
-# GitHub 자동 실행용 페이지 빌드: 시세·공모주 데이터를 새로 받아 index.html과 cal.json(캘린더 후보)을 만든다.
+# 페이지 빌드(맥미니 sunset-site/build_site.sh가 매시간 실행): 시세·공모주 데이터를 새로 받아 index.html과 cal.json(캘린더 후보)을 만든다.
 # 상태 파일(src/ipo_track.json, src/float_cache.json)도 갱신되므로 함께 커밋한다.
 set -e
 S="$(cd "$(dirname "$0")" && pwd)"; R="$(dirname "$S")"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cd "$T"
 # 운영 탭용: 단계 하나를 돌리고 성공·실패를 status.json에 남긴다(실패해도 빌드는 계속)
 run(){ n="$1"; shift; c=0; "$@" 2> "$T/err.txt" || c=$?; cat "$T/err.txt" >&2; python3 -I "$S/st.py" "$R/status.json" job "$n" "$c" "$T/err.txt" || true; return 0; }
-# 38커뮤니케이션은 해외 서버(GitHub)를 막아서 Cloudflare 중계로 받는다
-[ -n "$GITHUB_ACTIONS" ] && export FUND_BASE="https://sunset-fx.ghlckd01.workers.dev/f38/"
+# 국내 회선에서만 돌린다(38커뮤니케이션은 해외 서버를 막아 두었고, 우회하지 않는다)
+[ -n "$GITHUB_ACTIONS" ] && { echo "이 빌드는 맥미니에서만 돌립니다"; exit 1; }
+export SITE_DIR="$R"
 END=$(TZ=Asia/Seoul python3 -c "import datetime;print(datetime.date.today()-datetime.timedelta(1))")
 # 김프 시세·공모주(38)가 실패해도 아래 금리·예치·카드 수집은 계속 돈다. 둘 다 성공했을 때만 페이지를 다시 그린다(아니면 기존 index.html 유지)
 runc(){ n="$1"; shift; c=0; "$@" 2> "$T/err.txt" || c=$?; cat "$T/err.txt" >&2; python3 -I "$S/st.py" "$R/status.json" job "$n" "$c" "$T/err.txt" || true; return $c; }
@@ -44,7 +45,4 @@ fi
 # 함께 돌린 수집이 끝나길 기다렸다가 로그를 단계 순서대로 남긴다
 wait
 for id in mcap earn rate card; do cat "$T/out.$id" 2>/dev/null; cat "$T/err.$id" >&2 2>/dev/null; done
-[ -n "$GITHUB_ACTIONS" ] && [ -f "$S/kr_shares.json" ] && git -C "$R" add src/kr_shares.json || true
-# update.yml의 커밋 단계에 함께 들어가도록 미리 올려 둔다
-[ -n "$GITHUB_ACTIONS" ] && git -C "$R" add earn.json rate.json status.json card.json || true
 echo "빌드 완료: $END까지"

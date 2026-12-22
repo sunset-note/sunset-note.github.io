@@ -408,7 +408,8 @@ def warn(who, e):
     print(f"[rate_bank] {who} 건너뜀: {type(e).__name__}: {str(e)[:150]}", file=sys.stderr)
 
 
-BANKS = (("토스뱅크", toss), ("카카오뱅크", kakao), ("케이뱅크", kbank), ("SC제일은행", sc),
+# 토스뱅크(금리 API)·카카오뱅크는 robots.txt가 수집을 금지해 뺐다(2026-12-22)
+BANKS = (("케이뱅크", kbank), ("SC제일은행", sc),
          ("광주은행", kjb), ("경남은행", knb), ("전북은행", jb), ("제주은행", jeju), ("IBK기업은행", ibk))
 
 

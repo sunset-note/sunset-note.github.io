@@ -283,7 +283,7 @@ def woori():
                  cond="1인 1계좌, 잔액 구간별: " + cond, d=d, prot=True)]
 
 
-BROKERS = [mirae, kis, samsung, kb, shinhan, kiwoom, hanwha, daishin, hana, yuanta, woori]
+BROKERS = [mirae, samsung, kb, shinhan, kiwoom, hanwha, daishin, yuanta, woori]   # 한투·하나는 robots.txt 금지로 뺌(2026-12-22)
 
 
 def collect() -> list:

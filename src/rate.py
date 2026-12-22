@@ -71,8 +71,7 @@ def collect():
         return parking()
     except Exception as e:
         print(f"[rate.py] 저축은행 파킹통장 건너뜀: 공시 실패({str(e)[:80]}), 은행 홈페이지로 확인", file=sys.stderr)
-        base = json.loads(urllib.request.urlopen(urllib.request.Request(
-            "https://sunset-note.github.io/rate.json?t=%d" % time.time(), headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read()).get("park") or []
+        base = json.load(open(os.path.join(os.environ.get("SITE_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rate.json"), encoding="utf-8")).get("park") or []
         return sb_refresh(base)
 
 
@@ -276,6 +275,10 @@ def main(path):
                 if r and (k, r[0]) in fails: fails[(k, r[0])] = "국내에서도 실패: " + r[1]
     except Exception as e:
         print(f"kr.json 못 읽음: {e}", file=sys.stderr)
+    # robots.txt가 수집을 금지한 곳은 새 값·지난 값 모두 싣지 않는다
+    for D in (got, old):
+        for k, nm in NOBOT:
+            if D.get(k): D[k] = [x for x in D[k] if x.get("bank" if k == "bank" else "co") != nm]
     # 증권사 이벤트 받는 방식: 수집기가 못 정한 것 중 '신청하면 누구나 받는' 형태(수수료·금리·한도 우대, 조건 충족 지원금 등)는 전원으로
     ALL = re.compile(r"수수료.{0,10}(우대|할인|무료|0원|0%|면제)|우대\s*(수수료|금리|수익률)|한도.{0,6}우대|특판|캐시백|투자\s*지원금|조건\s*충족\s*시|구간별|1인\s*1회")
     for x in got.get("ev", []):
@@ -340,6 +343,10 @@ def fail_line(line, k, KIND):
 # 봇 차단이라 처음부터 우회하지 않기로 한 곳: 실패로 세지 않고 '수집 안 함'으로만 표시
 BLOCKED = {"키움증권": "봇 차단(Eversafe) — 우회하지 않아 수집 안 함", "메리츠증권": "봇 챌린지 — 우회하지 않아 수집 안 함"}
 
+# robots.txt가 수집을 금지한 곳(2026-12-22 주소별로 대조): 수집하지 않고 운영 탭에만 표시한다
+NOBOT = [("bank", "토스뱅크"), ("bank", "카카오뱅크"), ("cma", "한국투자증권"), ("cma", "하나증권"), ("rp", "한국투자증권"),
+         ("ev", "한국투자증권"), ("ev", "하나증권"), ("ev", "NH투자증권"), ("ev", "LS증권")]
+
 def record_sources(spath, got, fails, old, KIND):
     """status.json의 src: 분야별·회사별 성공(받은 개수)·실패(이유)와 연속 실패 횟수"""
     import importlib.util, os
@@ -355,8 +362,13 @@ def record_sources(spath, got, fails, old, KIND):
         names = set(cnt) | {n for (kk, n) in fails if kk == k}
         # 지난번엔 받았는데 이번엔 아무 말 없이 빠진 곳(이벤트는 진행 중인 게 없을 수 있어 제외)
         if k not in ("ev", "cx"): names |= {n.split("|", 1)[1] for n in prev if n.startswith(k + "|")}
+        names |= {n for kk, n in NOBOT if kk == k}
         for nm in names:
             id_ = k + "|" + nm
+            if (k, nm) in NOBOT:
+                src[id_] = st.mark(prev.get(id_), False, "robots.txt 수집 금지 — 수집 안 함", maint=True); src[id_]["blocked"] = True
+                src[id_]["kind"] = KIND[k]; src[id_]["name"] = nm
+                continue
             if nm in cnt: src[id_] = st.mark(prev.get(id_), True, n=cnt[nm])
             else:
                 err = fails.get((k, nm), "이번 수집에서 빠짐")

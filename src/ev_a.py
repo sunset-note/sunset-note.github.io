@@ -630,12 +630,10 @@ def _ev_kiwoom():
 
 # ================================================================ 집계
 BROKERS = [
-    ("한국투자증권", _ev_truefriend),
     ("KB증권", _ev_kb),
     ("미래에셋증권", _ev_miraeasset),
     ("삼성증권", _ev_samsung),
     ("신한투자증권", _ev_shinhan),
-    ("NH투자증권", _ev_nh),
     ("키움증권", _ev_kiwoom),
 ]
 

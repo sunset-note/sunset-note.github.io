@@ -1,4 +1,11 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
+<script>
+// 옛 주소에서 넘어온 기기 기록(#mv=)을 받는다. 이미 연동된 기기는 덮어쓰지 않는다
+(function(){ const m = location.hash.match(/^#mv=([A-Za-z0-9_-]+)$/); if (!m) return;
+  try { if (!localStorage.getItem('sync-id')) { const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    for (const k in d) if (typeof d[k] === 'string') localStorage.setItem(k, d[k]); } } catch (e) { alert('기록을 옮기지 못했어요: ' + e.message); }
+  history.replaceState(null, '', location.pathname + '#today'); })();
+</script>
 <title>sunset의 투자노트</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -1497,7 +1504,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <section class="card" style="margin-top:14px"><div class="head"><h2>수집 상태</h2><p class="hint" id="opsAt"></p></div><div id="opsSrc"></div>
     <p class="hint" style="margin-top:8px">GitHub(미국 서버)가 매시간 각 금융사 공식 페이지를 읽은 결과예요. 미국에서 막히는 곳은 맥미니(한국 회선)가 매시 5분에 받은 값으로 채워요. 실패한 곳은 지난번 값을 그대로 보여 줘요. 같은 곳이 3번 연속 실패하면 텔레그램으로 알려요(점검·영업시간 외는 안 셈).</p></section>
   <section class="card" style="margin-top:14px"><div class="head"><h2>빌드 단계</h2></div><div id="opsJobs"></div></section>
-  <section class="card" style="margin-top:14px"><div class="head"><h2>최근 빌드</h2><p class="hint">GitHub Actions</p></div><div id="opsRuns"></div></section>
+  <section class="card" style="margin-top:14px"><div class="head"><h2>최근 빌드</h2><p class="hint">맥미니</p></div><div id="opsRuns"></div></section>
   <section class="card" style="margin-top:14px"><div class="head"><h2>업데이트 내역</h2><p class="hint">자동 갱신 커밋은 빼고</p></div><div id="opsLog"></div></section>
 </div>
 
@@ -2698,7 +2705,7 @@ const bkSort = u => { const sh = Object.fromEntries((u.alloc || []).map(a => [a.
 function calAdd(u){
   const nm = u.name.replace(/\s*\(.*?\)/g, ''), bk = (u.brokers || []).join('·');
   const dt = (d, hm) => d.replace(/-/g, '') + 'T' + hm + '00';
-  const link = (title, d, a, b, det) => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dt(d, a)}/${dt(d, b)}&ctz=Asia%2FSeoul&details=${encodeURIComponent(det + '\nhttps://sunset-note.github.io/#ipo')}`;
+  const link = (title, d, a, b, det) => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dt(d, a)}/${dt(d, b)}&ctz=Asia%2FSeoul&details=${encodeURIComponent(det + '\n' + location.origin + '/#ipo')}`;
   const L = [];
   if (u.sub && u.sub[1] >= T) L.push(`<a href="${link('[청약 마감] ' + nm, u.sub[1], '1400', '1500', `청약 ${u.sub[0]} ~ ${u.sub[1]} 16시 마감\n주관 ${bk}`)}" target="_blank" rel="noopener">📅 청약 마감 ${sd(u.sub[1])}</a>`);
   if (u.list && u.list >= T) L.push(`<a href="${link('[상장] ' + nm, u.list, '0830', '0900', '상장일 · 9시 시초가 확인')}" target="_blank" rel="noopener">📅 상장 ${sd(u.list)}</a>`);
@@ -3066,58 +3073,8 @@ function renderYt(){
 })();
 $('ipoAsof').textContent = IPO.asof;
 segUI(); renderUp(); renderDone(); renderStats(); renderGrade(); renderScore(); renderAcc(); renderRes();
-// 수요예측 결과 실시간 반영: 페이지를 열 때 38커뮤니케이션 수요예측 결과(중계 서버 10분 캐시)를 받아 기관경쟁률·확약·확정 공모가를 덮어쓰고 등급·점수를 다시 매긴다
-(async () => {
-  const num = s => { const v = parseFloat(String(s || '').replace(/[^\d.\-]/g, '')); return isFinite(v) ? v : null; };
-  try {
-    const r = await fetch('https://sunset-fx.ghlckd01.workers.dev/ipo38');
-    if (!r.ok) throw new Error(r.status);
-    const doc = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html');
-    const live = {};
-    for (const tr of doc.querySelectorAll('tr')) {
-      const td = [...tr.children].filter(c => c.tagName === 'TD'), a = tr.querySelector('a[href*="no="]');
-      if (td.length < 8 || !a) continue;
-      const t = td.map(c => c.textContent.replace(/\s+/g, ' ').trim()), no = +a.getAttribute('href').match(/no=(\d+)/)[1];
-      live[no] = {inst: /\d/.test(t[5]) ? num(t[5].split(':')[0]) : null, lock: num(t[6]), price: num(t[3])};
-    }
-    if (!Object.keys(live).length) throw new Error('empty');
-    const changed = new Set();
-    for (const u of IPO.upcoming.concat(IPO.listed)) {
-      const L = live[u.no]; if (!L) continue;
-      if (L.lock != null && u.lock != null && u.lock !== L.lock && u.score != null && u.score0 == null) { u.lock0 = u.lock; u.score0 = u.score; }   // 확약 변화 전 점수 보관
-      for (const k of ['inst', 'lock', 'price']) if (L[k] != null && u[k] !== L[k]) { u[k] = L[k]; changed.add(u.no); }
-    }
-    for (const u of IPO.upcoming.concat(IPO.listed)) if (changed.has(u.no)) u.score = scoreLive(u);
-    if (changed.size) { renderUp(); renderDone(); }
-    const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16);
-    $('ipoLive').textContent = `· 수요예측 실시간 반영 ${now}` + (changed.size ? ` (${changed.size}종목 새로 반영)` : '');
-  } catch(e) { $('ipoLive').textContent = '· 수요예측 실시간 반영 실패, ' + IPO.asof.slice(5) + ' 기준'; }
-})();
-// 상장 결과 실시간 반영: 예약 빌드가 밀려도 페이지를 열 때 38 신규상장 표(중계 서버 5분 캐시)에서 시초가·종가를 받아 덮어쓴다
-(async () => {
-  const num = s => { const v = parseFloat(String(s || '').replace(/[^\d.\-]/g, '')); return isFinite(v) ? v : null; };
-  try {
-    const r = await fetch('https://sunset-fx.ghlckd01.workers.dev/f38/index.htm?o=nw&page=1'); if (!r.ok) throw new Error(r.status);
-    const doc = new DOMParser().parseFromString(new TextDecoder('euc-kr').decode(await r.arrayBuffer()), 'text/html');
-    const kst = new Date(Date.now() + 9 * 3600e3).toISOString(), day = kst.slice(0, 10), hm = kst.slice(11, 16);
-    let n = 0;
-    for (const tr of doc.querySelectorAll('tr')) {
-      const td = [...tr.children].filter(c => c.tagName === 'TD'), a = tr.querySelector('a[href*="no="]');
-      if (td.length < 9 || !a) continue;
-      const m = a.getAttribute('href').match(/no=(\d+)/); if (!m) continue;
-      const t = td.map(c => c.textContent.replace(/\s+/g, ' ').trim()), no = +m[1], open = num(t[6]), price = num(t[4]), ld = t[1].replace(/\//g, '-');
-      const close = ld === day && hm < '15:30' ? null : num(t[8]);   // 장중에는 현재가가 들어올 수 있어 15:30 전에는 종가로 쓰지 않는다
-      if (!open || !price) continue;
-      const us = IPO.upcoming.concat(IPO.listed).filter(u => u.no === no); if (!us.length) continue;
-      for (const u of us) if (u.open !== open || (close != null && u.close !== close)) { u.open = open; u.price = price; if (close != null) u.close = close; n++; }
-      let l = IPO.listed.find(u => u.no === no); if (!l) { l = us[0]; l.list = ld; IPO.listed.unshift(l); }
-      if (!done.includes(l)) { done.unshift(l); all.unshift(l); }
-    }
-    if (n) { renderUp(); renderDone(); renderRes(); renderYt(); }
-    $('ipoLive2').textContent = ` · 상장 결과 ${hm} 확인`;
-    if (window.todayRender) window.todayRender();
-  } catch(e) { $('ipoLive2').textContent = ' · 상장 결과 실시간 확인 실패'; }
-})();
+// 수요예측·상장 결과는 맥미니가 매시간 38커뮤니케이션에서 받아 넣는다(해외 중계로 실시간 받던 것은 2026-12-22에 없앰)
+$('ipoLive').textContent = '· ' + IPO.asof.slice(5) + ' 기준';
 })();
 </script>
 <script>
@@ -5656,7 +5613,6 @@ $('opsLink').hidden = false;
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ago = s => { if (!s) return '없음'; const m = Math.round((Date.now() / 1000 - s) / 60); return m < 60 ? m + '분 전' : m < 48 * 60 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
 const kst = s => new Date(s * 1000 + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/');
-const GH = 'https://api.github.com/repos/sunset-note/sunset-note.github.io';
 const kpi = (l, v, sub) => '<div class="kpi"><div class="k">' + l + '</div><div class="v">' + v + '</div><div class="hint">' + (sub || '') + '</div></div>';
 async function j(u){ const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
 let busy = false;
@@ -5666,8 +5622,8 @@ async function show(){
     const [st, h, runs, cm] = await Promise.all([
       j('status.json?t=' + Date.now()).catch(() => ({})),
       j('https://sunset-fx.ghlckd01.workers.dev/health').catch(() => null),
-      j(GH + '/actions/runs?per_page=12').catch(() => null),
-      j(GH + '/commits?per_page=60').catch(() => null)]);
+      j('ops.json?t=' + Date.now()).then(o => o.runs).catch(() => null),
+      j('ops.json?t=' + Date.now()).then(o => o.commits).catch(() => null)]);
     const src = Object.values(st.src || {}), jobs = Object.entries(st.jobs || {});
     const okN = src.filter(x => x.ok).length, maintN = src.filter(x => !x.ok && x.maint && !x.blocked).length, blockN = src.filter(x => x.blocked).length, bad = src.filter(x => !x.ok && !x.maint);
     const lastRun = runs && runs.workflow_runs ? runs.workflow_runs.find(r => r.name === 'update') : null;
@@ -5691,7 +5647,7 @@ async function show(){
       const ok = r.conclusion === 'success', run = r.status !== 'completed';
       return '<tr><td style="width:22px">' + (run ? '<span class="ops-m">…</span>' : ok ? '<span class="ops-ok">✓</span>' : '<span class="ops-x">✕</span>') + '</td><td>' + esc(r.name === 'update' ? '사이트 빌드' : r.name === 'pages build and deployment' ? '페이지 배포' : r.name)
         + ' <span class="hint">' + (r.event === 'schedule' ? '자동' : r.event === 'workflow_dispatch' ? '워커·수동' : r.event) + '</span></td><td class="n">' + kst(s0) + (run ? ' 진행 중' : ' · ' + Math.max(1, Math.round((e0 - s0) / 60)) + '분') + '</td></tr>';
-    }).join('') + '</table>' : '<p class="hint">GitHub 기록을 못 불러왔어요(시간당 조회 한도일 수 있어요).</p>';
+    }).join('') + '</table>' : '<p class="hint">빌드 기록을 못 불러왔어요.</p>';
     if (cm && cm.map) {
       const L = cm.filter(c => !/^데이터 자동 갱신|^Merge |^맥미니 국내 수집/.test(c.commit.message)).slice(0, 30), by = {};
       for (const c of L) { const d = new Date(Date.parse(c.commit.author.date) + 9 * 3600e3).toISOString().slice(0, 10); (by[d] = by[d] || []).push(c.commit.message.split('\n')[0]); }
@@ -5701,5 +5657,18 @@ async function show(){
 }
 window.opsShow = show;
 if (!$('tab-ops').hidden) show();
+})();
+</script>
+<script>
+// 옛 공개 주소에서만: 새 비공개 주소로 옮기는 안내(내 기기에만 보임). 옛 주소를 닫으면 지운다
+(function(){ if (location.hostname !== 'sunset-note.github.io' || !localStorage.getItem('sync-id')) return;
+  const N = 'https://sunset-site.ghlckd01.workers.dev/', d = document.createElement('div');
+  d.style.cssText = 'margin:12px 16px;padding:16px;border-radius:18px;background:linear-gradient(120deg,#5b3fcb,#b0389b);color:#fff;font:600 15px/1.6 sans-serif';
+  const bt = 'display:inline-block;margin:10px 8px 0 0;padding:10px 14px;border-radius:12px;background:#fff;color:#5b3fcb;font-weight:800;text-decoration:none';
+  d.innerHTML = '사이트를 비공개 주소로 옮기고 있어요. 이 기기에서 순서대로 눌러 주세요.<br><a style="' + bt + '" target="_blank" rel="noopener" href="' + N + '">① 새 주소 로그인</a><a style="' + bt + '" id="mvGo" href="#">② 내 기록 옮기기</a>';
+  document.querySelector('.tabs').after(d);
+  d.querySelector('#mvGo').onclick = e => { e.preventDefault(); const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); }
+    let s = ''; for (const c of new TextEncoder().encode(JSON.stringify(o))) s += String.fromCharCode(c);
+    location.href = N + '#mv=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 })();
 </script>

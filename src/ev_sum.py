@@ -356,7 +356,7 @@ def one(x, common=frozenset()):
 
 def _cards():
     """카드사 공식 이벤트 중 돈이 걸린 것(card.json의 cev)"""
-    try: L = json.loads(_get("https://sunset-note.github.io/card.json?t=%d" % time.time())).get("cev") or []
+    try: L = json.load(open(os.path.join(os.environ["SITE_DIR"], "card.json"), encoding="utf-8")).get("cev") or []
     except Exception: return []
     return sorted([x for x in L if (x.get("amt") or 0) > 0 and x.get("cat") not in ("무이자 할부", "금융·보험")], key=lambda x: -x["amt"])
 
@@ -410,7 +410,7 @@ def tidy(sm):
 def collect(ev=None, cards=None, cx=None, cap=40, sec=420):
     if sys.platform != "darwin": return []
     if ev is None:
-        d = json.loads(_get("https://sunset-note.github.io/rate.json?t=%d" % time.time()))
+        d = json.load(open(os.path.join(os.environ["SITE_DIR"], "rate.json"), encoding="utf-8"))
         ev, cx, cards = d.get("ev") or [], d.get("cx") or [], _cards()
     t0, out, com = time.time(), [], {}
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))

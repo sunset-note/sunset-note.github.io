@@ -40,7 +40,7 @@ for u in D["upcoming"]:
     if u.get("list") and u["list"] >= today and lkey not in st["done"]:
         res.append(dict(no=lkey, summary="[상장] %s 시초가 매도 (%s)" % (u["name"] + (" ★" if mine else ""), "/".join(u["brokers"])),
                         startTime=u["list"] + "T08:30:00", endTime=u["list"] + "T09:00:00", colorId=COLOR, reminders=[90], graded=k in NAME, ipo=u["no"],
-                        description="상장일: 9시 시초가에 매도 (%s 등급%s)\n공모가 %s · 기관경쟁률 %s:1 · 확약 %.2f%%\n동시호가(08:30~09:00)에 시장가 매도 주문을 걸어 두면 시초가로 팔립니다.\n\nhttps://sunset-note.github.io/#ipo" % (
+                        description="상장일: 9시 시초가에 매도 (%s 등급%s)\n공모가 %s · 기관경쟁률 %s:1 · 확약 %.2f%%\n동시호가(08:30~09:00)에 시장가 매도 주문을 걸어 두면 시초가로 팔립니다.\n\nhttps://sunset-site.ghlckd01.workers.dev/#ipo" % (
                             grade, ", 내 청약" if mine else "", "{:,}원".format(int(u["price"])) if u.get("price") else "?", "{:,.0f}".format(u["inst"] or 0), u.get("lock") or 0)))
     if u["sub"][1] < today or str(u["no"]) in st["done"]:
         continue
@@ -66,7 +66,7 @@ for u in D["upcoming"]:
         lines.append("마감일 오후 경쟁률이 약 %s:1 아래면 마통 비례까지 이득, 약 %s:1 아래면 여유자금 비례 이득" % ("{:,.0f}".format(med / lc), "{:,.0f}".format(med / ic)))
     if k in ("p", "l"):   # 근거: 빗썸 2023-12~2026-10 일봉에서 김프가 매수선보다 1%p 이상 높으면 2일 안에 매수선에 닿은 날이 10% 안팎 이하
         lines.append("돈 쓰는 기준(마감일 김프, 횡보장 기준): 마통은 +0.5% 이상, 여유자금은 +1.5% 이상일 때만 · 아니면 김프 매수용으로 남겨 둠 (텔레그램 마감일 알림에 실시간 판단)")
-    lines += ["", "https://sunset-note.github.io/#ipo"]
+    lines += ["", "https://sunset-site.ghlckd01.workers.dev/#ipo"]
     start = dt.date.fromisoformat(u["sub"][0]); end = dt.date.fromisoformat(u["sub"][1])
     # 대출 등급은 마통 이자를 하루 아끼려고 마감일 14~15시에 청약한다: 15~16시 일정에 14시·15시 알림
     loan = k == "l"

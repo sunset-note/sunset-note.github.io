@@ -291,7 +291,7 @@ def meritz():
                  "영업점·전화 매매, 영업일 09:00~14:00", "$100")]
 
 
-BROKERS = [kb, kis, shinhan, mirae, hanwha, daishin, samsung, yuanta]
+BROKERS = [kb, shinhan, mirae, hanwha, daishin, samsung, yuanta]
 # meritz 는 봇 차단으로 제외 (BROKERS 에 넣지 않음)
 
 

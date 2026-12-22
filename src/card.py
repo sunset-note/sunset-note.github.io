@@ -223,6 +223,7 @@ def cardev(old, path):
     # 미국에서도 맥미니에서도 못 읽은 카드사는 지난 값을 남긴다(끝난 것 빼고)
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600)); have = {x["co"] for x in L}
     L += [x for x in old.get("cev") or [] if x["co"] not in have and (x.get("end") or "9") >= today]
+    L = [x for x in L if x["co"] != "삼성카드"]   # robots.txt 수집 금지라 지난 값도 싣지 않는다
     known = {x["url"]: x for x in old.get("cev") or []}
     ev_card.enrich(L, known, cap=int(os.environ.get("CEV_CAP", "60")))
     if not L:   # 전부 실패하면 지난 값(끝난 것 빼고)

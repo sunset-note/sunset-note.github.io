@@ -1,6 +1,6 @@
 # sunset의 투자노트
 
-https://sunset-note.github.io
+https://sunset-site.ghlckd01.workers.dev
 
 - 테더 김프: 업비트·빗썸 테더 김프 실시간 시세, 김프 캔들 차트, 김프 매매 전략 백테스트
 - 공모주: 청약·상장 일정, 상장일 수익률 통계(38커뮤니케이션 자료)

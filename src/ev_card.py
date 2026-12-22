@@ -435,7 +435,8 @@ def enrich(L, known=None, cap=150):
     return L
 
 
-SRC = [("KB국민카드", kb), ("삼성카드", samsung), ("현대카드", hyundai), ("롯데카드", lotte), ("우리카드", woori),
+# 삼성카드는 robots.txt가 수집을 금지해 뺐다(2026-12-22)
+SRC = [("KB국민카드", kb), ("현대카드", hyundai), ("롯데카드", lotte), ("우리카드", woori),
        ("하나카드", hana), ("NH농협카드", nh), ("BC 바로카드", bc)]
 
 
@@ -454,7 +455,7 @@ def collect():
     import os
     if not os.environ.get("GITHUB_ACTIONS"):   # 맥미니(kr.py): 사이트에 이미 있는 상세는 다시 쓰고 새로 생긴 것만 읽는다
         try:
-            with urllib.request.urlopen(urllib.request.Request("https://sunset-note.github.io/card.json?t=%d" % time.time(), headers={"User-Agent": UA}), timeout=T) as r:
+            with open(os.path.join(os.environ["SITE_DIR"], "card.json"), encoding="utf-8") as r:
                 known = {x["url"]: x for x in json.loads(r.read()).get("cev") or []}
         except Exception: known = {}
         enrich(out, known, cap=200)
