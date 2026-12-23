@@ -1,10 +1,11 @@
-# 웹 검색으로 찾은 증권사 이벤트(NH·한투·하나·LS)를 검사해서 저장한다. 이 회사들은 홈페이지 자동 수집을 막아 두어서 검색 결과로만 찾는다.
+# 웹 검색으로 찾은 증권사 이벤트(NH·한투·하나·LS·키움·SK)를 검사해서 저장한다. 이 회사들은 홈페이지 자동 수집을 막아 두어서 검색 결과로만 찾는다.
 # 사용: python3 ev_web_check.py <새로 찾은 목록.json>
 #   목록: [{"co","title","start"(모르면 ""),"end","ben","cat","tgt","amt","how","apply","url"}]
 # 저장: PRIV_DIR(기본 ~/Library/Application Support/sunset-site/private)/ev_web.json → rate.py가 증권사 이벤트에 합친다.
 # 이번에 다시 안 잡힌 것도 마감 전이면 두되, 21일 넘게 한 번도 안 잡히면 버린다.
 import datetime as dt, json, os, re, sys, time
-CO = {"NH투자증권", "한국투자증권", "하나증권", "LS증권"}
+# 홈페이지를 직접 수집하는 회사는 넣지 않는다(수집이 실패한 날 검색 항목만 남고 지난 값이 사라진다)
+CO = {"NH투자증권", "한국투자증권", "하나증권", "LS증권", "키움증권", "SK증권"}
 CAT = {"계좌개설", "국내주식", "해외주식", "연금·ISA", "금융상품", "이전·입고", "파생", "기타"}
 P = os.path.join(os.environ.get("PRIV_DIR") or os.path.expanduser("~/Library/Application Support/sunset-site/private"), "ev_web.json")
 today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()

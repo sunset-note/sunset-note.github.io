@@ -4776,7 +4776,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#earn') { s
 window.EVU = (() => {
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const B = {삼성카드:['삼성','#1c3fa8'],현대카드:['현대','#23252b'],롯데카드:['롯데','#d8352a'],신한카드:['신한','#1a4fe0'],KB국민카드:['KB','#ffbf1f','#3d3000'],우리카드:['우리','#0a6cb4'],하나카드:['하나','#0a8a86'],NH농협카드:['NH','#1a9a4b'],IBK기업은행:['IBK','#1b5fb0'],'BC 바로카드':['BC','#e8404d'],
-    한국투자증권:['한투','#7b5230'],KB증권:['KB','#ffbf1f','#3d3000'],미래에셋증권:['미래','#e8741c'],삼성증권:['삼성','#1c3fa8'],신한투자증권:['신한','#1a4fe0'],NH투자증권:['NH','#1a9a4b'],키움증권:['키움','#b5127a'],하나증권:['하나','#0a8a86'],DB증권:['DB','#12804f'],유안타증권:['유안타','#d9641e'],유진투자증권:['유진','#1667b7'],LS증권:['LS','#27458f'],현대차증권:['현대차','#123c6b'],다올투자증권:['다올','#5d3a94'],한화투자증권:['한화','#ee7626'],iM증권:['iM','#0aa39a'],우리투자증권:['우리','#0a6cb4'],교보증권:['교보','#1f6b4a'],대신증권:['대신','#1b8fc4'],메리츠증권:['메리츠','#d22a35'],
+    한국투자증권:['한투','#7b5230'],KB증권:['KB','#ffbf1f','#3d3000'],미래에셋증권:['미래','#e8741c'],삼성증권:['삼성','#1c3fa8'],신한투자증권:['신한','#1a4fe0'],NH투자증권:['NH','#1a9a4b'],키움증권:['키움','#b5127a'],SK증권:['SK','#d3182c'],하나증권:['하나','#0a8a86'],DB증권:['DB','#12804f'],유안타증권:['유안타','#d9641e'],유진투자증권:['유진','#1667b7'],LS증권:['LS','#27458f'],현대차증권:['현대차','#123c6b'],다올투자증권:['다올','#5d3a94'],한화투자증권:['한화','#ee7626'],iM증권:['iM','#0aa39a'],우리투자증권:['우리','#0a6cb4'],교보증권:['교보','#1f6b4a'],대신증권:['대신','#1b8fc4'],메리츠증권:['메리츠','#d22a35'],
     토스뱅크:['토스','#1f5fe0'],카카오뱅크:['카카오','#ffe100','#3d3000'],업비트:['업비트','#1763d8'],빗썸:['빗썸','#f37321'],고팍스:['고팍스','#12a08a'],디지털엑스:['디엑','#6b4bd8']};
   const HC = ['#b8356a','#7a45c8','#2f62cc','#0b7796','#127a58','#8a5a12','#b8482a','#5b4fc0'];
   const brand = co => B[co] || [String(co).replace(/저축은행|은행|증권|투자|\(.*?\)/g, '').trim().slice(0, 2) || String(co).slice(0, 2), HC[[...String(co)].reduce((a, c) => a + c.charCodeAt(0), 0) % HC.length]];
@@ -4813,12 +4813,13 @@ window.EVU = (() => {
   // 회사가 자동 수집을 막아 둬서(robots.txt) 읽지 않는 곳: 공식 페이지 바로가기만 보여 준다(2026-12-22). [회사, 이름, 주소]
   const LK = {
     ev: [['한국투자증권', '진행 중 이벤트', 'https://www.truefriend.com/main/customer/notice/Event.jsp'], ['NH투자증권', '진행 중 이벤트', 'https://m.nhsec.com/customer/event/eventList'],
-      ['하나증권', '진행 중 이벤트', 'https://www.hanaw.com/corebbs5/eventNIng/list/list.cmd'], ['LS증권', '진행 중 이벤트', 'https://www.ls-sec.co.kr/customer/event/CustomerEvent.jsp?left_menu_no=1147&front_menu_no=391&parent_menu_no=1147']],
+      ['하나증권', '진행 중 이벤트', 'https://www.hanaw.com/corebbs5/eventNIng/list/list.cmd'], ['LS증권', '진행 중 이벤트', 'https://www.ls-sec.co.kr/customer/event/CustomerEvent.jsp?left_menu_no=1147&front_menu_no=391&parent_menu_no=1147'],
+      ['키움증권', '진행 중 이벤트', 'https://www.kiwoom.com/e/common/event/VIngEventView?tp='], ['SK증권', '홈페이지', 'https://www.sks.co.kr/']],
     park: [['토스뱅크', '토스뱅크 통장 금리', 'https://www.tossbank.com/product-service/savings/account'], ['카카오뱅크', '세이프박스 금리', 'https://www.kakaobank.com/products/safeboxes']],
     cma: [['한국투자증권', 'CMA 금리', 'https://securities.koreainvestment.com/mobile/asset/CmaInfo.jsp'], ['하나증권', 'CMA 금리', 'https://www.hanaw.com/main/finance/CMA/FP_040300_P.cmd']],
     rp: [['한국투자증권', '외화 RP 금리', 'https://www.truefriend.com/main/mall/product/bond/foreign_rp.jsp']],
     card: [['삼성카드', '진행 중 이벤트', 'https://www.samsungcard.com/personal/event/ing/UHPPBE1401M0.jsp']]};
-  const links = k => LK[k] ? '<h3 class="cv-h">직접 확인할 곳</h3><p class="hint" style="margin:0 0 10px">' + (k === 'ev' ? '자동 수집을 막아 둔 증권사예요. 목록에는 웹 검색으로 찾은 것만 있으니, 나머지는 눌러서 공식 페이지를 보세요.' : '자동 수집을 막아 둔 회사라 위 목록에 없어요. 누르면 공식 페이지가 열려요.') + '</p><div class="cv-o">' + LK[k].map(([co, n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="' + paint(co) + '"><b>' + esc(co) + '</b><small>' + esc(n) + ' ↗</small></a>').join('') + '</div>' : '';
+  const links = k => LK[k] ? '<h3 class="cv-h">직접 확인할 곳</h3><p class="hint" style="margin:0 0 10px">' + (k === 'ev' ? '자동으로 읽지 못하는 증권사예요. 목록에는 웹 검색으로 찾은 것만 있으니, 나머지는 눌러서 공식 페이지를 보세요.' : '자동 수집을 막아 둔 회사라 위 목록에 없어요. 누르면 공식 페이지가 열려요.') + '</p><div class="cv-o">' + LK[k].map(([co, n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="' + paint(co) + '"><b>' + esc(co) + '</b><small>' + esc(n) + ' ↗</small></a>').join('') + '</div>' : '';
   return {tile, dd, left, sum, row, strip, go, IC, paint, top3, brand, links, LK};
 })();
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
@@ -5029,7 +5030,7 @@ function evRows(){
     const per = (x.start ? x.start.slice(5).replace('-', '.') : '') + ' ~ ' + (x.end ? x.end.slice(5).replace('-', '.') : '');
     return U.row({k: x.co + x.title, open: open === x.co + x.title, co: x.co, name: esc(x.title), sub: esc(x.co) + ' · ' + per, end: x.end,
       tags: [(U.IC[x.cat] || '📌') + ' ' + x.cat, x.web ? {t: '🔎 검색으로 찾음'} : '', x.tgt, x.how === '전원' ? {t: '모두 지급'} : x.how, x.apply ? '신청 필요' : '', evFake(x) ? {t: '⚠ ' + evFake(x)[3]} : x.amt >= 5e5 ? {t: '⚠ 최대 금액은 큰돈이나 추첨 조건'} : ''].filter(Boolean),
-      big: x.amt && !evFake(x) ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => x.web ? (x.ben ? '<p style="margin:0 0 8px">' + esc(x.ben) + '</p>' : '<p style="margin:0 0 8px">기간만 확인했고 혜택 내용은 아직 못 찾았어요. 공식 페이지에서 보세요.</p>') + '<p class="hint" style="margin:0 0 8px">웹 검색 결과를 AI가 줄여 적은 거라 틀리거나 바뀌었을 수 있어요. 신청 전에 공식 페이지에서 확인하세요.</p>' + U.go(U.LK.ev.find(l => l[0] === x.co)[2], x.co + ' 공식 이벤트') + ' ' + U.go(x.url, '찾은 곳') : U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
+      big: x.amt && !evFake(x) ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => x.web ? (x.ben ? '<p style="margin:0 0 8px">' + esc(x.ben) + '</p>' : '<p style="margin:0 0 8px">기간만 확인했고 혜택 내용은 아직 못 찾았어요. 공식 페이지에서 보세요.</p>') + '<p class="hint" style="margin:0 0 8px">웹 검색 결과를 AI가 줄여 적은 거라 틀리거나 바뀌었을 수 있어요. 신청 전에 공식 페이지에서 확인하세요.</p>' + U.go((U.LK.ev.find(l => l[0] === x.co) || [0, 0, x.url])[2], x.co + ' 공식 이벤트') + ' ' + U.go(x.url, '찾은 곳') : U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
   }).join('');
 }
 function evOpts(){
