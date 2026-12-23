@@ -10,6 +10,10 @@ CAT = {"계좌개설", "국내주식", "해외주식", "연금·ISA", "금융상
 # 카드사(홈페이지를 자동으로 못 읽는 곳)도 같은 목록에 섞어 넣으면 private/card_web.json으로 나눠 저장한다 → card.py가 카드 회원 혜택에 합친다
 CARD = {"신한카드", "삼성카드", "IBK기업은행"}
 CCAT = {"해외·여행", "쇼핑·생활", "생활요금·구독", "문화·레저", "응모·챌린지", "기타", "무이자 할부", "금융·보험"}
+# 네이버페이·카카오페이·토스 앱의 카드 발급 행사(공개 비교 글에서 찾은 금액) → private/card_ch.json → card.py가 '새로 발급'에 합친다
+#   {"co","ch","title"(카드 이름),"amt"(1차 혜택, 원),"fee"(연회비 원, 모르면 null),"asof"(금액 기준일),"url"}
+CH = {"네이버페이", "카카오페이", "토스"}
+CHCO = CARD | {"KB국민카드", "현대카드", "롯데카드", "우리카드", "하나카드", "NH농협카드", "BC 바로카드"}
 P = os.path.join(os.environ.get("PRIV_DIR") or os.path.expanduser("~/Library/Application Support/sunset-site/private"), "ev_web.json")
 today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()
 
@@ -34,8 +38,35 @@ def check(x):
     if len(x.get("ben") or "") > 160: return "혜택 설명은 160자까지(원문을 옮기지 말고 짧게 요약)"
     if not isinstance(x.get("amt", 0), int) or not 0 <= x.get("amt", 0) <= 10**8: return "금액(원, 정수)"
 
+def check_ch(x):
+    if x.get("ch") not in CH or x.get("co") not in CHCO: return "채널·카드사 이름"
+    if not 2 <= len((x.get("title") or "").strip()) <= 40: return "카드 이름 길이"
+    if not isinstance(x.get("amt"), int) or not 10000 <= x["amt"] <= 500000: return "금액(원, 1만~50만). 해외·리볼빙까지 다 채운 최대 금액은 넣지 않는다"
+    if x.get("fee") is not None and (not isinstance(x["fee"], int) or not 0 <= x["fee"] <= 10**6): return "연회비(원)"
+    try: a = day(x.get("asof") or "")
+    except Exception: return "금액 기준일 형식"
+    if a > today or (a.year, a.month) != (today.year, today.month): return "이번 달 금액이 아님(행사가 매달 바뀜)"
+    if not re.match(r"https?://[\w.-]+/", x.get("url") or ""): return "출처 주소 없음"
+
+def save_ch(new):
+    p = os.path.join(os.path.dirname(P), "card_ch.json")
+    try: old = json.load(open(p, encoding="utf-8"))
+    except Exception: old = []
+    out = {(x["co"], x["ch"], x["title"]): x for x in old if not check_ch(x)}
+    for x in new:
+        w = check_ch(x)
+        if w: print("뺌:", x.get("co"), x.get("ch"), x.get("title"), "—", w); continue
+        r = {k: x.get(k) for k in ("co", "ch", "title", "amt", "fee", "asof", "url")}; r["title"] = r["title"].strip()
+        o = out.get((r["co"], r["ch"], r["title"]))
+        if not o or r["asof"] >= o["asof"]: out[(r["co"], r["ch"], r["title"])] = r
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    json.dump(sorted(out.values(), key=lambda x: (x["co"], x["ch"])), open(p + ".tmp", "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(p + ".tmp", p)
+    print("발급 채널 저장", len(out), {c: sum(x["ch"] == c for x in out.values()) for c in sorted(CH)})
+
 def main():
     new = json.load(open(sys.argv[1], encoding="utf-8"))
+    h = [x for x in new if x.get("ch")]; new = [x for x in new if not x.get("ch")]
+    if h: save_ch(h)
     c = [x for x in new if x.get("co") in CARD]; b = [x for x in new if x.get("co") not in CARD]
     if b: save(b, P, CO)
     if c: save(c, os.path.join(os.path.dirname(P), "card_web.json"), CARD)

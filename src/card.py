@@ -2,7 +2,7 @@
 # 세 곳의 공개 안내문을 모아 card.json으로 저장한다. 숫자는 원문에서 정규식으로 찾은 것만 쓰고,
 # 못 찾으면 비워 둔다(추정해서 채우지 않음). 원문 요약과 원래 링크를 같이 남긴다.
 #   python3 -I card.py card.json
-import html, json, re, sys, time, urllib.request
+import calendar, html, json, re, sys, time, urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"}
 CORPS = [("KB국민카드", r"KB|국민"), ("신한카드", r"신한"), ("삼성카드", r"삼성"), ("현대카드", r"현대카드"), ("롯데카드", r"롯데|LOCA|디지로카"),
@@ -237,6 +237,29 @@ def cardev(old, path):
         return [x for x in old.get("cev") or [] if (x.get("end") or "9") >= today], old.get("cev_t")
     return L, int(time.time()) if fresh else old.get("cev_t")
 
+CH_GO = {"네이버페이": "네이버페이 앱 → 금융 → 추천카드 → 캐시백 이벤트", "카카오페이": "카카오페이 앱 → 전체 → 이달의 카드 이벤트", "토스": "토스 앱 → 전체 → 카드 → 이달의 캐시백"}
+
+def channels(ev):
+    """네이버페이·카카오페이·토스 앱 행사: 앱 안에서만 보여서 공개 비교 글의 금액을 ev_web_check.py로 검사해 둔 것(card_ch.json)만 싣는다.
+    행사가 매달 바뀌므로 지난달 금액은 버리고, 카드고릴라의 그 카드사 최고 행사가 기준일 뒤에 새로 시작했으면(월중 변경) 그것도 버린다."""
+    import os
+    L = json.load(open(os.path.join(os.environ["PRIV_DIR"], "card_ch.json"), encoding="utf-8"))
+    now = time.gmtime(time.time() + 9 * 3600); mon = time.strftime("%Y-%m", now)
+    last = time.strftime("%Y-%m-%d", time.gmtime(calendar.timegm((now.tm_year + now.tm_mon // 12, now.tm_mon % 12 + 1, 1, 0, 0, 0)) - 86400))
+    start = {}
+    for x in sorted((x for x in ev if x["src"] == "카드고릴라" and x.get("cash")), key=lambda x: x["cash"]):
+        m = re.match(r"\D*(\d{2,4})\D+(\d{1,2})\D+(\d{1,2})", x.get("apply") or "")
+        if m: start[x["co"]] = "%04d-%02d-%02d" % (int(m[1]) % 100 + 2000, int(m[2]), int(m[3]))
+    out = []
+    for x in L:
+        if x["asof"][:7] != mon: continue
+        if start.get(x["co"], "") > x["asof"]: print(f"[card] {x['co']} {x['ch']} 뺌: {start[x['co']]}에 행사가 바뀜", file=sys.stderr); continue
+        o = {"src": x["ch"], "co": x["co"], "title": x["title"], "head": "%g만원" % (x["amt"] / 10000), "url": x["url"], "sum": "", "go": CH_GO[x["ch"]],
+             "cash": x["amt"] / 10000, "plus": 0, "spend": None, "chk": [], "end": last, "asof": x["asof"], "ch": 1}
+        if x.get("fee") is not None: o["feemin"] = o["feemax"] = x["fee"] / 10000
+        out.append(o)
+    return out
+
 def main(path):
     out, fails = [], []
     for nm, f in (("카드고릴라", gorilla), ("뱅크샐러드", banksalad), ("아정당", ajd), ("카드사 홈페이지", naver)):
@@ -274,8 +297,10 @@ def main(path):
         out.append({"src": "카드사 공식", "co": x["co"], "title": x["title"][:60], "head": "최대 %g만원" % x["amt"], "url": x["url"],
                     "sum": "\n".join(v for v in (x.get("ben") or x["title"], x.get("cond")) if v), "cash": float(x["amt"]), "plus": 0, "spend": float(x["spend"]), "upto": True,
                     "chk": ["연회비·세부 조건 원문 확인"] + (["최근 몇 개월 이 카드사 결제 이력 없어야(원문 확인)"] if x.get("tgt") == "휴면" else []), "end": x.get("end") or None, "at": now, "official": 1})
+    try: out += [dict(x, at=now) for x in channels(out)]
+    except Exception as e: print(f"[card] 앱 발급 행사 못 읽음: {type(e).__name__}: {e}", file=sys.stderr)
     json.dump({"t": now, "ev": out, "cev": cev, "cev_t": cev_t}, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
-    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지", "카드사 공식")}, "/ 카드사 게시판:", len(cev), "개(상세 읽음", sum(1 for x in cev if x.get("dtl")), ")")
+    print("카드 이벤트:", len(out), "개", {s: sum(1 for x in out if x["src"] == s) for s in ("카드고릴라", "뱅크샐러드", "아정당", "카드사 홈페이지", "카드사 공식", "네이버페이", "카카오페이", "토스")}, "/ 카드사 게시판:", len(cev), "개(상세 읽음", sum(1 for x in cev if x.get("dtl")), ")")
 
 if __name__ == "__main__":
     main(sys.argv[1])

@@ -5376,11 +5376,13 @@ function row(x, i, k, others){
   const td = CDN.todo(x).filter(o => !o.opt && !o.keep && o.id !== 'online');
   tags.push(td.length ? {cls: '', t: '필수: ' + td.map(o => ({apply: '응모', mkt: '마케팅 동의', chan: '수신채널 전체', priv: '개인정보 선택동의', terms: '약관 전체', loan: '카드론 동의', rev: '리볼빙', limit: '한도상향 동의', subs: '정기결제', phone: '번호 일치'})[o.id]).join('·')} : '필수 동의 원문 확인');
   if (others) { const big = others.filter(y => y.official && y.spend <= 100 && got(y) > got(x)).sort((a, b) => got(b) - got(a))[0]; if (big) tags.push('카드사 공식 게시판에 최대 ' + m(got(big)) + '(' + m(big.spend) + ' 쓰면, 연회비 미확인) 행사도 있어요'); }
+  if (others && !x.ch) { const c = others.filter(y => y.ch && got(y) > got(x)).sort((a, b) => got(b) - got(a))[0]; if (c) tags.push({cls: 'cl-chk', t: c.src + ' 앱에 ' + m(got(c)) + ' 행사도 있어요(' + dot(c.asof).replace(/^\d+\./, '') + ' 기준)'}); }
   const U = window.EVU, g = got(x), pc = x.spend && x.cash != null && !x.refund ? Math.round(g / x.spend * 100) : 0;
   const bar = pc ? '<div class="ec-b"><p><span><b>' + m(x.spend) + '</b> 쓰면 <b>' + m(g) + '</b> 받아요</span><span>쓴 돈의 ' + pc + '%</span></p><div><i style="width:' + Math.min(100, pc) + '%"></i></div></div>' : '';
   const big = x.refund ? '<small style="margin:0">연회비</small><span style="font-size:17px">돌려받음</span>' : x.cash != null ? (x.upto ? '<small style="margin:0">최대</small>' : '') + m(g) : '<small style="font-size:14px">' + esc(x.head || '원문 확인') + '</small>';
   return U.row({k, open: o, co: x.co, rank: i, name: esc(x.co) + ' <span class="rt-np">' + esc(x.src) + '</span>', sub: esc(x.title), tags: tags.slice(1), big, end: x.end, bar, more: () => {
     let h = '';
+    if (x.ch) h += '<p style="margin:0 0 10px">📱 <b>' + esc(x.go) + '</b><br><span class="hint">앱 안에서만 보이는 행사라, 공개 비교 글에 적힌 ' + dot(x.asof) + ' 기준 1차 혜택 금액이에요. 얼마를 써야 하는지와 참여 조건은 앱에서 꼭 확인하세요.</span></p>';
     const cut = t => { t = String(t || ''); return esc(t.length > 70 ? t.slice(0, 69) + '…' : t.length >= 36 && !/[요다일금시)]$/.test(t) ? t + '…' : t); };
     h += '<ol class="ec-flow"><li><span>1. 신청</span><b>' + (x.end ? x.end.slice(5).replace('-', '월 ') + '일까지' : '기간 원문 확인') + '</b>' + cut(x.apply) + '</li><li><span>2. 쓰기</span><b>' + (x.spend ? m(x.spend) + ' 이상' : '원문 확인') + '</b>' + cut(x.use) + '</li><li><span>3. 받기</span><b>' + (x.refund ? '첫해 연회비' : x.cash != null ? m(g) : '원문 확인') + '</b>' + (cut(x.pay) || '받는 날은 원문 확인') + '</li><li><span>4. 유지</span><b>' + ((x.chk || []).includes('12개월 내 해지 시 환수') || CLAW[x.co] ? '1년은 해지 금지' : '해지 조건 확인') + '</b>' + ((x.chk || []).includes('12개월 내 해지 시 환수') || CLAW[x.co] ? '일찍 해지하면 돌려줘야 해요' : '1년 안에 해지하면 돌려줘야 하는 행사가 많아요') + '</li></ol>';
     { const td = CDN.todo(x), E = elig(x);
@@ -5393,12 +5395,12 @@ function row(x, i, k, others){
       + (x.max ? '<tr><td>광고 문구</td><td>최대 ' + m(x.max) + ' <span class="hint">— 해외·수백만 원 이상 이용 같은 추가 조건까지 다 채웠을 때</span></td></tr>' : '')
       + '</table>';
     if (x.fee && x.fee.length) h += '<b>대상 카드 연회비 (원문)</b><ul style="margin:4px 0 8px;padding-left:18px">' + x.fee.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
-    if (others && others.length) h += '<b>다른 채널 같은 카드사</b><ul style="margin:4px 0 8px;padding-left:18px">' + others.map(y => '<li>' + esc(y.src) + ' · ' + esc(y.title) + ' — ' + (y.refund ? (y.spend ? m(y.spend) + ' 쓰면 ' : '') + '첫해 연회비 ' + m(y.cash) + ' 돌려받음' : y.cash != null ? m(y.spend) + ' 쓰면 ' + (y.upto ? '최대 ' : '') + m(got(y)) + (fee(y) != null ? ' (연회비 ' + m(fee(y)) + '~)' : '') : esc(y.head)) + ' <a href="' + esc(y.url) + '" target="_blank" rel="noopener">원문</a></li>').join('') + '</ul>';
+    if (others && others.length) h += '<b>다른 채널 같은 카드사</b><ul style="margin:4px 0 8px;padding-left:18px">' + others.map(y => '<li>' + esc(y.src) + ' · ' + esc(y.title) + ' — ' + (y.refund ? (y.spend ? m(y.spend) + ' 쓰면 ' : '') + '첫해 연회비 ' + m(y.cash) + ' 돌려받음' : y.cash != null ? (y.spend ? m(y.spend) + ' 쓰면 ' : y.ch ? '쓸 돈은 앱에서 확인, ' : '') + (y.upto ? '최대 ' : '') + m(got(y)) + (fee(y) != null ? ' (연회비 ' + m(fee(y)) + '~)' : '') : esc(y.head)) + ' <a href="' + esc(y.url) + '" target="_blank" rel="noopener">원문</a></li>').join('') + '</ul>';
     const ck = (x.chk || []).filter(c => ['12개월 내 해지 시 환수', '할부 이용', '간편결제 조건', '연회비·세부 조건 원문 확인'].includes(c));
     if (ck.length) h += '<b>그 밖에 확인</b><ul style="margin:4px 0 8px;padding-left:18px">' + ck.map(c => '<li>' + esc(c) + (c === '리볼빙 신청' ? ' — 리볼빙은 수수료가 큰 빚이에요. 받은 뒤 바로 해지할 수 있는지 확인' : c === '카드론 이용동의' ? ' — 대출을 받는 게 아니라 이용 동의만. 혜택 받은 뒤 철회 가능 여부 확인' : c === '12개월 내 해지 시 환수' ? ' — 1년 안에 해지하면 받은 돈을 돌려줘야 해요' : c === '직전 6개월 무실적' ? ' — 최근 6개월 그 카드사 신용카드를 안 쓴 사람만' : '') + '</li>').join('') + '</ul>';
     h += '</details>'
       + '<p class="hint" style="margin:8px 0">🔎 신청 전에 <a href="https://search.naver.com/search.naver?query=' + encodeURIComponent(x.co + ' 신규 발급 캐시백 이벤트') + '" target="_blank" rel="noopener">네이버 검색</a>과 카카오페이·네이버페이 앱의 카드 이벤트도 확인해 보세요. 거기에만 있는 행사가 더 클 때가 있어요.</p>'
-      + '<p style="margin:8px 0 0">' + U.go(x.url, x.src + '에서 원문 보기') + ' &nbsp;<button type="button" class="linkbtn" data-log="' + esc(x._k) + '" style="border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:0">이 이벤트 참여 기록하기</button></p>';
+      + '<p style="margin:8px 0 0">' + U.go(x.url, x.ch ? '금액을 찾은 글 보기' : x.src + '에서 원문 보기') + ' &nbsp;<button type="button" class="linkbtn" data-log="' + esc(x._k) + '" style="border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:0">이 이벤트 참여 기록하기</button></p>';
     return h;
   }});
 }
@@ -5414,11 +5416,11 @@ function render(){
     const cos = [...new Set(ev.map(x => x.co))];
     const best = [];
     for (const c of cos){
-      const c1 = ev.filter(x => x.co === c && ok(x)).sort((a, b) => (a.official ? 1 : 0) - (b.official ? 1 : 0) || net(b) - net(a) || (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a) || a.spend - b.spend);
+      const c1 = ev.filter(x => x.co === c && ok(x)).sort((a, b) => (a.official || a.ch ? 1 : 0) - (b.official || b.ch ? 1 : 0) || net(b) - net(a) || (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a) || a.spend - b.spend);
       if (c1.length) best.push([c1[0], ev.filter(x => x.co === c && x !== c1[0]).sort((a, b) => (a.refund ? 1 : 0) - (b.refund ? 1 : 0) || got(b) - got(a))]);
     }
     best.sort((a, b) => net(b[0]) - net(a[0]));
-    const T = best.filter(([x]) => !x.official && net(x) > 0).slice(0, 3);
+    const T = best.filter(([x]) => !x.official && !x.ch && net(x) > 0).slice(0, 3);
     if (T.length === 3) h = '<div class="ec-p" aria-label="실속 큰 카드사 3곳">' + T.map(([x], i) => '<button type="button" style="' + window.EVU.paint(x.co) + '" data-go="' + x._k + '">' + window.EVU.tile(x.co, i + 1) + '<b>' + m(net(x)) + '</b><small>' + esc(x.co) + '<br>' + m(x.spend) + ' 쓰면 · 연회비 뺀 실속</small></button>').join('') + '</div>';
     h += best.map(([x, others], i) => row(x, i + 1, x._k, others)).join('');
     const blocked = canOnly && LOG.length ? cos.filter(c => !best.some(b => b[0].co === c) && ev.some(x => x.co === c && x.cash != null && elig(x).s === 'no')) : [];
@@ -5434,7 +5436,7 @@ function render(){
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
   const n = s => D.ev.filter(x => x.src === s).length;
   $('cdAt').textContent = at.slice(5).replace('-', '/') + ' 수집 · ' + D.ev.length + '건 비교';
-  $('cdSrc').textContent = '카드고릴라 ' + n('카드고릴라') + ' · 뱅크샐러드 ' + n('뱅크샐러드') + ' · 아정당 ' + n('아정당') + ' · 카드사 홈페이지 ' + n('카드사 홈페이지') + ' · 카드사 공식 게시판 ' + n('카드사 공식') + '건. ';
+  $('cdSrc').textContent = '카드고릴라 ' + n('카드고릴라') + ' · 뱅크샐러드 ' + n('뱅크샐러드') + ' · 아정당 ' + n('아정당') + ' · 카드사 홈페이지 ' + n('카드사 홈페이지') + ' · 카드사 공식 게시판 ' + n('카드사 공식') + ' · 네이버페이 ' + n('네이버페이') + ' · 카카오페이 ' + n('카카오페이') + ' · 토스 ' + n('토스') + '건. ';
 }
 async function load(){
   if (D) return render();
