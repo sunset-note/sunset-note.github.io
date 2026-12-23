@@ -222,10 +222,16 @@ def cardev(old, path):
         print(f"[card] kr.json cev 못 읽음: {e}", file=sys.stderr)
     # 미국에서도 맥미니에서도 못 읽은 카드사는 지난 값을 남긴다(끝난 것 빼고)
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600)); have = {x["co"] for x in L}
-    L += [x for x in old.get("cev") or [] if x["co"] not in have and (x.get("end") or "9") >= today]
+    L += [x for x in old.get("cev") or [] if x["co"] not in have and not x.get("web") and (x.get("end") or "9") >= today]
     L = [x for x in L if x["co"] != "삼성카드"]   # robots.txt 수집 금지라 지난 값도 싣지 않는다
     known = {x["url"]: x for x in old.get("cev") or []}
     ev_card.enrich(L, known, cap=int(os.environ.get("CEV_CAP", "60")))
+    # 자동으로 못 읽는 카드사(신한·삼성·IBK)는 검색으로 찾은 것만 싣는다(ev_web_check.py가 검사). 금액은 원 → 만원
+    try:
+        web = json.load(open(os.path.join(os.environ["PRIV_DIR"], "card_web.json"), encoding="utf-8"))
+        L += [{"co": x["co"], "title": x["title"], "sub": "", "start": x["start"], "end": x["end"], "url": x["url"], "cat": x["cat"], "tgt": x["tgt"] or "기존",
+               "amt": x["amt"] / 10000, "ben": x["ben"], "apply": bool(x["apply"]), "dtl": 1, "web": 1} for x in web if x["end"] >= today]
+    except Exception as e: print(f"[card] 검색 카드 이벤트 못 읽음: {e}", file=sys.stderr)
     if not L:   # 전부 실패하면 지난 값(끝난 것 빼고)
         today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
         return [x for x in old.get("cev") or [] if (x.get("end") or "9") >= today], old.get("cev_t")

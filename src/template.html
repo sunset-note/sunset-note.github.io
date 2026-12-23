@@ -4818,8 +4818,9 @@ window.EVU = (() => {
     park: [['토스뱅크', '토스뱅크 통장 금리', 'https://www.tossbank.com/product-service/savings/account'], ['카카오뱅크', '세이프박스 금리', 'https://www.kakaobank.com/products/safeboxes']],
     cma: [['한국투자증권', 'CMA 금리', 'https://securities.koreainvestment.com/mobile/asset/CmaInfo.jsp'], ['하나증권', 'CMA 금리', 'https://www.hanaw.com/main/finance/CMA/FP_040300_P.cmd']],
     rp: [['한국투자증권', '외화 RP 금리', 'https://www.truefriend.com/main/mall/product/bond/foreign_rp.jsp']],
-    card: [['삼성카드', '진행 중 이벤트', 'https://www.samsungcard.com/personal/event/ing/UHPPBE1401M0.jsp']]};
-  const links = k => LK[k] ? '<h3 class="cv-h">직접 확인할 곳</h3><p class="hint" style="margin:0 0 10px">' + (k === 'ev' ? '자동으로 읽지 못하는 증권사예요. 목록에는 웹 검색으로 찾은 것만 있으니, 나머지는 눌러서 공식 페이지를 보세요.' : '자동 수집을 막아 둔 회사라 위 목록에 없어요. 누르면 공식 페이지가 열려요.') + '</p><div class="cv-o">' + LK[k].map(([co, n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="' + paint(co) + '"><b>' + esc(co) + '</b><small>' + esc(n) + ' ↗</small></a>').join('') + '</div>' : '';
+    card: [['삼성카드', '진행 중 이벤트', 'https://www.samsungcard.com/personal/event/ing/UHPPBE1401M0.jsp'], ['신한카드', '홈페이지', 'https://www.shinhancard.com/pconts/html/main.html'],
+      ['IBK기업은행', '진행 중 이벤트', 'https://www.ibk.co.kr/event/ingListEvent.ibk?pageId=CM01060100&evnt_dscd=H']]};
+  const links = k => LK[k] ? '<h3 class="cv-h">직접 확인할 곳</h3><p class="hint" style="margin:0 0 10px">' + (k === 'ev' || k === 'card' ? '자동으로 읽지 못하는 ' + (k === 'ev' ? '증권사' : '카드사') + '예요. 목록에는 웹 검색으로 찾은 것만 있으니, 나머지는 눌러서 공식 페이지를 보세요.' : '자동 수집을 막아 둔 회사라 위 목록에 없어요. 누르면 공식 페이지가 열려요.') + '</p><div class="cv-o">' + LK[k].map(([co, n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="' + paint(co) + '"><b>' + esc(co) + '</b><small>' + esc(n) + ' ↗</small></a>').join('') + '</div>' : '';
   return {tile, dd, left, sum, row, strip, go, IC, paint, top3, brand, links, LK};
 })();
 // ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
@@ -5587,10 +5588,10 @@ function render(){
     const k = x.url, o = open === k;
     const dd = x.end ? Math.round((new Date(x.end) - new Date(today)) / 864e5) : null;
     const per = (x.start ? x.start.slice(5).replace('-', '.') : '') + ' ~ ' + (x.end ? x.end.slice(5).replace('-', '.') : '');
-    const tg = [x.cat, x.tgt === '휴면' ? '최근 안 쓴 회원만' : x.tgt === '신규' ? '신규 발급' : '', x.apply ? '응모 필요' : '', x.spend ? m(x.spend) + ' 이상 이용' : '', x.adv ? '광고 문구는 ' + m(x.adv) + ' 상당(연간 할인 포함) → 캐시백만 표시' : '', x.dtl ? '' : '제목 기준'].filter(Boolean);
+    const tg = [x.cat, x.tgt === '휴면' ? '최근 안 쓴 회원만' : x.tgt === '신규' ? '신규 발급' : '', x.apply ? '응모 필요' : '', x.spend ? m(x.spend) + ' 이상 이용' : '', x.adv ? '광고 문구는 ' + m(x.adv) + ' 상당(연간 할인 포함) → 캐시백만 표시' : '', x.web ? {t: '🔎 검색으로 찾음'} : '', x.dtl ? '' : '제목 기준'].filter(Boolean);
     const U = window.EVU; tg[0] = (U.IC[x.cat] || '📌') + ' ' + x.cat;
     return U.row({k, open: o, co: x.co, name: esc(x.title), sub: esc(x.co) + ' · ' + per, end: x.end, tags: tg, big: x.amt ? '<small style="margin:0">최대</small>' + m(x.amt) : '',
-      more: () => (x.sub ? '<p style="margin:0 0 8px">' + esc(x.sub) + '</p>' : '') + U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
+      more: () => (x.sub ? '<p style="margin:0 0 8px">' + esc(x.sub) + '</p>' : '') + (x.web ? (x.ben ? '<p style="margin:0 0 8px">' + esc(x.ben) + '</p>' : '<p style="margin:0 0 8px">기간만 확인했고 혜택 내용은 아직 못 찾았어요. 공식 페이지에서 보세요.</p>') + '<p class="hint" style="margin:0 0 8px">검색으로 찾아 AI가 줄여 적은 거라 틀리거나 바뀌었을 수 있어요. 응모 전에 공식 페이지에서 확인하세요.</p>' + U.go(x.url, '찾은 곳') : U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지'))});
   }).join('');
   $('ceLk').innerHTML = window.EVU.links('card');
   $('ceRows').innerHTML = h || '<p class="hint">조건에 맞는 이벤트가 없어요.</p>';

@@ -358,7 +358,7 @@ def _cards():
     """카드사 공식 이벤트 중 돈이 걸린 것(card.json의 cev)"""
     try: L = json.load(open(os.path.join(os.environ["SITE_DIR"], "card.json"), encoding="utf-8")).get("cev") or []
     except Exception: return []
-    return sorted([x for x in L if (x.get("amt") or 0) > 0 and x.get("cat") not in ("무이자 할부", "금융·보험")], key=lambda x: -x["amt"])
+    return sorted([x for x in L if (x.get("amt") or 0) > 0 and not x.get("web") and x.get("cat") not in ("무이자 할부", "금융·보험")], key=lambda x: -x["amt"])
 
 
 def _card_text(x):
@@ -437,7 +437,7 @@ def collect(ev=None, cards=None, cx=None, cap=40, sec=420):
 
 if __name__ == "__main__":   # 처음 한 번 채우기: ev_sum.py rate.json card.json 결과.json
     d = json.load(open(sys.argv[1])); c = json.load(open(sys.argv[2]))
-    cs = [x for x in c.get("cev") or [] if (x.get("amt") or 0) > 0 and x.get("cat") not in ("무이자 할부", "금융·보험")]
+    cs = [x for x in c.get("cev") or [] if (x.get("amt") or 0) > 0 and not x.get("web") and x.get("cat") not in ("무이자 할부", "금융·보험")]
     r = collect(d["ev"], sorted(cs, key=lambda x: -x["amt"]), d.get("cx"), cap=999, sec=5400)
     json.dump(r, open(sys.argv[3], "w"), ensure_ascii=False, indent=0)
     print(len(r), "요약 있음", sum(1 for x in r if x["sm"].get("get") or x["sm"].get("how")), "이미지", sum(1 for x in r if x["sm"].get("im")))

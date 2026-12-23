@@ -7,13 +7,17 @@ import datetime as dt, json, os, re, sys, time
 # 홈페이지를 직접 수집하는 회사는 넣지 않는다(수집이 실패한 날 검색 항목만 남고 지난 값이 사라진다)
 CO = {"NH투자증권", "한국투자증권", "하나증권", "LS증권", "키움증권", "SK증권"}
 CAT = {"계좌개설", "국내주식", "해외주식", "연금·ISA", "금융상품", "이전·입고", "파생", "기타"}
+# 카드사(홈페이지를 자동으로 못 읽는 곳)도 같은 목록에 섞어 넣으면 private/card_web.json으로 나눠 저장한다 → card.py가 카드 회원 혜택에 합친다
+CARD = {"신한카드", "삼성카드", "IBK기업은행"}
+CCAT = {"해외·여행", "쇼핑·생활", "생활요금·구독", "문화·레저", "응모·챌린지", "기타", "무이자 할부", "금융·보험"}
 P = os.path.join(os.environ.get("PRIV_DIR") or os.path.expanduser("~/Library/Application Support/sunset-site/private"), "ev_web.json")
 today = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()
 
 def day(s): return dt.date(*map(int, re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)", s).groups()))
 
 def check(x):
-    if x.get("co") not in CO: return "회사 이름이 목록에 없음"
+    card = x.get("co") in CARD
+    if x.get("co") not in CO and not card: return "회사 이름이 목록에 없음"
     t = (x.get("title") or "").strip()
     if not 4 <= len(t) <= 60: return "제목 길이(4~60자)"
     try: e = day(x.get("end") or "")
@@ -25,13 +29,18 @@ def check(x):
         except Exception: return "시작일 형식"
         if s > e or s < today - dt.timedelta(days=900): return "시작일이 이상함"
     if not re.match(r"https?://[\w.-]+/", x.get("url") or ""): return "출처 주소 없음"
-    if x.get("cat") not in CAT: return "분야 이름"
+    if x.get("cat") not in (CCAT if card else CAT): return "분야 이름"
     if x.get("tgt", "") not in ("", "신규", "휴면", "기존") or x.get("how", "") not in ("", "전원", "추첨", "선착순"): return "대상·방식 값"
     if len(x.get("ben") or "") > 160: return "혜택 설명은 160자까지(원문을 옮기지 말고 짧게 요약)"
     if not isinstance(x.get("amt", 0), int) or not 0 <= x.get("amt", 0) <= 10**8: return "금액(원, 정수)"
 
 def main():
     new = json.load(open(sys.argv[1], encoding="utf-8"))
+    c = [x for x in new if x.get("co") in CARD]; b = [x for x in new if x.get("co") not in CARD]
+    if b: save(b, P, CO)
+    if c: save(c, os.path.join(os.path.dirname(P), "card_web.json"), CARD)
+
+def save(new, P, CO):
     try: old = json.load(open(P, encoding="utf-8"))
     except Exception: old = []
     key = lambda x: (x["co"], re.sub(r"\W", "", x["title"]))
