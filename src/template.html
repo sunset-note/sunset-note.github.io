@@ -5029,7 +5029,7 @@ function evRows(){
     const per = (x.start ? x.start.slice(5).replace('-', '.') : '') + ' ~ ' + (x.end ? x.end.slice(5).replace('-', '.') : '');
     return U.row({k: x.co + x.title, open: open === x.co + x.title, co: x.co, name: esc(x.title), sub: esc(x.co) + ' · ' + per, end: x.end,
       tags: [(U.IC[x.cat] || '📌') + ' ' + x.cat, x.web ? {t: '🔎 검색으로 찾음'} : '', x.tgt, x.how === '전원' ? {t: '모두 지급'} : x.how, x.apply ? '신청 필요' : '', evFake(x) ? {t: '⚠ ' + evFake(x)[3]} : x.amt >= 5e5 ? {t: '⚠ 최대 금액은 큰돈이나 추첨 조건'} : ''].filter(Boolean),
-      big: x.amt && !evFake(x) ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => x.web ? (x.ben ? '<p style="margin:0 0 8px">' + esc(x.ben) + '</p>' : '') + '<p class="hint" style="margin:0 0 8px">웹 검색 결과를 AI가 줄여 적은 거라 틀리거나 바뀌었을 수 있어요. 신청 전에 공식 페이지에서 확인하세요.</p>' + U.go(U.LK.ev.find(l => l[0] === x.co)[2], x.co + ' 공식 이벤트') + ' ' + U.go(x.url, '찾은 곳') : U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
+      big: x.amt && !evFake(x) ? '<small style="margin:0">최대</small>' + won(x.amt) + '원' : '', more: () => x.web ? (x.ben ? '<p style="margin:0 0 8px">' + esc(x.ben) + '</p>' : '<p style="margin:0 0 8px">기간만 확인했고 혜택 내용은 아직 못 찾았어요. 공식 페이지에서 보세요.</p>') + '<p class="hint" style="margin:0 0 8px">웹 검색 결과를 AI가 줄여 적은 거라 틀리거나 바뀌었을 수 있어요. 신청 전에 공식 페이지에서 확인하세요.</p>' + U.go(U.LK.ev.find(l => l[0] === x.co)[2], x.co + ' 공식 이벤트') + ' ' + U.go(x.url, '찾은 곳') : U.sum(x, x.ben) + U.go(x.url, '공식 이벤트 페이지')});
   }).join('');
 }
 function evOpts(){
