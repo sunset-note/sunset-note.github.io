@@ -63,8 +63,36 @@ def save_ch(new):
     json.dump(sorted(out.values(), key=lambda x: (x["co"], x["ch"])), open(p + ".tmp", "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(p + ".tmp", p)
     print("발급 채널 저장", len(out), {c: sum(x["ch"] == c for x in out.values()) for c in sorted(CH)})
 
+# 빗썸·디지털엑스 이벤트 기간(공지 본문을 자동으로 못 읽는 곳) → private/cx_per.json → cx_per.py가 채운다
+#   {"cx": 공지 주소(cx_todo.json에 있는 그대로), "start"(모르면 ""), "end"(별도 공지까지면 "상시"), "url": 출처}
+def save_cx(new):
+    d = os.path.dirname(P)
+    try: todo = {x["cx"]: x for x in json.load(open(os.path.join(d, "cx_todo.json"), encoding="utf-8"))}
+    except Exception: todo = {}
+    try: K = json.load(open(os.path.join(d, "cx_per.json"), encoding="utf-8"))
+    except Exception: K = {}
+    n = 0
+    for x in new:
+        t, w = todo.get(x.get("cx")), None
+        if not t: w = "cx_todo.json에 없는 공지 주소"
+        elif not re.match(r"https?://[\w.-]+/", x.get("url") or ""): w = "출처 주소 없음"
+        else:
+            try:
+                p = day(t["pub"])
+                if x.get("start") and abs((day(x["start"]) - p).days) > 31: w = "시작일이 게시일과 너무 멂(지난 회차일 수 있음)"
+                if x.get("end") != "상시" and not p <= day(x.get("end") or "") <= p + dt.timedelta(days=200): w = "마감일이 게시일과 안 맞음(지난 회차일 수 있음)"
+            except Exception: w = "날짜 형식"
+        if w: print("뺌: 코인", x.get("cx"), "—", w); continue
+        o = x["end"] == "상시"
+        K[x["cx"]] = dict({"start": x.get("start") or "", "end": "" if o else x["end"], "src": x["url"], "title": t["title"]}, **({"open": 1} if o else {})); n += 1
+    if n:
+        q = os.path.join(d, "cx_per.json"); json.dump(K, open(q + ".tmp", "w", encoding="utf-8"), ensure_ascii=False, indent=1); os.replace(q + ".tmp", q)
+    print("코인 이벤트 기간 저장", n)
+
 def main():
     new = json.load(open(sys.argv[1], encoding="utf-8"))
+    cx = [x for x in new if x.get("cx")]; new = [x for x in new if not x.get("cx")]
+    if cx: save_cx(cx)
     h = [x for x in new if x.get("ch")]; new = [x for x in new if not x.get("ch")]
     if h: save_ch(h)
     c = [x for x in new if x.get("co") in CARD]; b = [x for x in new if x.get("co") not in CARD]

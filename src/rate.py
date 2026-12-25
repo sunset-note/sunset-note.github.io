@@ -295,6 +295,11 @@ def main(path):
             have = {x.get("url") for x in v}
             lim = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600 - 30 * 86400))
             v = v + [x for x in old.get("cx", []) if x.get("url") not in have and ((x.get("end") or "") >= today if x.get("end") else (x.get("pub") or "") >= lim)]
+            # 빗썸은 공지 본문이 막혀 기간이 안 온다 → 기사·검색에서 찾은 기간을 채우고 끝난 것은 뺀다(cx_per.py)
+            try:
+                sp = importlib.util.spec_from_file_location("cx_per", os.path.join(here, "cx_per.py")); cp = importlib.util.module_from_spec(sp); sp.loader.exec_module(cp)
+                v = cp.fill(v, os.environ["PRIV_DIR"], today)
+            except Exception as e: print(f"코인 이벤트 기간 못 채움: {e}", file=sys.stderr)
             if v: res[k] = v
             continue
         # 이번에 빠진 회사(사이트 일시 오류·점검)는 지난 값을 남겨 둔다. 이벤트는 끝난 것 빼고
