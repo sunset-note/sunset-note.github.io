@@ -1,5 +1,5 @@
 # 증권사 이벤트에서 빠진 것 찾기: 비교 사이트(파킹픽, robots.txt가 허용) 목록 한 쪽을 하루 한 번 읽어 우리 목록과 제목을 맞춰 본다.
-# 결과는 사이트에 바로 싣지 않는다. PRIV_DIR/ev_gap.json에 두고, 월·목 검색 작업이 읽어서 내 말로 요약해 넣는다.
+# 결과는 사이트에 바로 싣지 않는다. PRIV_DIR/ev_gap.json에 두고, 매일 아침 검색 작업이 읽어서 내 말로 요약해 넣는다.
 import difflib, html, json, os, re, sys, time, urllib.request
 P = os.environ["PRIV_DIR"]; OUT = os.path.join(P, "ev_gap.json")
 WEB = {"NH투자증권", "한국투자증권", "하나증권", "LS증권", "키움증권", "SK증권"}

@@ -1,6 +1,6 @@
 # 코인 이벤트 기간 채우기. 빗썸은 공지 본문을 자동으로 못 읽게 막아 두어 제목·게시일만 온다(막힌 곳은 읽지 않는다).
 #   1) 이코노미블록 '크립토 이벤트' 기사(robots.txt가 허용, 요청 사이 5초)에 적힌 종료일
-#   2) 월·목 웹 검색이 찾은 기간(ev_web_check.py가 검사해 같은 파일에 저장)
+#   2) 매일 아침 웹 검색이 찾은 기간(ev_web_check.py가 검사해 같은 파일에 저장)
 #   3) '원화마켓 추가 기념' 이벤트는 기간이 확인된 5건이 모두 게시 2~3일 뒤 끝났다(2026-11~12) → 기간을 모르면 7일 뒤 목록에서 뺀다
 # 저장: PRIV_DIR/cx_per.json {공지 주소: {start, end, open(별도 공지까지), src, title}}. 아직 모르는 것은 cx_todo.json
 import datetime as dt, html, json, os, re, sys, time, urllib.request

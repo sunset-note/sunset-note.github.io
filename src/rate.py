@@ -279,7 +279,7 @@ def main(path):
     for D in (got, old):
         for k, nm in NOBOT:
             if D.get(k): D[k] = [x for x in D[k] if x.get("bank" if k == "bank" else "co") != nm]
-    # 그 증권사들의 이벤트는 웹 검색으로 찾은 것(주 2회, ev_web_check.py가 검사)만 싣는다. 홈페이지는 읽지 않는다
+    # 그 증권사들의 이벤트는 웹 검색으로 찾은 것(매일, ev_web_check.py가 검사)만 싣는다. 홈페이지는 읽지 않는다
     try: got.setdefault("ev", []).extend(x for x in json.load(open(os.path.join(os.environ["PRIV_DIR"], "ev_web.json"), encoding="utf-8")) if x["end"] >= time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600)))
     except Exception as e: print(f"검색 이벤트 못 읽음: {e}", file=sys.stderr)
     # 증권사 이벤트 받는 방식: 수집기가 못 정한 것 중 '신청하면 누구나 받는' 형태(수수료·금리·한도 우대, 조건 충족 지원금 등)는 전원으로
