@@ -1547,7 +1547,7 @@ for (const ex of Object.keys(RAW.ex)) {
   for (let i=0;i<n;i++) if (uk[i]!=null && r.bk[i]!=null){A.push(r.bk[i]);B.push(uk[i]);}
   const ma=A.reduce((a,b)=>a+b,0)/A.length, mb=B.reduce((a,b)=>a+b,0)/B.length;
   let c=0,va=0,vb=0; for(let i=0;i<A.length;i++){c+=(A[i]-ma)*(B[i]-mb);va+=(A[i]-ma)**2;vb+=(B[i]-mb)**2;}
-  SER[ex] = {t, fx:r.fx, bk:r.bk, uk, ukh, ukl, n, firstUsdt:first, corr:c/Math.sqrt(va*vb), overlap:A.length};
+  SER[ex] = {t, fx:r.fx, bk:r.bk, uk, ukh, ukl, ko:r.ko||[], kh:r.kh||[], kl:r.kl||[], n, firstUsdt:first, corr:c/Math.sqrt(va*vb), overlap:A.length};
 }
 // ---- 1시간봉 시계열 (t = 봉 마감 시각) ----
 const SERH = {};
@@ -1928,14 +1928,15 @@ const getJ = (u, ms=8000) => { const c = new AbortController(), t = setTimeout((
 // 업비트 REST와 야후 환율은 github.io에서 직접 못 받아서 Cloudflare 중계 서버를 거친다(멈추면 기존 방식으로 대체)
 const PROXY = 'https://sunset-fx.ghlckd01.workers.dev';
 const HOST = {upbit: PROXY + '/upbit', bithumb:'https://api.bithumb.com'};
-const LIVE = {fx:null, fxTs:0, fxAt:0, fxDay:{}, tick:{}, d:{}, h:{}};
+const LIVE = {fx:null, fxTs:0, fxAt:0, fxDay:{}, tick:{}, d:{}, h:{}, k:{}};
 window.LIVE = LIVE;   // 공모주 탭(다른 블록)에서 실시간 김프를 읽는다   // d/h: 거래소별 Map(봉 시작 → 원화 시고저종)
 const BASE = {d:{}, h:{}};
 function baseD(ex){
   if (BASE.d[ex]) return BASE.d[ex];
   const s = SER[ex], m = new Map(); let pc = null;
   for (let i=s.firstUsdt; i<s.n; i++){ if (s.uk[i]==null) continue;
-    const c = s.uk[i], o = pc==null ? c : pc;   // 일봉 시가가 없어 전날 종가로 추정
+    const c = s.uk[i], o = pc==null ? c : pc;   // 1시간봉이 없는 옛날은 시가를 전날 종가로 추정
+    if (s.ko[i]!=null){ m.set(s.t[i], {o:s.ko[i], h:s.kh[i], l:s.kl[i], c, est:false}); pc = c; continue; }   // 1시간봉마다 그 시각 환율로 계산해 둔 값(build_h.py)
     m.set(s.t[i], {o, h:Math.max(s.ukh[i],o,c), l:Math.min(s.ukl[i],o,c), c, est:true}); pc = c; }
   return BASE.d[ex] = m;
 }
@@ -1962,6 +1963,20 @@ async function loadLive(ex, res){
   for (const c of rows) m.set(res==='d' ? dayKey(ex,c) : Date.parse(c.candle_date_time_utc+'Z')/1000, [c.opening_price, c.high_price, c.low_price, c.trade_price]);
   LIVE[res][ex] = m;
 }
+// 오늘처럼 아직 페이지에 없는 날의 일봉: 1시간봉마다 그 시각 환율로 김프를 계산해 모은다(하루를 환율 하나로 나누면 환율이 움직인 날 시가·고가·저가가 틀림)
+// 계산은 build_h.py와 같다. 시가는 직전 봉 마감 환율, 고가·저가는 그 시간 앞뒤 환율의 평균
+async function loadLiveK(ex){
+  const [rows, y] = await Promise.all([getJ(`${HOST[ex]}/v1/candles/minutes/60?market=KRW-USDT&count=200`), getJ(PROXY + '/chart/KRW%3DX?range=1mo&interval=60m')]);
+  const r = y.chart.result[0], cl = r.indicators.quote[0].close, F = r.timestamp.map((t,i) => [Math.floor(t/HR)*HR, cl[i]]).filter(e => e[1]).sort((a,b) => a[0]-b[0]);
+  const nowH = Math.floor(Date.now()/1000/HR)*HR, at = t => { if (t===nowH && LIVE.fx) return LIVE.fx; let v = null; for (const e of F){ if (e[0] > t) break; v = e[1]; } return v; };
+  const m = new Map(), off = ex==='bithumb' ? KST : 0;
+  for (const c of rows.slice().sort((a,b) => a.candle_date_time_utc < b.candle_date_time_utc ? -1 : 1)){
+    const t = Date.parse(c.candle_date_time_utc+'Z')/1000, key = Math.floor((t+off)/DAY)*DAY, f0 = at(t-HR), f1 = at(t); if (!f0 || !f1) continue;
+    const g = (f0+f1)/2, k = (p,f) => (p/f-1)*100, cc = k(c.trade_price, f1); let d = m.get(key);
+    if (!d){ if (t+off !== key) continue; const o = k(c.opening_price, f0); m.set(key, d = {o, h:o, l:o, c:o, est:false}); }   // 첫 봉부터 있는 날만
+    d.h = Math.max(d.h, k(c.high_price, g), cc); d.l = Math.min(d.l, k(c.low_price, g), cc); d.c = cc; }
+  LIVE.k[ex] = m;
+}
 async function loadFxDays(){
   const today = kdate(Date.now()/1000), days = [];
   for (let t = Date.parse(RAW.end+'T00:00:00Z')/1000 + DAY; iso(t) < today; t += DAY) days.push(iso(t));
@@ -1970,7 +1985,10 @@ async function loadFxDays(){
 }
 function kcSeries(){
   const ex = KS.ex, res = KS.res, m = new Map(res==='d' ? baseD(ex) : baseH(ex)), lv = LIVE[res][ex];
-  if (lv) for (const [k, px] of lv){ const f = fxFor(ex, res, k); if (!f) continue;
+  const lk = res==='d' && LIVE.k[ex];
+  if (lv) for (const [k, px] of lv){ if (res==='d' && m.has(k) && !m.get(k).est) continue;
+    if (lk && lk.has(k)){ m.set(k, {...lk.get(k)}); continue; }
+    const f = fxFor(ex, res, k); if (!f) continue;
     const [o,h,l,c] = px.map(p => (p/f-1)*100); m.set(k, {o, h, l, c, est:false}); }
   const keys = Array.from(m.keys()).sort((a,b) => a-b);
   const p = LIVE.tick[ex];
@@ -2060,7 +2078,7 @@ function buildKC(){
 function kcNote(){
   const lv = LIVE[KS.res][KS.ex];
   $('kcNote').textContent = lv
-    ? (KS.res==='d' ? `최근 ${lv.size}일은 거래소 API 실시간 값이고, 그 전은 페이지에 넣은 데이터(시가는 전날 종가로 추정)입니다.` : `최근 ${lv.size}시간은 거래소 API 실시간 값이고, 그 전은 페이지에 넣은 1시간 종가 데이터입니다.`) + ' 환율은 야후 USD/KRW입니다. 드래그하면 확대, 더블클릭하면 전체 보기.'
+    ? (KS.res==='d' ? '시가·고가·저가는 1시간봉마다 그 시각 환율로 계산합니다. 1시간봉 환율이 없는 옛날은 시가를 전날 종가로 추정합니다.' : `최근 ${lv.size}시간은 거래소 API 실시간 값이고, 그 전은 페이지에 넣은 1시간 종가 데이터입니다.`) + ' 환율은 야후 USD/KRW입니다. 드래그하면 확대, 더블클릭하면 전체 보기.'
     : LIVE.tick[KS.ex]
       ? `${EXNAME[KS.ex]} 캔들을 받지 못해 ${RAW.end}까지는 페이지에 넣은 데이터(매일 아침 갱신)이고 현재 봉만 실시간 시세로 갱신합니다.`
       : `실시간 연결이 안 돼서 ${RAW.end}까지 페이지에 넣은 데이터만 보여줍니다.`;
@@ -2073,7 +2091,7 @@ function kcUI(){
 }
 async function refreshCandles(){
   const ex = KS.ex, res = KS.res;
-  try { await loadLive(ex, res); } catch(e){}
+  await Promise.allSettled([loadLive(ex, res), res==='d' ? loadLiveK(ex) : null]);
   if (ex===KS.ex && res===KS.res){ setKC(false); kcNote(); }
 }
 const setTk = (id, v, color) => { const el = $(id); el.textContent = v; el.className = color==null ? '' : cls(color); };
