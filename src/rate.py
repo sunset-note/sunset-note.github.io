@@ -139,10 +139,10 @@ def sb_refresh(base):
         except Exception as e:
             print(f"[rate.py] {x.get('bank')} 건너뜀: 홈페이지 {type(e).__name__}", file=sys.stderr); continue
         flat = re.sub(r"\s+", " ", t)
-        # 상품 이름은 띄어쓰기가 공시와 달라도 찾는다(e-모아파킹통장 / e-모아 파킹통장). 숫자는 빈칸을 살려야 표 숫자가 붙지 않음
+        # 상품 이름은 띄어쓰기가 공시와 달라도 찾는다(e-모아파킹통장 / e-모아 파킹통장). 대소문자도 안 가린다(공시 E-푸른보통예금 / 홈페이지 e-푸른 보통예금, 2027-01-02). 숫자는 빈칸을 살려야 표 숫자가 붙지 않음
         nm = re.sub(r"\s+", "", x.get("n") or "")
         name = re.sub(r"\s+", " ", x.get("n") or "").strip()
-        spots = [m.start() for m in re.finditer(r"\s?".join(map(re.escape, nm)), flat)] if nm else []
+        spots = [m.start() for m in re.finditer(r"\s?".join(map(re.escape, nm)), flat, re.I)] if nm else []
         hi = float(x.get("hi") or 0)
         fm = "|".join(re.escape(f) for f in {f"{hi:g}", f"{hi:.1f}", f"{hi:.2f}"})
         def seen(w):
