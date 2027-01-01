@@ -597,6 +597,27 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .td-sum .r b{display:block;font:800 17px var(--mono);letter-spacing:-.02em}
 .td-sum .r small{display:block;font:600 12px var(--font);color:var(--muted)}
 .td-sum .ch{flex:none;color:var(--muted);font-size:18px}
+/* ---- 오늘: 하고 있는 이벤트(주인 기기만, 내용은 중계 서버에서 받음) ---- */
+.td-sec.k-ev{--a:#e58fb0}
+.ejb-2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:900px){.ejb-2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.ejb-2 h4{margin:0 0 8px;font:800 15px var(--font);color:var(--ink);display:flex;gap:8px;align-items:center}
+.ejb-2 h4 em{font:700 12.5px var(--font);font-style:normal;color:#fff;background:#d2558a;border-radius:99px;padding:1px 9px}
+.ejb-l{display:grid;gap:8px}
+.ejb-i{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;width:100%;border:0;border-left:5px solid var(--c);border-radius:14px;padding:12px 14px;cursor:pointer;color:var(--ink);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 20%,var(--panel)),color-mix(in srgb,var(--c) 6%,var(--panel)))}
+.ejb-i .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font:800 14px var(--font);color:#fff}
+.ejb-i b{font:700 15.5px/1.4 var(--font)} .ejb-i .h{font:700 13px var(--mono);color:var(--muted);white-space:nowrap}
+.ejb-i small{grid-column:2/-1;font:500 13.5px/1.45 var(--font);color:var(--muted)}
+.ejb-i small{color:var(--ink)}.ejb-i small em,.ejb-p .w em{font:800 11.5px var(--font);font-style:normal;color:#fff;background:#d9434f;border-radius:6px;padding:1px 6px;margin-right:6px}
+.ejb-p .w{font:500 13.5px/1.5 var(--font);margin-top:9px}
+.ejb-i .h.late{color:var(--up)}
+.ejb-i.on{opacity:.6}.ejb-i.on .ck{background:var(--c)}.ejb-i.on b{text-decoration:line-through}.ejb-i.on small{display:none}
+.ejb-p{border-radius:16px;padding:13px 15px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,var(--panel)),color-mix(in srgb,var(--c) 5%,var(--panel)))}
+.ejb-p{display:block;color:var(--ink);text-decoration:none}a.ejb-p:hover{filter:brightness(.97)}
+.ejb-p .a{display:flex;gap:8px;align-items:baseline}.ejb-p .a b{font:800 15.5px var(--font)}.ejb-p .a span{font:600 12.5px var(--font);color:var(--muted)}.ejb-p .a i{margin-left:auto;font:800 14px var(--font);font-style:normal;white-space:nowrap}
+.ejb-p .s{font:600 14.5px/1.45 var(--font);margin:5px 0 8px}
+.ejb-p .b{display:flex;gap:4px}.ejb-p .b u{flex:1;height:7px;border-radius:9px;background:color-mix(in srgb,var(--c) 24%,var(--panel))}.ejb-p .b u.on{background:var(--c)}
+.ejb-p .x{font:600 13px var(--font);color:var(--muted);margin-top:7px;display:flex;justify-content:space-between;gap:10px}.ejb-p .x em{font-style:normal;font-weight:700;color:color-mix(in srgb,var(--c) 60%,var(--ink));white-space:nowrap}
 /* ---- 오늘: 노을 히어로(원본 CSS 그림: 해·별·언덕) ---- */
 .td-dusk{position:relative;background:var(--dusk);border-radius:26px;padding:22px 18px 18px;margin-bottom:22px;overflow:hidden;box-shadow:0 18px 40px rgba(70,30,110,.25)}
 .td-dusk>*{position:relative}
@@ -996,7 +1017,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
   <div class="td-sch" id="tdSch" hidden role="button" tabindex="0"></div>
   <div class="td-sum" id="tdSum"></div>
   </div>
-  <div class="td-top"><h2>오늘 할 일</h2><span id="tdDate"></span></div>
+  <div class="td-top"><h2>오늘 살펴볼 것</h2><span id="tdDate"></span></div>
   <div class="td-grid" id="tdBody"><p class="td-empty">불러오는 중…</p></div>
   <p class="hint" style="margin-top:12px">공모주 일정은 38커뮤니케이션 자료, 김프는 빗썸 실시간 시세 기준입니다. 자세한 건 각 탭에서 봅니다.</p>
 </div>
@@ -3879,7 +3900,7 @@ if (!document.getElementById('tab-etf').hidden) window.etfShow();
 (function(){
 const $ = id => document.getElementById(id);
 const PROXY = 'https://sunset-fx.ghlckd01.workers.dev';
-const KEYS = ['kimp-pf1', 'us-pf1', 'ipo-acc2', 'ipo-res1', 'card-log1'];
+const KEYS = ['kimp-pf1', 'us-pf1', 'ipo-acc2', 'ipo-res1', 'card-log1', 'todo-done'];
 const LS = window.localStorage, rawSet = Storage.prototype.setItem;
 const get = k => { try { return LS.getItem(k); } catch(e) { return null; } };
 const put = (k, v) => { try { rawSet.call(LS, k, v); } catch(e) {} };
@@ -4311,6 +4332,7 @@ function renderTop(T, k, L, A, CT){
   const td = E.filter(e => e[0] === T && e[2] && !/마감됨$/.test(e[1]));   // 할 일은 청약할 종목(등급 l·p·e)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
   todo += td.length; for (const e of td) TD.push(e[1]);
   if (CT) for (const a of CT.heads) { todo++; TD.push(a); }
+  for (const o of evToday(window.PLANP, T)) if (!o.on) { todo++; TD.push(esc(o.s.q)); }
   const tdA = E.filter(e => e[0] === T);
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', tdA.length ? esc(tdA.map(e => e[1] + (e[2] ? '' : e[3] === 'w' ? '(결과 대기)' : '(패스)')).join(' · ')) : '오늘은 일정 없음', tdA.length ? tdA.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
@@ -4333,12 +4355,27 @@ function kmLine(k, L, fx, stage){
     <div class="km-l">${k == null ? '' : `<b style="left:clamp(44px,${x(k)}%,calc(100% - 44px))">지금 ${f(k)}</b>`}</div></div>
     <div class="km-g">${box('b', '2차 매수선', L[2], stage === 2)}${box('b', '1차 매수선', L[0], stage === 1)}${box('s', '매도선', L[1], stage === 3)}</div><p class="hint">원 = 지금 환율로 바꾼 테더 가격</p></div>`;
 }
+// 주인만: 하고 있는 이벤트. 일정은 중계 서버(/plan의 ev)에서 받고, 체크는 이 기기에 저장해 연동으로 나눈다
+const EVK = 'todo-done', evDone = () => { try { return JSON.parse(localStorage.getItem(EVK) || '{}') || {}; } catch(e) { return {}; } };
+const evToday = (P, T) => { const D = evDone(), o = []; for (const p of (P && P.ev) || []) for (const s of p.s) if ((s.d <= T && !D[s.id]) || D[s.id] === T) o.push({p, s, on: !!D[s.id]});
+  return o.sort((a, b) => a.on - b.on || (a.s.d + a.s.h < b.s.d + b.s.h ? -1 : 1)); };
+function evHtml(P, T){
+  const D = evDone(), L = evToday(P, T), md = d => `${+d.slice(5,7)}/${+d.slice(8)}(${WD[new Date(d + 'T00:00:00Z').getUTCDay()]})`, n = L.filter(o => !o.on).length;
+  const live = P.ev.filter(p => p.s.some(s => !D[s.id])); if (!live.length && !L.length) return '';
+  const hr = h => { const [a, b] = h.split(':'); return `${+a < 12 ? '오전' : '오후'} ${+a % 12 || 12}:${b}`; };
+  const it = ({p, s, on}) => { const past = s.e && s.e < T, late = past || (s.e === T && s.d < T && !on); return `<button type="button" class="ejb-i${on ? ' on' : ''}" data-ev="${esc(s.id)}" aria-pressed="${on}" style="--c:${esc(p.c)}"><span class="ck">${on ? '✓' : ''}</span><b>${esc(s.t)}</b><span class="h${late ? ' late' : ''}">${late ? (past ? '기한 지남' : '오늘 마감') : s.d === T ? hr(s.h) : s.e ? md(s.e) + '까지' : md(s.d) + '부터'}</span><small><em>꼭!</em>${esc(s.m)}</small></button>`; };
+  const pj = p => { const dn = p.s.filter(s => D[s.id]), nx = p.s.find(s => !D[s.id]);
+    const u = /^https:\/\//.test(p.u || ''); return `<${u ? `a href="${esc(p.u)}" target="_blank" rel="noopener"` : 'div'} class="ejb-p" style="--c:${esc(p.c)}"><div class="a"><b>${esc(p.n)}</b><span>${esc(p.x)}</span><i>${esc(p.r)}</i></div><div class="s">${esc(dn.length ? dn[dn.length - 1].a : p.z)}</div><div class="b">${p.s.map(s => `<u class="${D[s.id] ? 'on' : ''}"></u>`).join('')}</div>${p.w ? `<div class="w"><em>꼭!</em>${esc(p.w)}</div>` : ''}<div class="x">${nx.d <= T ? '지금 할 일' : '다음 ' + md(nx.d)} · ${esc(nx.q)}${u ? '<em>공식 페이지 ↗</em>' : ''}</div></${u ? 'a' : 'div'}>`; };
+  return `<div class="td-sec k-ev wide"><div class="ejb-2"><div><h4>오늘 할 일${n ? ` <em>${n}</em>` : ''}</h4><div class="ejb-l">${L.length ? L.map(it).join('') : '<p class="td-empty">오늘은 이벤트로 할 일이 없어요.</p>'}</div></div><div><h4>지금 하고 있는 일</h4><div class="ejb-l">${live.map(pj).join('')}</div></div></div></div>`;
+}
+$('tdBody').addEventListener('click', e => { const b = e.target.closest('[data-ev]'); if (!b) return; const D = evDone(), id = b.dataset.ev; if (D[id]) delete D[id]; else D[id] = T0(); localStorage.setItem(EVK, JSON.stringify(D)); window.todayRender(); });
 window.todayRender = function(){
   if (busy || $('tab-today').hidden) return; busy = true;
   try {
     const T = T0(), A = window.ipoAPI, P = window.PLANP, own = A && A.own();
     const g = new Date(T + 'T00:00:00Z'); $('tdDate').textContent = `${g.getUTCMonth()+1}월 ${g.getUTCDate()}일 (${WD[g.getUTCDay()]})`;
     const S = [];
+    if (P && P.ev && P.ev.length) S.push(evHtml(P, T));
     // 김프: 큰 숫자 + 상태 배지, 주인은 점검 핵심 줄
     const LV = window.LIVE, p = LV && LV.tick.bithumb, fx = LV && LV.fx, k = p && fx ? (p/fx-1)*100 : null;
     const X = window.chkStateNow && window.chkStateNow(), L = X ? X.L : null;
