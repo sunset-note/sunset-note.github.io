@@ -1442,7 +1442,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 <div class="wrap" id="tab-rate" hidden>
   <section class="card">
     <div class="head"><h2>금리 비교</h2><p class="hint" id="rtAt"></p></div>
-    <div class="seg earn-tabs" id="rtView" style="margin-bottom:12px"><button type="button" data-v="park" aria-pressed="true">파킹통장</button><button type="button" data-v="cma" aria-pressed="false">CMA</button><button type="button" data-v="rp" aria-pressed="false">달러 RP</button></div>
+    <div class="seg earn-tabs" id="rtView" style="margin-bottom:12px"><button type="button" data-v="park" aria-pressed="true">은행 파킹통장</button><button type="button" data-v="cma" aria-pressed="false">CMA</button><button type="button" data-v="rp" aria-pressed="false">달러 RP</button></div>
     <div class="rt-ctl">
       <label class="field rt-amt"><span id="rtAmtL">넣어 둘 금액 (만원)</span><input type="number" id="rtAmt" min="1" step="100" inputmode="numeric"></label>
       <div class="presets" id="rtPre"><button type="button" data-v="100">100만</button><button type="button" data-v="1000">1천만</button><button type="button" data-v="5000">5천만</button><button type="button" data-v="10000">1억</button></div>
@@ -4849,7 +4849,7 @@ window.EVU = (() => {
       ['키움증권', '진행 중 이벤트', 'https://www.kiwoom.com/e/common/event/VIngEventView?tp='], ['SK증권', '홈페이지', 'https://www.sks.co.kr/']]};
   return {tile, dd, left, sum, row, strip, go, IC, paint, top3, brand, LK};
 })();
-// ---- 금리 비교 ---- rate.json: park(저축은행중앙회 공시)·bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
+// ---- 금리 비교 ---- rate.json: bank(은행 공식 페이지)·cma·rp(증권사 공식 페이지)
 (function(){
 const $ = id => document.getElementById(id);
 let D = null, amt = 1000, usd = 10000, sort = 'eff', view = 'park', open = null, nAcc = 1, evCat = '', evTgt = '', evHow = '', evK = 'cx', cxX = '', cxHow = '', cxSort = 'tot';
@@ -4868,7 +4868,7 @@ try { amt = +localStorage.getItem('rt-amt') || 1000; usd = +localStorage.getItem
   hideTgt = localStorage.getItem('rt-tgt') !== '0'; } catch(e){}
 const won = v => v >= 1e8 ? (Math.round(v/1e7)/10).toString().replace(/\.0$/,'') + '억' : v >= 1e4 ? Math.round(v/1e4).toLocaleString() + '만' : Math.round(v).toLocaleString();
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const parks = () => (D.park || []).concat(D.bank || []);
+const parks = () => D.bank || [];
 // 상품의 우대조건 종류(우대 설명 글 기준). 우대 글이 있는데 아무 낱말도 안 걸리면 '그 밖의 조건'
 function tags(x){
   if (x._tg) return x._tg;
@@ -4879,7 +4879,8 @@ function tags(x){
 const condOK = x => [...tags(x)].every(k => allow.has(k));
 // 청년·군인·노인·학생 전용이나 특정 고객만 가입되는 상품
 const TGT = /청년|만\s?(1[0-9]|2[0-9]|3[0-9])\s?세\s?(이하|미만|~)|군인|장병|시니어|어르신|만\s?6[0-9]\s?세\s?이상|학생|외국인\s?전용|기존\s?고객|임직원|조합원|사업자/;
-const tgtLimited = x => TGT.test(x.tgt || '') && !/제한\s?없/.test(x.tgt || '');
+// '실명의 개인 및 개인사업자'처럼 개인도 되는 상품은 사업자 전용이 아니다(2027-01-02, 은행 5개가 잘못 숨겨져 있었음)
+const tgtLimited = x => TGT.test(/실명의 개인/.test(x.tgt || '') ? x.tgt.replace(/개인\s?사업자/g, '') : x.tgt || '') && !/제한\s?없/.test(x.tgt || '');
 // 통장 하나의 금액 구간별 금리 [[구간 크기, 금리]]: 구간표 + 우대(최고금리 - 구간 최고)는 최고금리 적용 금액까지
 function segs(x, cond){
   // 우대 미충족인데 구간표 금리가 모두 기본금리보다 높으면 구간표가 우대 포함 금리 → 기본금리로 계산
@@ -4966,7 +4967,7 @@ function parkRows(A, biz){
   L.sort((a, b) => sort === 'hi' ? b.hi - a.hi || b.e - a.e : b.e - a.e || b.hi - a.hi);
   return L.slice(0, 40).map((x, i) => {
     const yr = A * x.e / 100, ok = condOK(x), tn = tagNames(x);
-    const tg = [stale(x), x.k === 'bank' ? '은행' : '저축은행', x.cap ? '최고금리 ' + won(x.cap) + '원까지' : ''].concat(tn.map(t => (ok ? '' : '✕ ') + t), (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')).filter(Boolean);
+    const tg = [stale(x), x.cap ? '최고금리 ' + won(x.cap) + '원까지' : ''].concat(tn.map(t => (ok ? '' : '✕ ') + t), (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')).filter(Boolean);
     const tb = x.t.length ? '<table>' + x.t.map(([c, r], j) => '<tr><td>' + (j ? won(x.t[j-1][0]) + '원 초과 ' : '') + (c == null ? '' : won(c) + '원 이하') + '</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '';
     const more = tb + (x.sw ? '<b>우대조건</b><pre>' + esc(x.sw) + '</pre>' : '') + (x.note && x.note !== '없음' ? '<b>공시 내용</b><pre>' + esc(x.note) + '</pre>' : '')
       + '<b>가입 대상</b><pre>' + esc(x.tgt || '-') + '</pre>기본금리 ' + x.lo + '% · 최고금리 ' + x.hi + '% · 기준 ' + (date8(x.d) || '-')
@@ -5101,24 +5102,20 @@ function render(){
   if (document.activeElement !== $('rtAmt')) $('rtAmt').value = view === 'rp' ? usd : amt;
   const ev = false;
   $('rtPre').hidden = view === 'rp'; $('rtSortBox').hidden = view !== 'park'; $('rtOpts').hidden = view === 'rp' || ev; $('rtCk').hidden = view === 'rp' || ev;
-  $('rtBiz').parentNode.hidden = $('rtTgt').parentNode.hidden = view !== 'park';
+  $('rtTgt').parentNode.hidden = view !== 'park'; $('rtBiz').parentNode.hidden = view !== 'park' || !parks().some(x => x.biz);
   for (const b of $('rtView').children) b.setAttribute('aria-pressed', b.dataset.v === view);
   const h = view === 'park' ? splitBox(A, biz) + parkRows(A, biz) : view === 'cma' ? cmaRows(A) : rpRows(usd);
-  // 출처가 막혀 지난 값을 그대로 보여 줄 때 기준 시각을 크게 알린다(2026-12-11 저축은행중앙회가 봇 차단을 붙여 9일간 모르고 옛 금리를 보여 줌)
+  // 출처가 막혀 지난 값을 그대로 보여 줄 때 기준 시각을 크게 알린다
   const stale = (L, who) => { const t = Math.max(0, ...(L || []).map(x => x.at || 0)); if (!t || Date.now() / 1e3 - t < 86400) return '';
     const k = new Date(t * 1000 + 9 * 3600e3), w = `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`;
     return `<div class="rt-stale"><b>${w} 기준</b><span>${who}</span></div>`; };
-  // 저축은행: 공시가 막힌 뒤로는 자동 접속을 허용하는 은행 홈페이지에서 금리가 그대로인지 확인한 상품만 새 시각을 받는다(12-20)
-  const pk = D.park || [], pkF = pk.filter(x => Date.now() / 1e3 - (x.at || 0) < 86400), pkB = new Set(pkF.map(x => x.bank)).size;
-  const sb = view === 'park' ? (pkF.length && pkF.length < pk.length
-      ? stale(pk.filter(x => Date.now() / 1e3 - (x.at || 0) >= 86400), `저축은행 ${pk.length}개 중 ${pkF.length}개(${pkB}개 은행)는 오늘 은행 홈페이지에서 금리를 확인했어요. 나머지는 저축은행중앙회가 자동 접속을 막아 그때 값이에요(줄마다 '며칠 전 값' 표시).`)
-      : stale(pk, '저축은행 금리는 저축은행중앙회가 자동 접속을 막아 그 뒤로 갱신이 멈췄어요. 지금 금리는 각 은행 앱에서 확인하세요.'))
+  const sb = view === 'park' ? stale(D.bank, '은행 파킹통장 금리를 하루 넘게 새로 받지 못했어요.')
     : view === 'cma' ? stale(D.cma, 'CMA 금리를 하루 넘게 새로 받지 못했어요.') : stale(D.rp, '달러 RP 금리를 하루 넘게 새로 받지 못했어요(주말·휴일엔 비어 있을 수 있어요).');
   $('rtRows').innerHTML = sb + (h || '<p class="hint">아직 모은 자료가 없어요.</p>');
   const at = new Date(D.t * 1000 + 9*3600e3).toISOString().slice(0,16).replace('T',' ');
-  $('rtAt').textContent = '저축은행 ' + (D.park || []).length + ' · 은행 ' + (D.bank || []).length + ' · CMA ' + (D.cma || []).length + ' · 달러 RP ' + (D.rp || []).length + ' · 이벤트 ' + (D.ev || []).length + ' · ' + at + ' 수집';
+  $('rtAt').textContent = '은행 ' + (D.bank || []).length + ' · CMA ' + (D.cma || []).length + ' · 달러 RP ' + (D.rp || []).length + ' · 이벤트 ' + (D.ev || []).length + ' · ' + at + ' 수집';
   $('rtNote').innerHTML = {
-    park: '출처: 저축은행중앙회 입출금자유예금 공시와 각 은행 공식 상품 페이지. 금리는 세전 연이율, 이자는 15.4% 세금을 뗀 단순 계산이에요. 우대조건 종류는 상품 설명 글의 낱말로 나눈 거라 틀릴 수 있어요. 구간 금리를 못 읽은 상품은 \'최고금리 적용 금액까지 최고금리, 넘는 돈은 기본금리\'로 계산해요. 가입 전 상품 페이지에서 꼭 다시 확인하세요. 자동으로 읽을 수 없는 토스뱅크 통장과 카카오뱅크 세이프박스는 이 비교에 없어요.',
+    park: '출처: 각 은행 공식 상품 페이지. 금리는 세전 연이율, 이자는 15.4% 세금을 뗀 단순 계산이에요. 우대조건 종류는 상품 설명 글의 낱말로 나눈 거라 틀릴 수 있어요. 구간 금리를 못 읽은 상품은 \'최고금리 적용 금액까지 최고금리, 넘는 돈은 기본금리\'로 계산해요. 가입 전 상품 페이지에서 꼭 다시 확인하세요. 자동으로 읽을 수 없는 토스뱅크 통장과 카카오뱅크 세이프박스는 이 비교에 없어요.',
     cma: '출처: 각 증권사 공식 CMA 안내 페이지. 증권사마다 기준일이 달라요. 종금형 말고는 예금자보호가 안 돼요. 자동으로 읽을 수 없는 한국투자증권·하나증권은 이 비교에 없어요.',
     ev: '출처: 각 증권사 공식 이벤트 게시판. 마감 가까운 순이에요. 혜택 요약은 공식 문구를 줄인 것이고, 이미지로만 안내된 이벤트는 공식 페이지에서 확인해야 해요. \'최대 금액\'은 조건을 다 채웠을 때 기준이에요.',
     rp: '출처: 각 증권사 공식 외화RP 페이지. 예금자보호가 안 되고, 원화로 따지면 환율 변동과 환전 비용이 이자보다 클 수 있어요. 자동으로 읽을 수 없는 한국투자증권은 이 비교에 없어요.'}[view];
@@ -5126,7 +5123,7 @@ function render(){
 async function load(){
   if (D) return render();
   $('rtRows').innerHTML = '<p class="hint">불러오는 중…</p>';
-  try { const r = await fetch('rate.json?t=' + Math.floor(Date.now() / 600000)); D = await r.json(); if (!D.park) throw 0; }
+  try { const r = await fetch('rate.json?t=' + Math.floor(Date.now() / 600000)); D = await r.json(); if (!D.bank) throw 0; }
   catch(e){ $('rtRows').innerHTML = '<p class="hint">금리 자료를 불러오지 못했어요.</p>'; D = null; return; }
   render();
 }
