@@ -107,6 +107,7 @@ th:first-child,td:first-child{text-align:left}
 .rt-st td{padding:5px 0;border-bottom:1px solid var(--line)}
 .rt-st td+td{text-align:right;white-space:nowrap;padding-left:10px}
 .rt-sum{margin:8px 0 4px;font-size:14.5px}
+.rt-tags span.rt-hot,.rt-hot{background:#f59e0b!important;color:#1f1300!important;font-weight:700;border-radius:6px;padding:1px 6px;font-size:11px;white-space:nowrap}
 .rt-np{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px}
 .rt-stale{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:11px 14px;border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,#f08a4a 16%,var(--panel)),color-mix(in srgb,#e04a5a 14%,var(--panel)));color:var(--ink);font-size:14px;line-height:1.5}.rt-stale b{flex:none;padding:3px 10px;border-radius:99px;background:linear-gradient(120deg,#c94a1e,#c0303a);color:#fff;font-size:13px}
 .rt-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-bottom:10px}
@@ -4860,7 +4861,7 @@ const CK = [
   ['card', '카드 발급·실적', /카드/],
   ['salary', '급여·연금 이체', /급여|월급|연금\s?(수령|입금|이체)/],
   ['auto', '자동이체·공과금', /자동\s?이체|자동\s?납부|CMS|지로|공과금|관리비/],
-  ['pay', '간편결제·페이', /페이|간편\s?결제|오픈\s?뱅킹/],
+  ['pay', '간편결제·충전', /페이|간편\s?결제|오픈\s?뱅킹|충전/],
   ['etc', '그 밖의 조건', null]];
 let allow = new Set(['first', 'mkt']), hideTgt = true;
 try { amt = +localStorage.getItem('rt-amt') || 1000; usd = +localStorage.getItem('rt-usd') || 10000;
@@ -4882,7 +4883,20 @@ const TGT = /청년|만\s?(1[0-9]|2[0-9]|3[0-9])\s?세\s?(이하|미만|~)|군�
 // '실명의 개인 및 개인사업자'처럼 개인도 되는 상품은 사업자 전용이 아니다(2027-01-02, 은행 5개가 잘못 숨겨져 있었음)
 const tgtLimited = x => TGT.test(/실명의 개인/.test(x.tgt || '') ? x.tgt.replace(/개인\s?사업자/g, '') : x.tgt || '') && !/제한\s?없/.test(x.tgt || '');
 // 통장 하나의 금액 구간별 금리 [[구간 크기, 금리]]: 구간표 + 우대(최고금리 - 구간 최고)는 최고금리 적용 금액까지
-function segs(x, cond){
+const tseg = t => { let low = 0; return t.map(([c, r]) => { const hi = c == null ? Infinity : c, o = [hi - low, r]; low = hi; return o; }); };
+// 두 구간표를 달 수 비율로 섞는다(우대가 m달만 붙는 통장의 1년 평균)
+function mix(p, q, m){
+  const A = tseg(p).map(v => v.slice()), B = tseg(q).map(v => v.slice()), out = []; let i = 0, j = 0;
+  while (i < A.length && j < B.length){ const n = Math.min(A[i][0], B[j][0]); out.push([n, (A[i][1] * m + B[j][1] * (12 - m)) / 12]);
+    if (n === Infinity) break; A[i][0] -= n; B[j][0] -= n; if (!A[i][0]) i++; if (!B[j][0]) j++; }
+  return out;
+}
+// 잔액에 따라 전체 금리가 바뀌는 통장(w)은 그 금액의 금리 한 줄로
+const atW = (x, t, A) => x.w && A ? [[null, (t.find(([c]) => c == null || A < c) || t[t.length - 1])[1]]] : t;
+function segs(x, cond, A){
+  const aft = x.ap && x.ap.length ? x.ap : x.t;
+  if (cond && x.bm && x.bp) return mix(atW(x, x.bp, A), atW(x, aft, A), x.bm);
+  if (x.ap && x.ap.length && (cond || x.w)) return tseg(atW(x, x.ap, A));
   // 우대 미충족인데 구간표 금리가 모두 기본금리보다 높으면 구간표가 우대 포함 금리 → 기본금리로 계산
   if (!cond && x.t && x.t.length && x.hi > x.lo && Math.min(...x.t.map(v => v[1])) > x.lo) return [[Infinity, x.lo]];
   if (x.t && x.t.length){
@@ -4902,7 +4916,7 @@ function segs(x, cond){
 }
 function eff(x, A, cond){
   if (A <= 0) return 0; let rest = A, sum = 0;
-  for (const [n, r] of segs(x, cond)){ const t = Math.min(rest, n); sum += t * r; rest -= t; if (rest <= 0) break; }
+  for (const [n, r] of segs(x, cond, A)){ const t = Math.min(rest, n); sum += t * r; rest -= t; if (rest <= 0) break; }
   return sum / A;
 }
 const cmaRate = x => condOK(x) ? x.r : (x.base || x.r);
@@ -4931,6 +4945,7 @@ function split(A, biz){
       if (top){ Object.assign(top.c, {put: top.d.put, int: top.d.int}); rest = 0; }
     }
     const L = C.filter(c => c.put > 0);
+    for (const c of L) if (c.x.w) c.int = c.put * eff(c.x, c.put, condOK(c.x)) / 100;
     return {L, rest, tot: L.reduce((s, c) => s + c.int, 0)};
   };
   let best = null;
@@ -4950,7 +4965,7 @@ function splitBox(A, biz){
     + '<div class="rs-b"><div><small>평균 금리</small><strong>' + (tot / A * 100).toFixed(2) + '<span>%</span></strong></div><div><small>세후 1년 이자 약</small><strong>' + (Math.round(tot * 0.846 / 1e3) / 10).toLocaleString() + '<span>만원</span></strong></div></div>'
     + '<table class="rt-st">' + L.map(c => { const x = c.x, nm = c.kind === 'cma' ? x.n + ' · ' + x.co : x.n + ' · ' + x.bank;
         const np = c.kind === 'cma' && !x.prot ? ' <span class="rt-np">예금자보호 X</span>' : '';
-        return '<tr><td>' + esc(nm) + np + '</td><td>' + won(c.put) + '원</td><td>' + (c.int / c.put * 100).toFixed(2) + '%</td></tr>'; }).join('')
+        return '<tr><td>' + esc(nm) + np + (c.x.bm && c.x.bp && condOK(c.x) ? ' <span class="rt-hot">우대 ' + c.x.bm + '개월만</span>' : '') + '</td><td>' + won(c.put) + '원</td><td>' + (c.int / c.put * 100).toFixed(2) + '%</td></tr>'; }).join('')
     + '</table><p class="rt-sum">' + (nAcc === 1 ? '' : '<span class="hint">한 곳에 다 넣으면 최고 ' + one.toFixed(2) + '% · ' + Math.round(A * one / 100 * 0.846).toLocaleString() + '원</span>') + '</p>'
     + '<p class="hint">고른 우대조건만 채운다고 보고, 금리 높은 구간부터 채운 계산이에요. 예금자보호는 금융사마다 1억까지예요.</p></div>';
 }
@@ -4959,7 +4974,7 @@ function row(i, key, name, sub, tgs, rate, small, more, co){
   const rv = parseFloat(rate) || 0; if (!i) RMAX = rv || 1;
   return '<div class="rt-row rr" style="--bc:' + window.EVU.brand(co)[1] + '" data-k="' + esc(key) + '" aria-expanded="' + (open === key) + '">' + window.EVU.tile(co, i + 1)
     + '<div style="min-width:0"><div class="er-name">' + name + '</div><div class="er-sub">' + sub + '</div>'
-    + '<div class="rt-tags">' + tgs.map(t => '<span>' + esc(t) + '</span>').join('') + '</div></div>'
+    + '<div class="rt-tags">' + tgs.map(t => t[0] === '!' ? '<span class="rt-hot">' + esc(t.slice(1)) + '</span>' : '<span>' + esc(t) + '</span>').join('') + '</div></div>'
     + '<div class="rt-r">' + rate + (small ? '<small>' + small + '</small>' : '') + '</div><div class="rr-b"><i style="width:' + Math.max(4, Math.min(100, rv / RMAX * 100)).toFixed(0) + '%"></i></div>' + (open === key ? '<div class="rt-more">' + more + '</div>' : '') + '</div>';
 }
 function parkRows(A, biz){
@@ -4967,13 +4982,15 @@ function parkRows(A, biz){
   L.sort((a, b) => sort === 'hi' ? b.hi - a.hi || b.e - a.e : b.e - a.e || b.hi - a.hi);
   return L.slice(0, 40).map((x, i) => {
     const yr = A * x.e / 100, ok = condOK(x), tn = tagNames(x);
-    const tg = [stale(x), x.cap ? '최고금리 ' + won(x.cap) + '원까지' : ''].concat(tn.map(t => (ok ? '' : '✕ ') + t), (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')).filter(Boolean);
+    const bm = ok && x.bm && x.bp ? x.bm : 0, ph = t => tseg(atW(x, t, A)).reduce((a, [n, r]) => { const u = Math.min(a[0], n); return [a[0] - u, a[1] + u * r / 100]; }, [A, 0])[1];
+    const y1 = bm ? ph(x.bp) : 0, y2 = bm ? ph(x.ap && x.ap.length ? x.ap : x.t) : 0, mw = y => Math.round(y * 0.846 / 12).toLocaleString();
+    const tg = [bm ? '!우대 ' + bm + '개월만' : '', bm ? (y1 / A * 100 || 0).toFixed(2) + '% → ' + (y2 / A * 100 || 0).toFixed(2) + '%' : '', x.ee ? '이벤트 ' + +x.ee.slice(4, 6) + '/' + +x.ee.slice(6) + ' 끝남' : '', stale(x), x.cap && !x.w ? '최고금리 ' + won(x.cap) + '원까지' : ''].concat(tn.map(t => (ok ? '' : '✕ ') + t), (x.via || '').split(',').map(v => VIA[v.trim()]).filter(Boolean).join('·')).filter(Boolean);
     const tb = x.t.length ? '<table>' + x.t.map(([c, r], j) => '<tr><td>' + (j ? won(x.t[j-1][0]) + '원 초과 ' : '') + (c == null ? '' : won(c) + '원 이하') + '</td><td><b>' + r + '%</b></td></tr>').join('') + '</table>' : '';
     const more = tb + (x.sw ? '<b>우대조건</b><pre>' + esc(x.sw) + '</pre>' : '') + (x.note && x.note !== '없음' ? '<b>공시 내용</b><pre>' + esc(x.note) + '</pre>' : '')
       + '<b>가입 대상</b><pre>' + esc(x.tgt || '-') + '</pre>기본금리 ' + x.lo + '% · 최고금리 ' + x.hi + '% · 기준 ' + (date8(x.d) || '-')
       + (x.url ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">상품 페이지 ↗</a>' : '');
-    return row(i, x.bank + x.n, esc(x.n) + '<em>' + esc(x.bank) + '</em>', '세후 월 ' + Math.round(yr * 0.846 / 12).toLocaleString() + '원 · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원',
-      tg, x.e.toFixed(2) + '%', '최고 ' + x.hi + '%' + (ok || x.hi === x.e ? '' : ' (우대 제외)'), more, x.bank);
+    return row(i, x.bank + x.n, esc(x.n) + '<em>' + esc(x.bank) + '</em>', (bm ? '세후 월 ' + mw(y1) + '원 → ' + mw(y2) + '원' : '세후 월 ' + mw(yr)  + '원') + ' · 1년 ' + Math.round(yr * 0.846).toLocaleString() + '원',
+      tg, x.e.toFixed(2) + '%', (bm ? '1년 평균' : '최고 ' + x.hi + '%' + (ok || x.hi === x.e ? '' : ' (우대 제외)')), more, x.bank);
   }).join('');
 }
 // 이자가 잔고에 붙는 주기: 각 증권사 공식 상품 페이지 문구(2026-12-06 확인). 원문에 없는 상품은 비워 둔다

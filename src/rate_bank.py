@@ -14,6 +14,7 @@
 # - t   : 우대 없는 '기본' 잔액 구간표 [[상한원 or None, 금리]]. 구간이 없거나 전 구간 같은 금리면 []
 # - via : 가입 채널 "1"영업점 "2"인터넷 "3"앱, 여러 개면 VIA_SEP로 이음
 # - d   : 은행이 밝힌 금리 기준일(YYYY-MM-DD). 페이지에 없으면 ''
+import unicodedata
 import datetime, html, json, re, sys, time, urllib.parse, urllib.request
 
 UA = "Mozilla/5.0"  # 전체 크롬 UA는 일부 은행이 막음
@@ -159,16 +160,44 @@ def tiers_str(t):
     return ", ".join(out)
 
 
-def rec(bank, n, hi, lo, url, cap=0, t=None, note="", sw="", tgt="", biz=False, via="", pay="", d=""):
+def rec(bank, n, hi, lo, url, cap=0, t=None, note="", sw="", tgt="", biz=False, via="", pay="", d="", **ex):
+    # ex: bm 우대가 붙는 달 수(가입일부터), bp 그동안의 구간금리, ap 그 뒤(또는 이벤트가 끝난 지금)의 구간금리, w 잔액 전체에 한 금리, ee 끝난 이벤트 날짜
     hi, lo = float(hi), float(lo)
     if hi < lo: hi, lo = lo, hi
     for v in (hi, lo):
         if not 0.01 <= v <= 10: raise ValueError(f"{bank} {n}: 금리 {v} 범위 밖")
     for c, r in (t or []):
         if not 0.01 <= r <= 10: raise ValueError(f"{bank} {n}: 구간금리 {r} 범위 밖")
-    return {"k": "bank", "bank": bank, "n": n, "hi": round(hi, 3), "lo": round(lo, 3), "cap": int(cap or 0),
+    for k in ("bp", "ap"):
+        for c, r in ex.get(k) or []:
+            if not 0.01 <= r <= 10: raise ValueError(f"{bank} {n}: {k} 금리 {r} 범위 밖")
+    return {**{k: v for k, v in ex.items() if v}, "k": "bank", "bank": bank, "n": n, "hi": round(hi, 3), "lo": round(lo, 3), "cap": int(cap or 0),
             "t": t or [], "note": (note or "")[:600], "sw": (sw or "")[:900], "tgt": (tgt or "")[:200],
             "biz": bool(biz), "via": via, "pay": pay, "d": d, "url": url}
+
+
+def months(x):
+    """'가입일로부터 N개월간/동안' 우대 기간. 원문에 없으면 0(짐작하지 않음)"""
+    m = re.search(r"가입일로?부터\s*(\d+)\s*개월\s*(?:간|동안)", x)
+    return int(m.group(1)) if m else 0
+
+
+def ended(x):
+    """이벤트 기간이 지났으면 끝난 날(YYYYMMDD), 아니면 ''"""
+    m = re.search(r"(?:대상 기간|이벤트\s*기간)\s*:?\s*[^~]{0,30}~\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})", x)
+    e = "%s%02d%02d" % (m.group(1), int(m.group(2)), int(m.group(3))) if m else ""
+    return e if e and e < kst_today().strftime("%Y%m%d") else ""
+
+
+def plus(t, add, upto=None):
+    """구간금리 t에 upto원까지 add%p를 더한다"""
+    out, low = [], 0
+    for c, r in t:
+        top = c if c is not None else float("inf")
+        if upto and low < upto < top: out += [[upto, round(r + add, 3)], [c, r]]
+        else: out.append([c, round(r + (add if not upto or low < upto else 0), 3)])
+        low = top
+    return out
 
 
 # ---------------------------------------------------------------- 인터넷은행
@@ -256,10 +285,13 @@ def sc():
     rates = [float(r["DFLT_INT_RATE"]) + float(r.get("PRFRNCL_INT_RATE") or 0) for r in sb]
     parts = [f"{r['INT_RATE_TTL']} 연 {float(r['DFLT_INT_RATE']):g}%" + (f" ({r['RMK']})" if r.get("RMK") else "") for r in sb]
     chan = {r.get("ENTRNC_TYPE", "") for r in sb}
+    m = re.search(r"잔액 중\s*(\d+)%.*?(\d+\s*(?:억|천만|백만|만)원)\s*이상", " ".join(r.get("RMK") or "" for r in sb))
+    p = int(m.group(1)) / 100 if m else 0
+    ap = [[int(amount(m.group(2))), min(rates)], [None, round(max(rates) * p + min(rates) * (1 - p), 3)]] if m else []
     return [rec("SC제일은행", "스마트박스통장", max(rates), min(rates),
                 "https://www.standardchartered.co.kr/np/kr/pl/se/SavingDetail.jsp?id=smartbox",
                 note="; ".join(parts) + ". 스마트박스 금리는 매일 잔액의 50%(1백만원 이상일 때)에만 적용 → 실효금리는 대략 두 금리의 평균. 잔액 구간표가 아니라 t는 비움.",
-                via=VIA_SEP.join(sorted({"1" if c == "영업점" else "2" for c in chan})),
+                ap=ap, w=bool(ap), via=VIA_SEP.join(sorted({"1" if c == "영업점" else "2" for c in chan})),
                 d=max(ymd(r.get("INT_EFFCTV_DT", "")) for r in sb))]
 
 
@@ -312,9 +344,13 @@ def knb():
     ev = between(x, "■ 이벤트 이율 안내", "■ 이 예금의 가입시", 600)
     name = grab(r"입출금통장\s*(BNK\s*파킹통장)", x, default="BNK 파킹통장")
     period = grab(r"판매기간\s*:\s*([\d.\s~]+)", x, default="")
+    bm, bp = months(ev), t
+    for m in re.finditer(r"\[이벤트[①-⑨]\].*?([\d.]+)%.*?대상금액\s*:\s*상품 잔액 중\s*(\d[\d,]*\s*(?:억|천만|백만|만)원)\s*이하", ev):
+        bp = plus(bp, float(m.group(1)), int(amount(m.group(2))))
+    if not (bm and t and bp[0][1] == hi): raise ValueError(f"우대 기간·금액을 못 읽음 {bm} {bp}")
     return [rec("경남은행", name, hi, lo, url, cap=int(amount(capt)) if capt else 0, t=t,
-                note=f"약정금리(우대 전): {tiers_str(t)}. 이벤트 우대는 가입일부터 3개월. 판매기간 {period} (판매한도 소진 시 조기종료)",
-                sw=ev, tgt=grab(r"가입대상\s*:\s*(.*?)\s*판매한도", x, default=""),
+                note=f"약정금리(우대 전): {tiers_str(t)}. 이벤트 우대는 가입일부터 {bm}개월. 판매기간 {period} (판매한도 소진 시 조기종료)",
+                sw=ev, bm=bm, bp=bp, tgt=grab(r"가입대상\s*:\s*(.*?)\s*판매한도", x, default=""),
                 via=via_of(grab(r"가입방법\s*:\s*(.*?)\s*해지방법", x, default="")),
                 d=ymd(grab(r"금리조회일자\s*:\s*([\d\-]+)", x, default="")))]
 
@@ -348,7 +384,9 @@ def jb():
             x = text(det.get("GDS_DTL_VAL", ""))
             hi = float(grab(r"최고\s*연\s*([\d.]+)\s*%", x, default=max(base)))
             lo = t[0][1] if t else min(base)
-            out.append(rec("전북은행", name, hi, lo, page,
+            bm, ap = months(x), t or (tiers(re.sub(r"(미만|이상)일 경우", lambda m: "이하" if m.group(1) == "미만" else "초과", lines)) if whole else [[None, base[0]]])
+            if not bm or not ap: raise ValueError("우대 기간이나 기본금리 구간을 못 읽음")
+            out.append(rec("전북은행", name, hi, lo, page, bm=bm, bp=plus(ap, hi - max(base)), ap=ap, w=whole,
                            cap=t[0][0] if t and t[0][1] >= t[-1][1] else 0, t=t,
                            note=("기본금리: " + lines.replace("\n", ", ") +
                                  (" (잔액 전체에 해당 금리 적용)" if whole else "") +
@@ -376,7 +414,18 @@ def jeju():
             lo = t[0][1] if t else float(grab(r"기본금리 연\s*([\d.]+)\s*%", x))
             sw = (between(x, "우대금리 아래", "유의사항", 600) or between(x, "우대이자율 금액 구간", "이자계산방법", 600))
             ev = grab(r"(이벤트 우대금리 대상 기간.*?)\s*유의사항", x, default="") or grab(r"(이벤트 기간\s*:.*?까지)", x, default="")
-            out.append(rec("제주은행", name, hi, lo, url, cap=int(amount(m.group(2))) if m.group(2) else 0, t=t,
+            ee, ap, cap = ended(ev), [], int(amount(m.group(2))) if m.group(2) else 0
+            if ee:   # 이벤트가 끝났으면 이벤트 몫을 뺀 금리만 보여 준다
+                if t:
+                    q = re.search(r"우대금리\s*([\d.]+)%\s*제공 \(단, 매일 최종 예금잔액 중\s*(\d+\s*(?:억|천만|백만|만)원)", sw)
+                    ap = plus(t, float(q.group(1)), int(amount(q.group(2))))
+                else:
+                    for row in re.finditer(r"(\d+)\s*(백만|천만|억)원\s*(이하|초과)((?:\s*(?:[\d.]+%|-)){3,5})", unicodedata.normalize("NFKC", sw).replace(" 백만", "백만").replace(" 천만", "천만").replace(" 억", "억")):
+                        v = [0 if a == "-" else float(a[:-1]) for a in row.group(4).split()]
+                        ap.append([int(amount(row.group(1) + row.group(2) + "원")) if row.group(3) == "이하" else None, round(v[-1] - v[-2], 3)])
+                if not ap or ap[-1][0] is not None: raise ValueError(f"이벤트 뺀 금리를 못 읽음 {ap}")
+                hi = max(r for _, r in ap); cap = next(c for c, r in ap if r == hi) or 0
+            out.append(rec("제주은행", name, hi, lo, url, cap=cap, t=t, ap=ap, ee=ee,
                            note=f"기본금리 구간: {seg[:200]}. {ev}",
                            sw=sw, tgt=grab(r"가입대상\s*(.*?)\s*가입금액", x, default="")))
         except Exception as e:
@@ -396,7 +445,11 @@ def ibk():
     lo = float(m.group(2)); cap = int(amount(m.group(1)))
     pref = float(grab(r"우대금리\s*연\s*([\d.]+)\s*%p", x, default=0))
     spec = float(grab(r"【특별우대금리】\s*:\s*연\s*([\d.]+)\s*%p", x, default=0))
-    return [rec("IBK기업은행", "머니박스", lo + pref + spec, lo, url, cap=cap,
+    ee, bm = ended(x), months(x)
+    if spec and not ee and not bm: raise ValueError("특별우대 기간을 못 읽음")
+    now = 0 if ee else spec
+    return [rec("IBK기업은행", "머니박스", lo + pref + now, lo, url, cap=cap, ee=ee if spec else "",
+                bm=bm if now else 0, bp=[[None, round(lo + pref + now, 3)]] if now else [], ap=[[None, round(lo + pref, 3)]],
                 note=f"약정이율 {m.group(1)} 이하 연 {lo:g}% (입금한도 {m.group(1)}). 우대 연 {pref:g}%p(연결계좌 급여·연금·카드/페이 실적) + 특별우대 연 {spec:g}%p(최초고객, 가입 후 6개월, 한도 소진 시 종료).",
                 sw=between(x, "우대금리 연", "금리안내 기본이자율", 300),
                 tgt=grab(r"가입대상\s*(.*?)\s*계약기간", x, default=""), via=via_of(grab(r"가입방법\s*(\S+)", x, default="")),
