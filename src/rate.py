@@ -72,7 +72,7 @@ def collect():
     except Exception as e:
         print(f"[rate.py] 저축은행 파킹통장 건너뜀: 공시 실패({str(e)[:80]}), 은행 홈페이지로 확인", file=sys.stderr)
         base = json.load(open(os.path.join(os.environ.get("SITE_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rate.json"), encoding="utf-8")).get("park") or []
-        return sb_refresh(base)
+        return sb_refresh(sb_names(base))
 
 
 # 저축은행 홈페이지 확인(파킹픽처럼 각 은행 공식 상품 페이지를 읽는다). robots.txt가 허용(또는 없음)이고
@@ -99,6 +99,10 @@ SB_HL = ("goryosb.co.kr", "yegaramsb.co.kr", "sb.koreainvestment.com", "prsb.co.
          "hbsb.co.kr", "welcomebank.co.kr")
 # 공시엔 홈페이지 주소만 있어서 상품 페이지를 직접 짚어 준다(2026-12-20 확인). 웰컴은 첫 화면에 상품별 금리가 나옴
 SB_URL = {("HB저축은행", "HB하루플러스통장"): "http://www.hbsb.co.kr/deposit/haru-plus"}
+
+# 공시(중앙회)가 막힌 뒤 은행이 상품 이름을 바꾼 것: 지난 목록의 이름을 새 이름으로 바꿔 이어 쓴다
+SB_NEW = {("다올저축은행", "Fi 쌈짓돈Ⅲ 통장"): "Fi 파킹통장"}   # 2026-12-23 변경(상품 페이지 '상품내용 변경 이력')
+def sb_names(L): return [dict(x, n=SB_NEW.get((x.get("bank"), x.get("n")), x.get("n"))) for x in L]
 
 def _sb_url(x):
     return SB_URL.get((x.get("bank"), x.get("n"))) or (x.get("url") or "").strip()
@@ -152,7 +156,14 @@ def sb_refresh(base):
             for m in re.finditer(r"(?<![\d.])(" + fm + r")(?![\d])", w):
                 if len(re.findall(r"\d\.\d{1,2}", w[max(0, m.start() - 40):m.end() + 40])) >= 3: return True
             return False
-        if hi and any(seen(flat[i:i + 2500]) for i in spots):
+        # 이름 바로 뒤에 '연 0.80~3.50 %'처럼 최저~최고가 적힌 곳(웰컴 첫 화면)은 잘못 읽을 일이 없어 금리를 새로 적는다
+        rg = re.search(r"\s?".join(map(re.escape, nm)) + r" 연 (\d\.\d{1,2})\s?~\s?(\d{1,2}\.\d{1,2}) ?%", flat, re.I) if nm else None
+        if rg and 0 < float(rg.group(1)) <= float(rg.group(2)) <= 10:
+            lo2, hi2 = float(rg.group(1)), float(rg.group(2)); y = dict(x, at=now, sbv=1, lo=lo2, hi=hi2)
+            if (lo2, hi2) != (x.get("lo"), x.get("hi")) and x.get("sw") and "조건별 폭" not in x["sw"]:
+                y["sw"] = "※ 최고금리가 바뀌어 아래 조건별 폭은 달라졌을 수 있음\n" + x["sw"]
+            out.append(y)
+        elif hi and any(seen(flat[i:i + 2500]) for i in spots):
             out.append(dict(x, at=now, sbv=1))
         else:
             print(f"[rate.py] {x.get('bank')} 건너뜀: '{name}' 최고금리 {hi}%를 홈페이지에서 못 찾음(금리 변경 가능)", file=sys.stderr)
@@ -311,7 +322,7 @@ def main(path):
             v = v + [x for x in old[k] if key(x) not in have and ((x.get("end") or "9") >= today if k == "ev" else (x.get("at") or now) > now - 7 * 86400)]
         elif k == "park" and not v:
             # 공시를 못 받으면 지난 목록을 두되, 맥미니가 은행 홈페이지에서 금리가 그대로임을 확인한 상품은 확인 시각으로 바꾼다
-            v = [sbv.get((x.get("bank"), x.get("n")), x) for x in old.get("park", [])]
+            v = [sbv.get((x.get("bank"), x.get("n")), x) for x in sb_names(old.get("park", []))]
         if v: res[k] = v
     # 이벤트 요약(sm): 맥미니가 새로 읽은 것(kr.json의 evs) → 없으면 지난번 것을 이어 쓴다. 한 번 읽은 이벤트는 다시 읽지 않는다
     sm = {x["url"]: x["sm"] for k in ("ev", "cx") for x in old.get(k, []) if x.get("url") and "sm" in x}
