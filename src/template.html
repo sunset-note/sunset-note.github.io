@@ -4252,14 +4252,6 @@ $('mkMap').addEventListener('click', e => {
   if (SEL && matchMedia('(max-width:900px)').matches) $('mkWhyCard').scrollIntoView({behavior: 'smooth', block: 'start'}); });
 $('mkWhyCard').addEventListener('click', e => { if (e.target.closest('[data-auto]')) { e.preventDefault(); SEL = null; renderMap(); renderWhy(); return; }
   const r = e.target.closest('[data-r]'); if (r) { RG = r.dataset.r; document.querySelectorAll('.mk-rng button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === RG)); $('mkCh').innerHTML = '<p class="hint">차트 불러오는 중…</p>'; drawCh(); } });
-let mtAt = 0;
-window.mktToday = () => {
-  if (Date.now() - mtAt > 3e5 && !document.hidden) { mtAt = Date.now();
-    fetch(PROXY + '/mkt').then(r => r.ok ? r.json() : null).then(j => { if (j && j.q) { D = j; try { localStorage.setItem('mkt-last', JSON.stringify(j)); } catch(e){} window.todayRender && window.todayRender(); } }).catch(() => {}); }
-  if (!D || !D.q) return null;
-  const g = s => ({c: chg(D.q[s]), st: D.q[s] && !fresh(s) ? basis(s) : ''});
-  return {ks: g('^KS11'), nq: g('^IXIC')};
-};
 window.marketShow = () => { if (D) { renderMood(); renderRead(); renderMap(); renderWhy(); } load(); if (!timer) timer = setInterval(load, 60000); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('mkOne').hidden) load(); });
 if (!$('mkOne').hidden) window.marketShow();
@@ -4275,7 +4267,7 @@ const add = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.get
 const WD = ['일','월','화','수','목','금','토'];
 const late = () => new Date(Date.now() + 9*3600e3).getUTCHours() >= 16;   // 청약은 16시에 끝난다: 그 뒤에는 '마감됨'으로 바꾸고 할 일에서 뺀다
 const li = (st, t, d) => window.chkLi ? window.chkLi({st, t, d}) : `<li>${t}</li>`;
-// 미국주식 하루 손익은 오늘 탭에 넣지 않는다(장기 보유라 매일 보면 스트레스, 2027-01-02 사용자 요청). 미국 ETF 탭에서만 본다
+// 미국주식 하루 손익과 나스닥·코스피 등락은 오늘 탭에 넣지 않는다(장기 보유라 매일 보면 스트레스, 2027-01-02 사용자 요청). 미국 ETF·시장 탭에서만 본다
 let busy = false;
 // ---- 맨 위: 시간대 인사 · 오늘 일정 띠 · 요약 카드(누르면 해당 탭) ----
 let RATE = null, rateAt = 0, SCH = [], schI = 0, schT = null;
@@ -4321,9 +4313,6 @@ function renderTop(T, k, L, A, CT){
   const tdA = E.filter(e => e[0] === T);
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', tdA.length ? esc(tdA.map(e => e[1] + (e[2] ? '' : e[3] === 'w' ? '(결과 대기)' : '(패스)')).join(' · ')) : '오늘은 일정 없음', tdA.length ? tdA.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
-  const M = window.mktToday && window.mktToday();
-  if (M) { const v = M.ks.c;   // 나스닥 등락은 뺌(2027-01-02 사용자 요청). 시장 탭에서 본다
-    R.push(row('#market', '시장' + (M.ks.st ? ' · ' + M.ks.st : ''), '코스피', v == null ? '–' : (v >= 0 ? '+' : '') + v.toFixed(2) + '%', '', v > 0 ? 'up' : v < 0 ? 'down' : '')); }
   $('tdSum').innerHTML = R.join('');
   $('tdHead').textContent = todo ? `오늘 챙길 일 ${todo}개 · ${TD.join(' · ')}` : '오늘은 급한 일이 없어요';
 }
