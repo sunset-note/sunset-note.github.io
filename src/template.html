@@ -1521,10 +1521,23 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/uplot@1.6.30/dist/uPlot.iife.min.js"></script>
+<script src="kimp.js?v=__KV__"></script>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 (function(){
-const RAW = JSON.parse(document.getElementById('data').textContent);
+const RAW = (() => {   // 과거(kimp.js) + 최근(이 페이지)을 잇는다. 나누는 쪽은 src/split.py
+  const N = JSON.parse(document.getElementById('data').textContent), day = s => Date.parse(s + 'T00:00:00Z') / 864e5;
+  const join = O => { const R = Object.assign({}, N, {ex:{}, h:{}});
+    for (const g of ['ex','h']) for (const x of Object.keys(N[g])) {
+      const o = O[g][x], n = N[g][x], i = g === 'ex' ? day(n.d0) - day(o.d0) : (n.t0 - o.t0) / 3600;
+      if (!(i >= 0 && i <= o.fx.length)) throw new Error('김프 과거 자료가 이어지지 않음');
+      R[g][x] = Object.assign({}, o); for (const k of Object.keys(n)) if (Array.isArray(n[k])) R[g][x][k] = o[k].slice(0, i).concat(n[k]);
+    } return R; };
+  try { return join(window.KRAW); } catch(e) {   // 못 받았거나 옛 파일이 저장돼 있으면 한 번 더 새로 받는다
+    const q = new XMLHttpRequest(); q.open('GET', 'kimp.js?t=' + Date.now(), false); q.send();
+    return join(JSON.parse(q.responseText.slice(q.responseText.indexOf('{'), q.responseText.lastIndexOf('}') + 1)));
+  }
+})();
 const DAY = 86400, HR = 3600, KST = 9*HR;
 const $ = id => document.getElementById(id);
 const EXNAME = {upbit:'업비트', bithumb:'빗썸'};
