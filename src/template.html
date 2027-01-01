@@ -599,6 +599,18 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .ejb-p .w{font:500 13.5px/1.5 var(--font);margin-top:9px}
 .ejb-i .h.go{color:#fff;background:#1c8a5b;border-radius:99px;padding:3px 10px}.ejb-i .v{font-weight:700}
 .ejb-i .h.late{color:var(--up)}
+.ejb-2.one{display:block}.ejb-2.one h4 span{margin-left:auto;font:600 12.5px var(--font);color:var(--muted)}
+.pks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.pk{border-radius:18px;padding:15px 16px;color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,var(--panel)),color-mix(in srgb,var(--c) 6%,var(--panel)));display:flex;flex-direction:column}
+.pk .a{display:flex;justify-content:space-between;align-items:center;font:700 13px var(--font)}.pk .a i{font:800 12.5px var(--font);color:#fff;background:color-mix(in srgb,var(--c) 62%,#1b1b2b);border-radius:99px;padding:3px 10px}
+.pk>b{font:800 16px/1.4 var(--font);margin-top:6px}.pk strong{font:800 25px/1.25 var(--font);margin:4px 0 10px}.pk strong small{font:600 13px var(--font);margin-left:8px}
+.pk .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pk .g span{background:color-mix(in srgb,var(--panel) 72%,transparent);border-radius:12px;padding:8px 11px;font:700 14px/1.4 var(--font)}.pk .g small{display:block;font:600 12px var(--font);color:var(--muted)}
+.pk p{font:500 13.5px/1.5 var(--font);margin:10px 0}.pk p em{font:800 11.5px var(--font);font-style:normal;color:#fff;background:#d9434f;border-radius:6px;padding:1px 6px;margin-right:6px}
+.pk .u{font:700 13.5px var(--font);color:color-mix(in srgb,var(--c) 55%,var(--ink));text-decoration:none;margin-bottom:12px}
+.pk .z{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:auto}.pk .z button{font:800 15px var(--font);color:var(--ink);background:color-mix(in srgb,var(--panel) 80%,transparent);border:0;border-radius:13px;padding:12px;cursor:pointer}.pk .z .y{color:#fff;background:color-mix(in srgb,var(--c) 62%,#1b1b2b)}
+.pz{display:flex;gap:12px;align-items:center}.pz a{font-weight:700;color:color-mix(in srgb,var(--c) 60%,var(--ink));text-decoration:none;white-space:nowrap}.pz button,.pno button{font:700 12.5px var(--font);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 11px;cursor:pointer;white-space:nowrap}
+#pkToast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:.2s;z-index:90;display:flex;gap:14px;align-items:center;background:#26243a;color:#fff;border-radius:16px;padding:12px 12px 12px 18px;font:700 14.5px var(--font);white-space:nowrap;box-shadow:0 10px 30px #0004}#pkToast.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}#pkToast button{font:800 14px var(--font);color:#26243a;background:#ffd66b;border:0;border-radius:11px;padding:8px 13px;cursor:pointer}
+.pno{margin-top:10px;font:500 13.5px/1.5 var(--font);color:var(--muted)}.pno summary{cursor:pointer;font-weight:700}.pno p{margin:8px 0 0;display:flex;gap:9px;align-items:center}.pno p span{flex:1;min-width:0}.pno p i{font:700 11.5px var(--font);font-style:normal;color:var(--ink);background:var(--soft);border-radius:7px;padding:2px 7px;white-space:nowrap}.pno b{color:var(--ink)}
 .ejb-i.on{opacity:.6}.ejb-i.on .ck{background:var(--c)}.ejb-i.on b{text-decoration:line-through}.ejb-i.on small{display:none}
 .ejb-p{border-radius:16px;padding:13px 15px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,var(--panel)),color-mix(in srgb,var(--c) 5%,var(--panel)))}
 .ejb-p{display:block;color:var(--ink);text-decoration:none}a.ejb-p:hover{filter:brightness(.97)}
@@ -4344,20 +4356,47 @@ function kmLine(k, L, fx, stage){
 }
 // 주인만: 하고 있는 이벤트. 일정은 중계 서버(/plan의 ev)에서 받고, 체크는 이 기기에 저장해 연동으로 나눈다
 const EVK = 'todo-done', evDone = () => { try { return JSON.parse(localStorage.getItem(EVK) || '{}') || {}; } catch(e) { return {}; } };
-const evToday = (P, T) => { const D = evDone(), o = []; for (const p of (P && P.ev) || []) for (const s of p.s) if ((s.d <= T && !D[s.id]) || D[s.id] === T) o.push({p, s, on: !!D[s.id]});
+// 추천(plan:ev의 id 'pick'): 고른 답은 todo-done에 'pick:번호' = y(할래요)·n(별로예요)로 저장해 연동으로 나눈다. 할래요면 하고 있는 일이 된다
+const pkOf = P => ((P && P.ev) || []).find(p => p.id === 'pick');
+const evAll = P => { const q = pkOf(P), D = evDone(); return ((P && P.ev) || []).filter(p => p.id !== 'pick').concat(((q && q.k) || []).filter(k => k.p && D['pick:' + k.id] === 'y').map(k => ({...k.p, id: k.id, n: k.p.n, x: k.x, c: k.c, u: k.u, w: k.w, pk: k.id}))); };
+const evToday = (P, T) => { const D = evDone(), o = []; for (const p of evAll(P)) for (const s of p.s) if ((s.d <= T && !D[s.id]) || D[s.id] === T) o.push({p, s, on: !!D[s.id]});
   return o.sort((a, b) => a.on - b.on || (a.s.d + a.s.h < b.s.d + b.s.h ? -1 : 1)); };
 function evHtml(P, T){
   const D = evDone(), L = evToday(P, T), md = d => `${+d.slice(5,7)}/${+d.slice(8)}(${WD[new Date(d + 'T00:00:00Z').getUTCDay()]})`, n = L.filter(o => !o.on).length;
-  const live = P.ev.filter(p => p.s.some(s => !D[s.id])); if (!live.length && !L.length) return '';
+  const live = evAll(P).filter(p => p.s.some(s => !D[s.id])); if (!live.length && !L.length) return '';
   const hr = h => { const [a, b] = h.split(':'); return `${+a < 12 ? '오전' : '오후'} ${+a % 12 || 12}:${b}`; };
   // s.o = [여는 시각, 닫는 시각](평일만). 없으면 24시간
   const now = new Date(Date.now() + 9 * 3600e3), nh = now.toISOString().slice(11, 16), wk = new Date(T + 'T00:00:00Z').getUTCDay() % 6 === 0;
   const can = s => !s.o ? [1, '지금 가능'] : wk ? [0, '평일에 가능'] : nh < s.o[0] ? [0, hr(s.o[0]) + '부터'] : nh < s.o[1] ? [1, '지금 가능'] : [0, '오늘은 끝, 평일 ' + hr(s.o[0]) + '부터'];
   const it = ({p, s, on}) => { const cn = can(s); const past = s.e && s.e < T, late = past || (s.e === T && s.d < T && !on); return `<button type="button" class="ejb-i${on ? ' on' : ''}" data-ev="${esc(s.id)}" aria-pressed="${on}" style="--c:${esc(p.c)}"><span class="ck">${on ? '✓' : ''}</span><b>${esc(s.t)}</b><span class="h${late ? ' late' : on ? '' : cn[0] ? ' go' : ''}">${late ? (past ? '기한 지남' : '오늘 마감') : on ? '완료' : cn[1]}</span>${s.v ? `<small class="v">${esc(s.v)}</small>` : ''}<small><em>꼭!</em>${esc(s.m)}</small></button>`; };
   const pj = p => { const dn = p.s.filter(s => D[s.id]), nx = p.s.find(s => !D[s.id]);
-    const u = /^https:\/\//.test(p.u || ''); return `<${u ? `a href="${esc(p.u)}" target="_blank" rel="noopener"` : 'div'} class="ejb-p" style="--c:${esc(p.c)}"><div class="a"><b>${esc(p.n)}</b><span>${esc(p.x)}</span><i>${esc(p.r)}</i></div><div class="s">${esc(dn.length ? dn[dn.length - 1].a : p.z)}</div><div class="b">${p.s.map(s => `<u class="${D[s.id] ? 'on' : ''}"></u>`).join('')}</div>${p.w ? `<div class="w"><em>꼭!</em>${esc(p.w)}</div>` : ''}<div class="x">${nx.d <= T ? '지금 할 일' : '다음 ' + md(nx.d)} · ${esc(nx.q)}${u ? '<em>공식 페이지 ↗</em>' : ''}</div></${u ? 'a' : 'div'}>`; };
+    const u = /^https:\/\//.test(p.u || ''); return `<${u && !p.pk ? `a href="${esc(p.u)}" target="_blank" rel="noopener"` : 'div'} class="ejb-p" style="--c:${esc(p.c)}"><div class="a"><b>${esc(p.n)}</b><span>${esc(p.x)}</span><i>${esc(p.r)}</i></div><div class="s">${esc(dn.length ? dn[dn.length - 1].a : p.z)}</div><div class="b">${p.s.map(s => `<u class="${D[s.id] ? 'on' : ''}"></u>`).join('')}</div>${p.w ? `<div class="w"><em>꼭!</em>${esc(p.w)}</div>` : ''}<div class="x">${nx.d <= T ? '지금 할 일' : '다음 ' + md(nx.d)} · ${esc(nx.q)}${p.pk ? `<span class="pz"><button type="button" data-pk="${esc(p.pk)}" data-to="">안 할래요</button>${u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener">공식 페이지 ↗</a>` : ''}</span>` : u ? '<em>공식 페이지 ↗</em>' : ''}</div></${u && !p.pk ? 'a' : 'div'}>`; };
   return `<div class="td-sec k-ev wide"><div class="ejb-2"><div><h4>오늘 할 일${n ? ` <em>${n}</em>` : ''}</h4><div class="ejb-l">${L.length ? L.map(it).join('') : '<p class="td-empty">오늘은 이벤트로 할 일이 없어요.</p>'}</div></div><div><h4>지금 하고 있는 일</h4><div class="ejb-l">${live.map(pj).join('')}</div></div></div></div>`;
 }
+// 아직 출시 안 된 것(wait)은 카드로 안 보이고, 사이트가 모으는 증권사 이벤트 제목에 그 이름이 나오면 그때 카드로 올라온다
+let PKE = null, pkAsk = false, pkOpen = false;
+async function pkLoad(){ if (pkAsk) return; pkAsk = true; try { const r = await fetch('rate.json?t=' + Math.floor(Date.now() / 36e5)); if (r.ok) { PKE = (await r.json()).ev || []; window.todayRender(); } } catch(e) { pkAsk = false; } }
+function pickHtml(P, T){
+  const q = pkOf(P); if (!q) return '';
+  const D = evDone(), alive = k => !k.e || k.e >= T, st = k => D['pick:' + k.id], all = q.k.filter(alive);
+  if (all.some(k => k.wait)) pkLoad();
+  const hit = k => k.wait && (PKE || []).filter(x => x.title.replace(/ /g, '').includes(k.wait) && (!x.end || x.end >= T)), out = k => !k.wait || hit(k).length > 0;
+  const K = all.filter(k => !st(k) && out(k)), W = all.filter(k => !st(k) && !out(k)), B = all.filter(k => st(k) === 'n'), N = (q.no || []).filter(alive);
+  if (!K.length && !W.length && !B.length && !N.length) return '';
+  const card = k => { const d = k.e ? Math.round((Date.parse(k.e) - Date.parse(T)) / 864e5) : null, h = hit(k);
+    return `<div class="pk" style="--c:${esc(k.c)}"><div class="a"><span>${esc(k.x)}</span><i>${h ? `증권사 ${new Set(h.map(x => x.co)).size}곳 시작` : d ? 'D-' + d : '오늘 마감'}</i></div><b>${esc(k.n)}</b><strong>${esc(k.r)}<small>${esc(k.r2)}</small></strong><div class="g">${k.g.map(g => `<span><small>${esc(g[0])}</small>${esc(g[1])}</span>`).join('')}</div><p><em>꼭!</em>${esc(k.w)}</p>${h ? `<a class="u" href="#event">나온 이벤트 보기 →</a>` : /^https:\/\//.test(k.u) ? `<a class="u" href="${esc(k.u)}" target="_blank" rel="noopener">공식 안내 ↗</a>` : ''}<div class="z"><button type="button" class="y" data-pk="${esc(k.id)}" data-to="y">할래요</button><button type="button" data-pk="${esc(k.id)}" data-to="n">별로예요</button></div></div>`; };
+  const row = (t, k, x) => `<p><i>${t}</i><span><b>${esc(k.n)}</b> ${x}</span></p>`, sum = [W.length && `기다리는 중 ${W.length}`, B.length && `별로예요 ${B.length}`, N.length && `패스 ${N.length}`].filter(Boolean).join(' · ');
+  return `<div class="td-sec k-pick wide"><div class="ejb-2 one"><h4>해볼 만한 것${K.length ? ` <em>${K.length}</em>` : ''}<span>${esc(q.at)}</span></h4></div>${K.length ? `<div class="pks">${K.map(card).join('')}</div>` : '<p class="td-empty">지금은 새로 해볼 만한 게 없어요.</p>'}${sum ? `<details class="pno"${pkOpen ? ' open' : ''}><summary>${sum}</summary>${B.map(k => `<p><i>별로</i><span><b>${esc(k.n)}</b></span><button type="button" data-pk="${esc(k.id)}" data-to="">되돌리기</button></p>`).join('')}${W.map(k => row('대기', k, esc(k.st))).join('')}${N.map(k => row('패스', k, esc(k.y))).join('')}</details>` : ''}</div>`;
+}
+// 고르기와 되돌리기: 누르면 아래에 8초 동안 되돌리기가 뜨고, 지나도 카드의 '안 할래요'나 접힌 목록에서 되돌릴 수 있다
+let pkT = null;
+function pkSet(id, to){ const D = evDone(), k = 'pick:' + id, was = D[k] || ''; if (to) D[k] = to; else delete D[k]; localStorage.setItem(EVK, JSON.stringify(D)); window.todayRender(); return was; }
+function pkToast(msg, undo){ let b = $('pkToast'); if (!b) { b = document.createElement('div'); b.id = 'pkToast'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  b.innerHTML = `<span>${esc(msg)}</span><button type="button">되돌리기</button>`; b.classList.add('on'); clearTimeout(pkT); pkT = setTimeout(() => b.classList.remove('on'), 8000);
+  b.querySelector('button').onclick = () => { clearTimeout(pkT); b.classList.remove('on'); undo(); }; }
+$('tdBody').addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.pno')) pkOpen = e.target.open; }, true);
+$('tdBody').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; const id = b.dataset.pk, to = b.dataset.to, was = pkSet(id, to);
+  pkToast(to === 'y' ? '지금 하고 있는 일에 넣었어요' : to === 'n' ? '목록에서 뺐어요' : '해볼 만한 것으로 돌려놨어요', () => pkSet(id, was)); });
 $('tdBody').addEventListener('click', e => { const b = e.target.closest('[data-ev]'); if (!b) return; const D = evDone(), id = b.dataset.ev; if (D[id]) delete D[id]; else D[id] = T0(); localStorage.setItem(EVK, JSON.stringify(D)); window.todayRender(); });
 window.todayRender = function(){
   if (busy || $('tab-today').hidden) return; busy = true;
@@ -4365,7 +4404,7 @@ window.todayRender = function(){
     const T = T0(), A = window.ipoAPI, P = window.PLANP, own = A && A.own();
     const g = new Date(T + 'T00:00:00Z'); $('tdDate').textContent = `${g.getUTCMonth()+1}월 ${g.getUTCDate()}일 (${WD[g.getUTCDay()]})`;
     const S = [];
-    if (P && P.ev && P.ev.length) S.push(evHtml(P, T));
+    if (P && P.ev && P.ev.length) S.push(evHtml(P, T), pickHtml(P, T));
     // 김프: 큰 숫자 + 상태 배지, 주인은 점검 핵심 줄
     const LV = window.LIVE, p = LV && LV.tick.bithumb, fx = LV && LV.fx, k = p && fx ? (p/fx-1)*100 : null;
     const X = window.chkStateNow && window.chkStateNow(), L = X ? X.L : null;
