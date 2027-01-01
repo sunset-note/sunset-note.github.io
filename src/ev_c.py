@@ -463,6 +463,9 @@ def woori():
                    data={"sort": 1, "pageNum": page, "search": 0, "searchText": ""},
                    headers={"X-Requested-With": "XMLHttpRequest",
                             "Referer": base + "/fmg/FMG4030001/main.do"})
+        # 2026-12-29부터 홈페이지가 영업일 07~19시에만 열리고, 그 밖엔 안내 그림(system-url.png)만 준다 → 실패가 아니라 영업시간 외로 남긴다
+        if re.search(r"/img/com/system-(?:url|maintenance)\.png", raw):
+            raise RuntimeError("영업시간 외(홈페이지가 영업일 07~19시에만 열림)")
         j = json.loads(raw)
         rl = (j.get("json") or {}).get("resultList") or {}
         for it in rl.get("data") or []:

@@ -271,7 +271,11 @@ def yuanta():
 def woori():
     # 우리WON CMA Note(종금형, 예금자보호). '금리안내' 탭의 잔액별 이자율 표.
     url = "https://securities.wooriib.com/HPKOFngoAction.do?method=hpwoncmanoteinf&BOARD_ID=38"
-    t = _text(_get(url))
+    raw = _get(url)
+    # 영업일 07~19시가 아니면 /system_notice/ 안내로 보낸다(2026-12-29부터) → 실패가 아니라 영업시간 외로 남긴다
+    if "/system_notice/" in raw and "수시입출금식" not in raw:
+        raise RuntimeError("영업시간 외(홈페이지가 영업일 07~19시에만 열림)")
+    t = _text(raw)
     m = _need(re.search(r"수시입출금식\s*\(연이율,\s*기준일\s*:?\s*([\d.]+)\)(.{0,200})", t), "우리 금리표")
     d = _date(m.group(1))
     tiers = re.findall(r"(\d[\d,]*\s*(?:천만|백만|억|만)\s*원\s*(?:이하|초과|미만|이상))\s*([\d.]+)", m.group(2))
