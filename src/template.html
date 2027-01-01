@@ -610,6 +610,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .ejb-i small{grid-column:2/-1;font:500 13.5px/1.45 var(--font);color:var(--muted)}
 .ejb-i small{color:var(--ink)}.ejb-i small em,.ejb-p .w em{font:800 11.5px var(--font);font-style:normal;color:#fff;background:#d9434f;border-radius:6px;padding:1px 6px;margin-right:6px}
 .ejb-p .w{font:500 13.5px/1.5 var(--font);margin-top:9px}
+.ejb-i .h.go{color:#fff;background:#1c8a5b;border-radius:99px;padding:3px 10px}.ejb-i .v{font-weight:700}
 .ejb-i .h.late{color:var(--up)}
 .ejb-i.on{opacity:.6}.ejb-i.on .ck{background:var(--c)}.ejb-i.on b{text-decoration:line-through}.ejb-i.on small{display:none}
 .ejb-p{border-radius:16px;padding:13px 15px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,var(--panel)),color-mix(in srgb,var(--c) 5%,var(--panel)))}
@@ -4363,7 +4364,10 @@ function evHtml(P, T){
   const D = evDone(), L = evToday(P, T), md = d => `${+d.slice(5,7)}/${+d.slice(8)}(${WD[new Date(d + 'T00:00:00Z').getUTCDay()]})`, n = L.filter(o => !o.on).length;
   const live = P.ev.filter(p => p.s.some(s => !D[s.id])); if (!live.length && !L.length) return '';
   const hr = h => { const [a, b] = h.split(':'); return `${+a < 12 ? '오전' : '오후'} ${+a % 12 || 12}:${b}`; };
-  const it = ({p, s, on}) => { const past = s.e && s.e < T, late = past || (s.e === T && s.d < T && !on); return `<button type="button" class="ejb-i${on ? ' on' : ''}" data-ev="${esc(s.id)}" aria-pressed="${on}" style="--c:${esc(p.c)}"><span class="ck">${on ? '✓' : ''}</span><b>${esc(s.t)}</b><span class="h${late ? ' late' : ''}">${late ? (past ? '기한 지남' : '오늘 마감') : s.d === T ? hr(s.h) : s.e ? md(s.e) + '까지' : md(s.d) + '부터'}</span><small><em>꼭!</em>${esc(s.m)}</small></button>`; };
+  // s.o = [여는 시각, 닫는 시각](평일만). 없으면 24시간
+  const now = new Date(Date.now() + 9 * 3600e3), nh = now.toISOString().slice(11, 16), wk = new Date(T + 'T00:00:00Z').getUTCDay() % 6 === 0;
+  const can = s => !s.o ? [1, '지금 가능'] : wk ? [0, '평일에 가능'] : nh < s.o[0] ? [0, hr(s.o[0]) + '부터'] : nh < s.o[1] ? [1, '지금 가능'] : [0, '오늘은 끝, 평일 ' + hr(s.o[0]) + '부터'];
+  const it = ({p, s, on}) => { const cn = can(s); const past = s.e && s.e < T, late = past || (s.e === T && s.d < T && !on); return `<button type="button" class="ejb-i${on ? ' on' : ''}" data-ev="${esc(s.id)}" aria-pressed="${on}" style="--c:${esc(p.c)}"><span class="ck">${on ? '✓' : ''}</span><b>${esc(s.t)}</b><span class="h${late ? ' late' : on ? '' : cn[0] ? ' go' : ''}">${late ? (past ? '기한 지남' : '오늘 마감') : on ? '완료' : cn[1]}</span>${s.v ? `<small class="v">${esc(s.v)}</small>` : ''}<small><em>꼭!</em>${esc(s.m)}</small></button>`; };
   const pj = p => { const dn = p.s.filter(s => D[s.id]), nx = p.s.find(s => !D[s.id]);
     const u = /^https:\/\//.test(p.u || ''); return `<${u ? `a href="${esc(p.u)}" target="_blank" rel="noopener"` : 'div'} class="ejb-p" style="--c:${esc(p.c)}"><div class="a"><b>${esc(p.n)}</b><span>${esc(p.x)}</span><i>${esc(p.r)}</i></div><div class="s">${esc(dn.length ? dn[dn.length - 1].a : p.z)}</div><div class="b">${p.s.map(s => `<u class="${D[s.id] ? 'on' : ''}"></u>`).join('')}</div>${p.w ? `<div class="w"><em>꼭!</em>${esc(p.w)}</div>` : ''}<div class="x">${nx.d <= T ? '지금 할 일' : '다음 ' + md(nx.d)} · ${esc(nx.q)}${u ? '<em>공식 페이지 ↗</em>' : ''}</div></${u ? 'a' : 'div'}>`; };
   return `<div class="td-sec k-ev wide"><div class="ejb-2"><div><h4>오늘 할 일${n ? ` <em>${n}</em>` : ''}</h4><div class="ejb-l">${L.length ? L.map(it).join('') : '<p class="td-empty">오늘은 이벤트로 할 일이 없어요.</p>'}</div></div><div><h4>지금 하고 있는 일</h4><div class="ejb-l">${live.map(pj).join('')}</div></div></div></div>`;
