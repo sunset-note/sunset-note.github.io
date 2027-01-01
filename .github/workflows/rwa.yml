@@ -1,8 +1,7 @@
 # RWA 주식토큰 LP 관찰(돈 안 넣는 모의 운용): 매일 KST 07:05에 지난 3.5일 체인 기록으로 계산해 rwa.json에 날짜별로 쌓는다
 name: rwa
 on:
-  schedule:
-    - cron: '5 22 * * *'   # UTC 22:05 = KST 07:05 (미국장 회수 끝난 06:30 뒤)
+  # 2027-01-02 매일 수집 멈춤(사이트에서 뺌). 필요하면 수동 실행만
   workflow_dispatch:
     inputs:
       days:
