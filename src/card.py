@@ -34,6 +34,34 @@ def man(s):
     v = float(m.group(1) or 0) + float(m.group(2) or 0) / 10 + float(m.group(3) or 0) / 10000
     return round(v, 2) or None
 
+def more(t, o):
+    """1차 혜택 뒤에 이어지는 작은 혜택(한 번 더 쓰기·마케팅 동의). 원문에 금액이 똑똑히 적힌 것만, 종류마다 하나씩"""
+    L, out = [l.strip() for l in t.split("\n")], []
+    for i, l in enumerate(L):
+        if len(l) > 70 or re.search(r"해외|자동납부|정기\s*결제|리볼빙|이월약정|최대|매월|상품권|필수", l): continue
+        m = re.search(N + r"\s*만\s*원\s*(?:이상|추가|할부|더)?[^\n%]{0,20}?(?:이용|쓰고|쓰면|결제)[^\n\d%]{0,10}?" + N + r"\s*만\s*원\s*(?:캐시백|받)", l)
+        if m and not any(x["k"] == "use" for x in out):
+            sp, c = float(m.group(1)), float(m.group(2))
+            if sp <= 10 and c <= sp and c < o["cash"] and sp != o["spend"]:
+                x = {"k": "use", "spend": sp, "cash": c}
+                if "할부" in l: x["inst"] = True
+                for y in L[i + 1:i + 4]:   # 바로 아래 줄에 적힌 이용 기간만
+                    d = re.match(r"(?:이용|결제|이벤트|행사)\s*기간\s*[:：]\s*(20\d\d)\.(\d\d?)\.(\d\d?)\s*~\s*(20\d\d)\.(\d\d?)\.(\d\d?)", y)
+                    if d: g = d.groups(); x["from"], x["to"] = "%s-%02d-%02d" % (g[0], int(g[1]), int(g[2])), "%s-%02d-%02d" % (g[3], int(g[4]), int(g[5])); break
+                PD = r"(?:캐시백|지급|제공|입금)[^\n]{0,8}[:：]\s*[^\n]*?(\d{2,4})\s*[.년]\s*(\d{1,2})\s*[.월][^\n]{0,8}|(\d{2,4})년\s*(\d{1,2})월\s*말경"   # 받는 날: 앞 혜택과 같은 달이면 한 번에, 다르면 나중에
+                f = lambda a: next((((g[0] or g[2])[-2:], int(g[1] or g[3]), "말" in z.group(0)) for z in re.finditer(PD, a) for g in [z.groups()]), None)
+                J = [j for j, y in enumerate(L) for z in [re.search(N + r"\s*만\s*원\s*(?:이상|추가)[^\n%]{0,20}?(?:이용|쓰고|쓰면|결제)[^\n\d%]{0,10}?" + N + r"\s*만\s*원\s*(?:캐시백|받)", y)] if z and float(z.group(1)) == sp and float(z.group(2)) == c]
+                j = J[-1] if J else i   # 위쪽 요약이 아니라 아래 자세한 설명에서 찾는다
+                p1, p2 = f("\n".join(L[:j])), f("\n".join(L[j:j + 12]))
+                if p1 and p2 and p1[:2] == p2[:2]: x["same"] = True
+                elif p2 and p1: x["pay"] = "%d월%s" % (p2[1], " 말" if p2[2] else "")
+                if re.search(r"NH\s*pay[^\n]{0,40}1원 이상", t, re.I): x["need"] = "NH Pay로 1원 이상 결제 포함"
+                out.append(x)
+        m = re.search(r"마케팅[^\n\d]{0,12}동의[^\n\d]{0,10}" + N + r"\s*만\s*원", l)
+        if m and not o.get("plus") and not any(x["k"] == "mkt" for x in out) and float(m.group(1)) <= 5:
+            out.append({"k": "mkt", "cash": float(m.group(1))})
+    return out
+
 def parse(t, head=""):
     """원문에서 찾을 수 있는 것만 뽑는다"""
     o = {}
@@ -46,6 +74,8 @@ def parse(t, head=""):
             o["spend"] = float(m.group(1)); o["cash"] = float(m.group(4)); o["plus"] = float(m.group(5) or 0)
             o["inst"] = bool(m.group(2) or re.search(r"할부", line)); o["upto"] = bool(m.group(3)); o["base"] = line.strip()[:120]
             break
+    if o.get("cash"): o["more"] = more(t, o)
+    if not o.get("more"): o.pop("more", None)
     m = re.search(r"최대\s*" + N + r"\s*만\s*원", head) or re.search(r"최대\s*" + N + r"\s*만\s*원", t[:400])
     if m: o["max"] = float(m.group(1))
     D = r"(\d{2,4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*일?\s*(?:\([^)]*\))?\s*[~∼–-]\s*(?:\d{2,4}\s*[.\-/년]\s*)?\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*일?)"

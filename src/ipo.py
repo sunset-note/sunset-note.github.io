@@ -174,6 +174,11 @@ def detail(no):
     o["float"] = parse_float(t)
     m = re.search(r"기관투자자등\s+([\d,]+)\s*주", t)
     o["instAlloc"] = int(num(m.group(1))) if m else None
+    # 대어 판정용: 총공모주식수, 상장 후 주식 수(유통 표 합계, 없으면 자본금 ÷ 액면가 + 신주)
+    g = lambda p: (lambda x: int(num(x.group(1)) or 0) if x else 0)(re.search(p, t))
+    cap, par, new = g(r"자본금 ([\d,]+) \(백만원\)"), g(r"액면가 ([\d,]+) 원"), g(r"신주모집 : ([\d,]+) 주")
+    o["offer"] = g(r"총공모주식수 ([\d,]+) 주") or None
+    o["shares"] = (o["float"] or {}).get("total") or (round(cap * 1e6 / par) + new if cap and par else None)
     return o
 
 
@@ -227,6 +232,67 @@ for no, l in listed.items():
     if l["list"] >= HCUT.isoformat():
         hist.append(l)
 hist.sort(key=lambda x: x["list"], reverse=True)
+
+# 대어: 예상 시가총액 1조 원 이상 또는 공모금액 2,000억 원 이상(공모가가 정해지기 전에는 희망가 상단으로 계산). 스팩·리츠·인프라펀드는 뺀다.
+# 상장한 종목의 값은 ipo_big.json에 남겨 지난 대어 성적을 낼 때 쓴다: 번호 -> [시총(억), 공모금액(억)]
+FUNDISH = re.compile(r"스팩|기업인수목적|리츠|인프라|투융자")
+BIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ipo_big.json")
+try:
+    bigc = json.load(open(BIG_PATH))
+except Exception:
+    bigc = {}
+isbig = lambda name, v: bool(v and not FUNDISH.search(name) and ((v[0] or 0) >= 10000 or (v[1] or 0) >= 2000))
+for s in up:
+    px = s.get("price") or num((s.get("band") or "").split("~")[-1])
+    sh, of = s.pop("shares", None), s.pop("offer", None)
+    if px and (sh or of):
+        s["mc"], s["amt"] = round(sh * px / 1e8) if sh else None, round(of * px / 1e8) if of else None
+        bigc[str(s["no"])] = [s["mc"], s["amt"]]
+        if isbig(s["name"], bigc[str(s["no"])]): s["big"] = 1
+for x in hist:
+    if x["list"] >= "2023-06-26" and isbig(x["name"], bigc.get(str(x["no"]))): x["big"] = 1
+json.dump(bigc, open(BIG_PATH, "w"), separators=(",", ":"))
+
+# 대어 후보: 상장 심사를 통과했거나 받는 중인 코스피 기업(청약일 미정). 공모가가 없어 시총을 못 재므로 코스피 심사 기업을 후보로 본다.
+# 승인 목록(key=1)은 통과 뒤 6개월, 청구 목록(key=2)은 1년 안의 것만. 읽기에 실패하면 지난번 목록을 쓴다
+CAND_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ipo_cand.json")
+base = lambda n: re.sub(r"\(.*?\)|\s", "", n)
+
+
+def candidates():
+    seen, out, n = {base(s["name"]) for s in up} | {base(x["name"]) for x in listed.values()}, {}, 0
+    for key, days in ((1, 183), (2, 365)):
+        for p in range(1, 6):
+            h = get(BASE.replace("/fund/", "/ipo/") + "ipo.htm?key=%d&page=%d" % (key, p))
+            k = 0
+            for r in re.findall(r"<tr[^>]*>(.*?)</tr>", h, re.S):
+                t = [re.sub(r"\s+", " ", text(c)) for c in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
+                if len(t) != 8 or not re.fullmatch(r"\d{4}/\d\d/\d\d", t[0]):
+                    continue
+                k += 1
+                when = d(t[0]); nm = re.sub(r"\s*\(유가\)", "", t[1])
+                if "(유가)" not in t[1] or FUNDISH.search(nm) or (key == 2 and re.search("미승인|철회|기각", t[2])) or when < TODAY - dt.timedelta(days=days) or base(nm) in seen or base(nm) in out:
+                    continue
+                out[base(nm)] = dict(name=nm, ok=key == 1, date=when.isoformat(), sales=round((num(t[4]) or 0) / 100) or None,
+                                     brokers=[b for b in dict.fromkeys(short(x) for x in t[6].split(",") if x.strip()) if b in KNOWN])
+            n += k
+            if not k:
+                break
+    if not n:
+        raise RuntimeError("심사 목록을 못 읽음")
+    return list(out.values())
+
+
+KNOWN = {v for _, v in BROKERS}
+try:
+    cand = candidates()
+    json.dump(cand, open(CAND_PATH, "w"), ensure_ascii=False, separators=(",", ":"))
+except Exception as e:
+    print("ipo: 대어 후보를 못 읽어 지난 목록을 씀 —", e, file=sys.stderr)
+    try:
+        cand = json.load(open(CAND_PATH))
+    except Exception:
+        cand = []
 
 # 점수(0~100): 기관경쟁률·확약·상장일 유통금액(확약분 제외)이 비슷한 과거 종목의 시초가 성적으로 매긴다.
 # 2023.6.26 이후 상장(스팩 제외)을 비교 대상으로, 개편(2025-07-15) 이후 종목은 2배 가중.
@@ -296,6 +362,6 @@ for x in SC_BASE:
     if fl is not None:
         x["fl"] = round(fl, 1)
 
-json.dump(dict(asof=dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M"), upcoming=up, listed=hist),
+json.dump(dict(asof=dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M"), upcoming=up, listed=hist, cand=cand),
           open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
 print("ipo: upcoming %d, listed %d (inst %d)" % (len(up), len(hist), sum(1 for x in hist if x["inst"])))
