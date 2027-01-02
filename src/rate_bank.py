@@ -102,18 +102,17 @@ def via_of(s):
 
 
 # rate.py의 금액·구간 파서를 그대로 복사(모듈끼리 독립 유지)
-UNIT = {"억": 1e8, "천만": 1e7, "백만": 1e6, "십만": 1e5, "만": 1e4, "천": 1e3}
-
 def amount(s):
-    """'1억원', '3백만원', '5,000만 원', '2억5천만원', '1000000원' → 원"""
+    """'1억원', '3백만원', '5,000만 원', '2억5천만원', '1천5백만원', '1000000원' → 원"""
     s = s.replace(",", "").replace(" ", "")
     tot = 0.0
-    for m in re.finditer(r"(\d+(?:\.\d+)?)(억|천만|백만|십만|만|천)?", s):
-        n = float(m.group(1)); u = m.group(2)
-        tot += n * UNIT[u] if u else n
+    # '1천5백만'은 (1천+5백)×만. 억·만 앞의 천·백·십을 먼저 더한 뒤 곱한다
+    for m in re.finditer(r"((?:\d+(?:\.\d+)?[천백십]?)+)(억|만)?", s):
+        n = sum(float(d) * {"천": 1e3, "백": 1e2, "십": 10}.get(u, 1) for d, u in re.findall(r"(\d+(?:\.\d+)?)([천백십]?)", m.group(1)))
+        tot += n * {"억": 1e8, "만": 1e4}.get(m.group(2), 1)
     return tot
 
-AMT = r"\d[\d,\.]*\s*(?:억|천만|백만|십만|만|천)?(?:\s*\d[\d,\.]*\s*(?:천만|백만|만))?\s*원?"
+AMT = r"\d[\d,\.]*\s*(?:억|천만|백만|십만|만|천)?(?:\s*\d[\d,\.]*\s*(?:천만|백만|십만|만|천))*\s*원?"
 
 def tiers(text):
     """기타 유의사항에서 [(상한 원, 금리%)] 목록. 상한 없는 마지막 구간은 inf."""
@@ -317,7 +316,7 @@ def kjb():
             x = text(fetch(url))
             hi = float(grab(r"최고 연\s*([\d.]+)\s*%", x))
             head = between(x, "최고 연", "가입기간", 200)
-            capt = grab(r"(\d[\d,]*\s*(?:억|천만|백만|만)원)\s*이하", head)
+            capt = grab(r"(\d[\d,]*(?:\s*[억천]\s*\d[\d,]*)*\s*(?:억|천만|백만|만)원)\s*이하", head)
             t = tiers(tables.get(code, ""))
             t = t if len({r for _, r in t}) > 1 else []
             base = [float(v) for v in re.findall(r"([\d.]+)%", tables.get(code, ""))]
@@ -340,12 +339,12 @@ def knb():
     t = seg_tiers(seg)
     hi = float(grab(r"연 최고\s*([\d.]+)\s*%", x))
     lo = t[0][1] if t else float(grab(r"([\d.]+)%", seg))
-    capt = grab(r"최고금리 요약.*?(\d[\d,]*\s*(?:억|천만|백만|만)원)\s*이하 금액", x)
+    capt = grab(r"최고금리 요약.*?(\d[\d,]*(?:\s*[억천]\s*\d[\d,]*)*\s*(?:억|천만|백만|만)원)\s*이하 금액", x)
     ev = between(x, "■ 이벤트 이율 안내", "■ 이 예금의 가입시", 600)
     name = grab(r"입출금통장\s*(BNK\s*파킹통장)", x, default="BNK 파킹통장")
     period = grab(r"판매기간\s*:\s*([\d.\s~]+)", x, default="")
     bm, bp = months(ev), t
-    for m in re.finditer(r"\[이벤트[①-⑨]\].*?([\d.]+)%.*?대상금액\s*:\s*상품 잔액 중\s*(\d[\d,]*\s*(?:억|천만|백만|만)원)\s*이하", ev):
+    for m in re.finditer(r"\[이벤트[①-⑨]\].*?([\d.]+)%.*?대상금액\s*:\s*상품 잔액 중\s*(\d[\d,]*(?:\s*[억천]\s*\d[\d,]*)*\s*(?:억|천만|백만|만)원)\s*이하", ev):
         bp = plus(bp, float(m.group(1)), int(amount(m.group(2))))
     if not (bm and t and bp[0][1] == hi): raise ValueError(f"우대 기간·금액을 못 읽음 {bm} {bp}")
     return [rec("경남은행", name, hi, lo, url, cap=int(amount(capt)) if capt else 0, t=t,
@@ -406,7 +405,7 @@ def jeju():
         try:
             url = f"https://www.jejubank.co.kr/hmpg/prdGdnc/sid/mndp.do?mode=detail&prdId={pid}"
             x = text(fetch(url))
-            m = re.search(r"최고금리 연\s*([\d.]+)\s*%(?:\((\d[\d,]*\s*(?:억|천만|백만|만)원)\s*이하)?", x)
+            m = re.search(r"최고금리 연\s*([\d.]+)\s*%(?:\((\d[\d,]*(?:\s*[억천]\s*\d[\d,]*)*\s*(?:억|천만|백만|만)원)\s*이하)?", x)
             hi = float(m.group(1))
             seg = between(x, "입출금 기본금리 안내 구간 금리", "원금 또는", 400)
             seg = re.split(r"우대이자율|우대금리", seg)[0]
