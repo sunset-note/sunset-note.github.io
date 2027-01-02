@@ -600,6 +600,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .ejb-p .w{font:500 13.5px/1.5 var(--font);margin-top:9px}
 .ejb-i .h.go{color:#fff;background:#1c8a5b;border-radius:99px;padding:3px 10px}.ejb-i .v{font-weight:700}
 .ejb-i .h.late{color:var(--up)}
+.ejb-i b .w{display:block;width:fit-content;font:800 12.5px/1.5 var(--font);color:var(--ink);background:color-mix(in srgb,var(--c) 38%,var(--panel));border-radius:7px;padding:1px 8px;margin-bottom:4px}
 .ejb-2.one{display:block}.ejb-2.one h4 span{margin-left:auto;font:600 12.5px var(--font);color:var(--muted)}
 .pks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .pk{border-radius:18px;padding:15px 16px;color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,var(--panel)),color-mix(in srgb,var(--c) 6%,var(--panel)));display:flex;flex-direction:column}
@@ -4311,7 +4312,7 @@ function renderTop(T, k, L, A, CT){
   const td = E.filter(e => e[0] === T && e[2] && !/마감됨$/.test(e[1]));   // 할 일은 청약할 종목(등급 l·p·e)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
   todo += td.length; for (const e of td) TD.push(/마감/.test(e[1]) ? [1, e[1].replace(/ 마감 16시$/, '은 오늘 오후 4시에 끝나요')] : [4, e[1]]);
   if (CT) for (const a of CT.heads) { todo++; TD.push([5, a]); }
-  for (const o of evToday(window.PLANP, T)) if (!o.on) { todo++; const e = o.s.e, m = String(o.s.m || '').split('. ')[0]; TD.push([e === T ? 2 : e && e < T ? 6 : 3, (e === T ? o.s.q + ', 오늘 마감이에요. ' : e && e < T ? o.s.q + ', 기한이 지났어요. ' : o.s.q + '부터. ') + m]); }
+  for (const o of evToday(window.PLANP, T)) if (!o.on) { todo++; const e = o.s.e, m = String(o.s.m || '').split('. ')[0], w = o.s.x || o.p.x || '', q = (w && !w.includes('→') ? w + ' ' : '') + o.s.q; TD.push([e === T ? 2 : e && e < T ? 6 : 3, (e === T ? q + ', 오늘 마감이에요. ' : e && e < T ? q + ', 기한이 지났어요. ' : q + '부터. ') + m]); }
   const tdA = E.filter(e => e[0] === T);
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', tdA.length ? esc(tdA.map(e => e[1] + (e[2] ? '' : e[3] === 'w' ? '(결과 대기)' : '(패스)')).join(' · ')) : '오늘은 일정 없음', tdA.length ? tdA.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
@@ -4345,7 +4346,7 @@ function evHtml(P, T){
   // s.o = [여는 시각, 닫는 시각](평일만). 없으면 24시간
   const now = new Date(Date.now() + 9 * 3600e3), nh = now.toISOString().slice(11, 16), wk = new Date(T + 'T00:00:00Z').getUTCDay() % 6 === 0;
   const can = s => !s.o ? [1, '지금 가능'] : wk ? [0, '평일에 가능'] : nh < s.o[0] ? [0, hr(s.o[0]) + '부터'] : nh < s.o[1] ? [1, '지금 가능'] : [0, '오늘은 끝, 평일 ' + hr(s.o[0]) + '부터'];
-  const it = ({p, s, on}) => { const cn = can(s); const past = s.e && s.e < T, late = past || (s.e === T && s.d < T && !on); return `<button type="button" class="ejb-i${on ? ' on' : ''}" data-ev="${esc(s.id)}" aria-pressed="${on}" style="--c:${esc(p.c)}"><span class="ck">${on ? '✓' : ''}</span><b>${esc(s.t)}</b><span class="h${late ? ' late' : on ? '' : cn[0] ? ' go' : ''}">${late ? (past ? '기한 지남' : '오늘 마감') : on ? '완료' : cn[1]}</span>${s.v ? `<small class="v">${esc(s.v)}</small>` : ''}<small><em>꼭!</em>${esc(s.m)}</small></button>`; };
+  const it = ({p, s, on}) => { const cn = can(s); const past = s.e && s.e < T, late = past || (s.e === T && s.d < T && !on); return `<button type="button" class="ejb-i${on ? ' on' : ''}" data-ev="${esc(s.id)}" aria-pressed="${on}" style="--c:${esc(p.c)}"><span class="ck">${on ? '✓' : ''}</span><b>${s.x || p.x ? `<span class="w">${esc(s.x || p.x)}</span>` : ''}${esc(s.t)}</b><span class="h${late ? ' late' : on ? '' : cn[0] ? ' go' : ''}">${late ? (past ? '기한 지남' : '오늘 마감') : on ? '완료' : cn[1]}</span>${s.v ? `<small class="v">${esc(s.v)}</small>` : ''}<small><em>꼭!</em>${esc(s.m)}</small></button>`; };
   const pj = p => { const dn = p.s.filter(s => D[s.id]), nx = p.s.find(s => !D[s.id]);
     const u = /^https:\/\//.test(p.u || ''); return `<${u && !p.pk ? `a href="${esc(p.u)}" target="_blank" rel="noopener"` : 'div'} class="ejb-p" style="--c:${esc(p.c)}"><div class="a"><b>${esc(p.n)}</b><span>${esc(p.x)}</span><i>${esc(p.r)}</i></div><div class="s">${esc(dn.length ? dn[dn.length - 1].a : p.z)}</div><div class="b">${p.s.map(s => `<u class="${D[s.id] ? 'on' : ''}"></u>`).join('')}</div>${p.w ? `<div class="w"><em>꼭!</em>${esc(p.w)}</div>` : ''}<div class="x">${nx.d <= T ? '지금 할 일' : '다음 ' + md(nx.d)} · ${esc(nx.q)}${p.pk ? `<span class="pz"><button type="button" data-pk="${esc(p.pk)}" data-to="">안 할래요</button>${u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener">공식 페이지 ↗</a>` : ''}</span>` : u ? '<em>공식 페이지 ↗</em>' : ''}</div></${u && !p.pk ? 'a' : 'div'}>`; };
   return `<div class="td-sec k-ev wide"><div class="ejb-2"><div><h4>오늘 할 일${n ? ` <em>${n}</em>` : ''}</h4><div class="ejb-l">${L.length ? L.map(it).join('') : '<p class="td-empty">오늘은 이벤트로 할 일이 없어요.</p>'}</div></div><div><h4>지금 하고 있는 일</h4><div class="ejb-l">${live.map(pj).join('')}</div></div></div></div>`;
