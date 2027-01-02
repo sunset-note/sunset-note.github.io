@@ -587,6 +587,14 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .td-sum .ch{flex:none;color:var(--muted);font-size:18px}
 /* ---- 오늘: 하고 있는 이벤트(주인 기기만, 내용은 중계 서버에서 받음) ---- */
 .td-sec.k-ev{--a:#e58fb0}
+.fin{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin-bottom:18px;padding:20px 22px;border-radius:22px;color:#fff;background:radial-gradient(90% 130% at 100% 0,#e0a02c 0,transparent 55%),linear-gradient(120deg,#0b6b52,#15805a 55%,#3f7f2c);box-shadow:0 12px 28px rgba(13,110,80,.28)}
+.fin svg{width:64px;height:64px;flex:none}.fin svg *{fill:none;stroke-linecap:round;stroke-linejoin:round}.fin .o{stroke:rgba(255,255,255,.25);stroke-width:5}.fin .f{stroke:#ffe08a;stroke-width:5;stroke-dasharray:100;transform:rotate(-90deg);transform-origin:center}.fin path{stroke:#fff;stroke-width:6;stroke-dasharray:100}
+.fin .t{flex:1 1 220px;min-width:0}.fin .t b{display:block;font:800 22px/1.3 var(--font);letter-spacing:-.03em}.fin .t p{margin:5px 0 0;font:600 14.5px/1.5 var(--font);color:#fff;word-break:keep-all}
+.fin .n{display:flex;gap:10px;flex-wrap:wrap}.fin .n span{background:rgba(0,40,28,.34);border-radius:15px;padding:9px 14px;font:600 12.5px/1.4 var(--font);white-space:nowrap}.fin .n b{display:block;font:800 23px/1.25 var(--font)}.fin .n small{font-size:14px;margin-left:1px}
+.fin .cf{position:absolute;inset:0;pointer-events:none}.fin .cf i{position:absolute;left:var(--x);top:-14px;width:8px;height:13px;border-radius:2px;background:var(--k);opacity:0}
+@media (prefers-reduced-motion:no-preference){.fin.pop{animation:dnin .5s cubic-bezier(.2,1.4,.4,1)}.fin.pop .f{animation:dndr .8s ease-out both}.fin.pop path{animation:dndr .4s .6s ease-out both}.fin.pop .cf i{animation:dncf 1.7s var(--t) ease-in both}}
+@keyframes dnin{from{transform:scale(.94);opacity:0}}@keyframes dndr{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}@keyframes dncf{0%{opacity:1;transform:rotate(var(--r))}80%{opacity:1}100%{opacity:0;transform:translateY(240px) rotate(calc(var(--r) + 420deg))}}
+.cv-o .up{display:table;margin-top:9px;font:800 12px/1.5 var(--font);background:rgba(0,0,0,.3);color:#fff;border-radius:99px;padding:3px 10px}
 .ejb-2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 @media (min-width:900px){.ejb-2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
 .ejb-2 h4{margin:0 0 8px;font:800 15px var(--font);color:var(--ink);display:flex;gap:8px;align-items:center}
@@ -4317,7 +4325,8 @@ function renderTop(T, k, L, A, CT){
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', tdA.length ? esc(tdA.map(e => e[1] + (e[2] ? '' : e[3] === 'w' ? '(결과 대기)' : '(패스)')).join(' · ')) : '오늘은 일정 없음', tdA.length ? tdA.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
   $('tdSum').innerHTML = R.join('');
-  $('tdHead').textContent = todo ? `오늘 챙길 일 ${todo}개` : '오늘은 급한 일이 없어요';
+  const all = !todo && evToday(window.PLANP, T).length;
+  $('tdHead').textContent = todo ? `오늘 챙길 일 ${todo}개` : all ? '오늘 할 일 끝! 수고했어요' : '오늘은 급한 일이 없어요';
   const one = TD.sort((a, b) => a[0] - b[0])[0]; $('tdOne').hidden = !one; $('tdOne').textContent = one ? one[1] : '';
 }
 $('tdSch').addEventListener('click', () => { location.hash = '#ipo'; });
@@ -4336,9 +4345,19 @@ function kmLine(k, L, fx, stage){
 const EVK = 'todo-done', evDone = () => { try { return JSON.parse(localStorage.getItem(EVK) || '{}') || {}; } catch(e) { return {}; } };
 // 추천(plan:ev의 id 'pick'): 고른 답은 todo-done에 'pick:번호' = y(할래요)·n(별로예요)로 저장해 연동으로 나눈다. 할래요면 하고 있는 일이 된다
 const pkOf = P => ((P && P.ev) || []).find(p => p.id === 'pick');
-const evAll = P => { const q = pkOf(P), D = evDone(); return ((P && P.ev) || []).filter(p => p.id !== 'pick').concat(((q && q.k) || []).filter(k => k.p && D['pick:' + k.id] === 'y').map(k => ({...k.p, id: k.id, n: k.p.n, x: k.x, c: k.c, u: k.u, w: k.w, pk: k.id}))); };
+const evAll = P => { const q = pkOf(P), D = evDone(); return ((P && P.ev) || []).filter(p => p.id !== 'pick' && p.id !== 'cardbase').concat(((q && q.k) || []).filter(k => k.p && D['pick:' + k.id] === 'y').map(k => ({...k.p, id: k.id, n: k.p.n, x: k.x, c: k.c, u: k.u, w: k.w, pk: k.id}))); };
 const evToday = (P, T) => { const D = evDone(), o = []; for (const p of evAll(P)) for (const s of p.s) if ((s.d <= T && !D[s.id]) || D[s.id] === T) o.push({p, s, on: !!D[s.id]});
   return o.sort((a, b) => a.on - b.on || (a.s.d + a.s.h < b.s.d + b.s.h ? -1 : 1)); };
+// 오늘 할 일을 다 체크하면 맨 위에 뜨는 칸(2027-01-02 사용자 요청). 숫자는 체크 기록과 일정의 예상 금액에서만 센다
+let dnPop = false;
+function doneHtml(P, T, n){
+  const D = evDone(), A = evAll(P).filter(p => p.s.length), mon = A.reduce((a, p) => a + p.s.filter(s => (D[s.id] || '').slice(0, 7) === T.slice(0, 7)).length, 0);
+  const won = A.filter(p => p.s.some(s => D[s.id]) && p.s.some(s => !D[s.id])).reduce((a, p) => a + (+((/약 ([\d.]+)만원/.exec(p.r || '') || [])[1]) || 0), 0);
+  const nx = A.flatMap(p => p.s.filter(s => !D[s.id] && s.d > T).map(s => ({d: s.d, t: (s.x || p.x || '') + ' ' + s.q}))).sort((a, b) => a.d < b.d ? -1 : 1)[0];
+  const g = nx ? Math.round((Date.parse(nx.d) - Date.parse(T)) / 864e5) : 0, M = ['미루지 않고 다 해냈어요', '오늘 몫을 깔끔하게 끝냈어요', '챙길 건 다 챙겼어요', '하나도 안 빠뜨렸어요'], msg = M[+T.slice(8) % M.length];
+  const pop = dnPop; dnPop = false;
+  return `<div class="fin${pop ? ' pop' : ''}" role="status">${pop ? '<div class="cf">' + Array.from({length: 22}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--r:${(i * 53) % 360}deg;--t:${(i % 6) * 70}ms;--k:${['#ffe08a', '#ff9fb8', '#9fe8ff', '#c9ffb0'][i % 4]}"></i>`).join('') + '</div>' : ''}<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="o" cx="32" cy="32" r="27"/><circle class="f" cx="32" cy="32" r="27" pathLength="100"/><path d="M20 33l8.5 8.5L45 24" pathLength="100"/></svg><div class="t"><b>${msg}</b><p>${nx ? `다음 할 일은 ${g === 1 ? '내일' : g + '일 뒤'}, ${esc(nx.t)}` : '남은 일정도 없어요'}</p></div><div class="n"><span><b>${n}</b>오늘 끝낸 일</span>${mon > n ? `<span><b>${mon}</b>이번 달 끝낸 일</span>` : ''}${won ? `<span><b>${Math.round(won * 10) / 10}<small>만원</small></b>끝까지 하면 예상 보상</span>` : ''}</div></div>`;
+}
 function evHtml(P, T){
   const D = evDone(), L = evToday(P, T), md = d => `${+d.slice(5,7)}/${+d.slice(8)}(${WD[new Date(d + 'T00:00:00Z').getUTCDay()]})`, n = L.filter(o => !o.on).length;
   const live = evAll(P).filter(p => p.s.some(s => !D[s.id])); if (!live.length && !L.length) return '';
@@ -4349,7 +4368,7 @@ function evHtml(P, T){
   const it = ({p, s, on}) => { const cn = can(s); const past = s.e && s.e < T, late = past || (s.e === T && s.d < T && !on); return `<button type="button" class="ejb-i${on ? ' on' : ''}" data-ev="${esc(s.id)}" aria-pressed="${on}" style="--c:${esc(p.c)}"><span class="ck">${on ? '✓' : ''}</span><b>${s.x || p.x ? `<span class="w">${esc(s.x || p.x)}</span>` : ''}${esc(s.t)}</b><span class="h${late ? ' late' : on ? '' : cn[0] ? ' go' : ''}">${late ? (past ? '기한 지남' : '오늘 마감') : on ? '완료' : cn[1]}</span>${s.v ? `<small class="v">${esc(s.v)}</small>` : ''}<small><em>꼭!</em>${esc(s.m)}</small></button>`; };
   const pj = p => { const dn = p.s.filter(s => D[s.id]), nx = p.s.find(s => !D[s.id]);
     const u = /^https:\/\//.test(p.u || ''); return `<${u && !p.pk ? `a href="${esc(p.u)}" target="_blank" rel="noopener"` : 'div'} class="ejb-p" style="--c:${esc(p.c)}"><div class="a"><b>${esc(p.n)}</b><span>${esc(p.x)}</span><i>${esc(p.r)}</i></div><div class="s">${esc(dn.length ? dn[dn.length - 1].a : p.z)}</div><div class="b">${p.s.map(s => `<u class="${D[s.id] ? 'on' : ''}"></u>`).join('')}</div>${p.w ? `<div class="w"><em>꼭!</em>${esc(p.w)}</div>` : ''}<div class="x">${nx.d <= T ? '지금 할 일' : '다음 ' + md(nx.d)} · ${esc(nx.q)}${p.pk ? `<span class="pz"><button type="button" data-pk="${esc(p.pk)}" data-to="">안 할래요</button>${u ? `<a href="${esc(p.u)}" target="_blank" rel="noopener">공식 페이지 ↗</a>` : ''}</span>` : u ? '<em>공식 페이지 ↗</em>' : ''}</div></${u && !p.pk ? 'a' : 'div'}>`; };
-  return `<div class="td-sec k-ev wide"><div class="ejb-2"><div><h4>오늘 할 일${n ? ` <em>${n}</em>` : ''}</h4><div class="ejb-l">${L.length ? L.map(it).join('') : '<p class="td-empty">오늘은 이벤트로 할 일이 없어요.</p>'}</div></div><div><h4>지금 하고 있는 일</h4><div class="ejb-l">${live.map(pj).join('')}</div></div></div></div>`;
+  return `<div class="td-sec k-ev wide">${L.length && !n ? doneHtml(P, T, L.length) : ''}<div class="ejb-2"><div><h4>오늘 할 일${n ? ` <em>${n}</em>` : ''}</h4><div class="ejb-l">${L.length ? L.map(it).join('') : '<p class="td-empty">오늘은 이벤트로 할 일이 없어요.</p>'}</div></div><div><h4>지금 하고 있는 일</h4><div class="ejb-l">${live.map(pj).join('')}</div></div></div></div>`;
 }
 // 아직 출시 안 된 것(wait)은 카드로 안 보이고, 사이트가 모으는 증권사 이벤트 제목에 그 이름이 나오면 그때 카드로 올라온다
 let PKE = null, pkAsk = false, pkOpen = false;
@@ -4375,7 +4394,7 @@ function pkToast(msg, undo){ let b = $('pkToast'); if (!b) { b = document.create
 $('tdBody').addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.pno')) pkOpen = e.target.open; }, true);
 $('tdBody').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; const id = b.dataset.pk, to = b.dataset.to, was = pkSet(id, to);
   pkToast(to === 'y' ? '지금 하고 있는 일에 넣었어요' : to === 'n' ? '목록에서 뺐어요' : '해볼 만한 것으로 돌려놨어요', () => pkSet(id, was)); });
-$('tdBody').addEventListener('click', e => { const b = e.target.closest('[data-ev]'); if (!b) return; const D = evDone(), id = b.dataset.ev; if (D[id]) delete D[id]; else D[id] = T0(); localStorage.setItem(EVK, JSON.stringify(D)); window.todayRender(); });
+$('tdBody').addEventListener('click', e => { const b = e.target.closest('[data-ev]'); if (!b) return; const D = evDone(), id = b.dataset.ev; if (D[id]) delete D[id]; else D[id] = T0(); localStorage.setItem(EVK, JSON.stringify(D)); dnPop = !!D[id] && evToday(window.PLANP, T0()).every(o => o.on); window.todayRender(); });
 window.todayRender = function(){
   if (busy || $('tab-today').hidden) return; busy = true;
   try {
@@ -5317,7 +5336,7 @@ function freeOn(r){ const b = r.paid || r.due; return b && r.claw !== 0 ? addM(m
 // 행사마다 기간이 달라(현대: 대부분 12개월, 일부 6개월) 조건 종류별로 가장 많은 행사가 쓰는 날을 고르고(같으면 늦은 날), 그중 가장 늦은 날을 쓴다
 function plan(co){
   const T = today(), L = LOG.filter(r => r.co === co), cards = L.filter(r => r.kind !== 'ben'), inUse = cards.some(r => !r.last && !r.close);
-  const evs = D.ev.filter(x => x.co === co && (x.cash || 0) >= 7 && x.spend > 0 && !x.refund && (fee(x) ?? 0) < 10);
+  const evs = D.ev.filter(x => x.co === co && (x.cash || 0) >= 7 && x.spend > 0 && x.cash <= x.spend * 1.3 && !x.refund && (fee(x) ?? 0) < 10);
   if (!evs.length) return null;
   const E = evs.map(x => ({x, e: elig(x)})).sort((a, b) => (a.x.official ? 1 : 0) - (b.x.official ? 1 : 0) || net(b.x) - net(a.x) || a.x.spend - b.x.spend), pick = s => E.find(o => o.e.s === s);
   const best = pick('ok') || pick('chk') || E[0], res = {co, s: best.e.s, t: best.e.t, x: best.x, top: E[0].x, date: null, stop: false, never: null};
@@ -5524,6 +5543,16 @@ $('cdCan').addEventListener('change', e => { canOnly = e.target.checked; try { l
 window.cardShow = load;
 // 오늘 탭: 참여한 이벤트의 남은 일 · 이제 참여할 수 있는 카드사 · 다음에 풀리는 카드사. 카드 기록이 있는 기기에서만
 let tdAt = 0;
+// 평소보다 좋은 카드만(2027-01-02 사용자 요청). 달마다의 금액은 주인 자료(plan:ev의 cardbase)에만 있다.
+// 1년마다 다시 되는 곳은 지난 12달 중앙값 이상, 2년 넘게 묶이는 곳은 지난 24달 상위 25% 금액보다 많을 때만
+function usual(co, site, sp){
+  const B = ((window.PLANP && window.PLANP.ev) || []).find(p => p.id === 'cardbase'); if (!B) return null;
+  const ym = today().slice(0, 7), lk = B.lk[co], h = B.h[co] || {}, v = Object.keys(h).filter(y => y < ym).sort().slice(lk ? -24 : -12).map(y => h[y]).sort((a, b) => a - b);
+  const q = p => { const i = (v.length - 1) * p, a = Math.floor(i); return v[a] + ((v[a + 1] ?? v[a]) - v[a]) * (i - a); };
+  const c = B.ym === ym && B.cur[co], now = c && c[0] > site ? {g: c[0], sp: c[1], by: c[2]} : {g: site, sp, by: ''};
+  if (v.length < 6) return {...now, lk, good: false};
+  const med = q(.5); return {...now, lk, med, top: now.g > v[v.length - 1], good: lk ? now.g > q(.75) && now.g > med : now.g >= med};
+}
 window.cardToday = () => {
   if (!LOG.length) return null;
   if (!D) { if (Date.now() - tdAt > 6e5) { tdAt = Date.now(); fetch('card.json?t=' + Math.floor(Date.now() / 600000)).then(r => r.json()).then(j => { if (j && j.ev) { D = D || j; window.todayRender && window.todayRender(); } }).catch(() => {}); } return null; }
@@ -5536,13 +5565,14 @@ window.cardToday = () => {
   const cos = [...new Set(D.ev.map(x => x.co))], P = cos.map(plan).filter(Boolean), open = [], soon = [];
   for (const p of P) {
     const has = LOG.some(r => r.co === p.co);
-    if (p.s === 'ok' || (p.s === 'chk' && !(p.date > T) && !p.never)) { const fresh = has && p.date && p.date <= T && dleft(p.date) > -45; open.push({...p, fresh}); if (fresh) add('ok', p.co, esc(p.co) + ' 이벤트에 다시 참여할 수 있어요', '지금 ' + m(p.x.spend) + ' 쓰면 ' + m(got(p.x)) + ' · ' + esc(p.x.src), p.co + ' 발급 이벤트 가능'); }
+    if (p.s === 'ok' || (p.s === 'chk' && !(p.date > T) && !p.never)) { const u = usual(p.co, got(p.x), p.x.spend); if (window.PLANP && (!u || !u.good)) continue; const fresh = has && p.date && p.date <= T && dleft(p.date) > -45; open.push({...p, fresh, u}); if (fresh) add('ok', p.co, esc(p.co) + ' 이벤트에 다시 참여할 수 있어요', '지금 ' + m(u ? u.sp : p.x.spend) + ' 쓰면 ' + m(u ? u.g : got(p.x)) + ' · ' + esc(u && u.by || p.x.src), p.co + ' 발급 이벤트 가능'); }
     else if (p.date && p.date > T && !p.never) { soon.push(p); if (p.stop && p.byEv && dleft(p.stopBy) >= 0 && dleft(p.stopBy) <= 31) add('warn', p.co, esc(p.co) + '는 ' + dot(p.stopBy) + '까지만 쓰기', dot(p.date) + '부터 다음 이벤트 참여 가능(예상)', p.co + ' 결제 멈출 때'); }
   }
-  open.sort((a, b) => (a.s === 'ok' ? 0 : 1) - (b.s === 'ok' ? 0 : 1) || net(b.x) - net(a.x)); soon.sort((a, b) => a.date < b.date ? -1 : 1);
+  open.sort((a, b) => (a.s === 'ok' ? 0 : 1) - (b.s === 'ok' ? 0 : 1) || (b.u && a.u ? (b.u.g - b.u.med) - (a.u.g - a.u.med) : net(b.x) - net(a.x))); soon.sort((a, b) => a.date < b.date ? -1 : 1);
   const V = actL(), G = Object.values(soon.reduce((g, p) => { const k = p.date + (p.stop ? p.stopBy : ''); (g[k] = g[k] || {co: [], d: p.date, by: p.stop ? p.stopBy : ''}).co.push(p.co); return g; }, {}));
   const html = A.join('') + (V.length ? '<div class="cv-g" style="margin-top:' + (A.length ? 14 : 0) + 'px">' + V.map(r => vis(r, false)).join('') + '</div>' : '')
-    + (open.length ? '<h3 class="cv-h">지금 참여할 수 있어요</h3><div class="cv-o">' + open.slice(0, 4).map(p => { const g = got(p.x), pc = Math.min(100, Math.round(g / p.x.spend * 100)); return '<a href="#card" style="' + window.EVU.paint(p.co) + '"><b>' + esc(p.co) + '</b><small>' + m(p.x.spend) + ' 쓰면' + (p.s === 'ok' ? '' : ' · 조건 확인') + '</small><strong>' + (Math.round(g * 10) / 10) + '<span>만원</span></strong><div class="b"><i style="width:' + pc + '%"></i></div><em>쓴 돈의 ' + pc + '%</em></a>'; }).join('') + '</div>' : '')
+    + (open.length ? '<h3 class="cv-h">' + (open[0].u ? '평소보다 좋은 카드' : '지금 참여할 수 있어요') + '</h3><div class="cv-o">' + open.slice(0, 4).map(p => { const u = p.u, g = u ? u.g : got(p.x), sp = u ? u.sp : p.x.spend, pc = Math.min(100, Math.round(g / sp * 100)); return '<a href="#card" style="' + window.EVU.paint(p.co) + '"><b>' + esc(p.co) + '</b><small>' + m(sp) + ' 쓰면' + (p.s === 'ok' ? '' : ' · 조건 확인') + '</small><strong>' + (Math.round(g * 10) / 10) + '<span>만원</span></strong><div class="b"><i style="width:' + pc + '%"></i></div><em>' + (u ? (u.by ? esc(u.by) + ' · ' : '') + (u.lk ? u.lk + '에 한 번' : '1년마다') : '쓴 돈의 ' + pc + '%') + '</em>' + (u ? '<span class="up">' + (u.top ? (u.lk ? '2년' : '1년') + ' 안 최고 · ' : '') + '평소 ' + (Math.round(u.med * 10) / 10) + '만원</span>' : '') + '</a>'; }).join('') + '</div>' : '')
+    + (!open.length && window.PLANP ? '<p class="td-empty">지금 참여할 수 있는 곳 중에 평소보다 좋은 카드가 없어요.</p>' : '')
     + (G.length ? '<h3 class="cv-h">다음에 열리는 곳 <span style="font-weight:500;color:var(--muted)">예상</span></h3><div class="cv-s">' + G.slice(0, 5).map(o => '<div><div class="cv-cal"><small>' + o.d.slice(0, 4) + '</small><b>' + (+o.d.slice(5, 7)) + '월</b></div><div><div class="cv-l">' + o.co.map(c => window.EVU.tile(c)).join('') + '</div>' + (o.by ? '<p>지금 쓰는 카드를 <b>' + dot(o.by) + '까지만</b> 쓰면</p>' : '') + '</div></div>').join('') + '</div>' : '');
   return {heads: H, html};
 };
