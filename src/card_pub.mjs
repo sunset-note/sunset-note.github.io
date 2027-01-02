@@ -9,7 +9,7 @@ if (i < 0 || j < 0) throw new Error('template.html에서 CDN 코드를 못 찾�
 const CDN = new Function(h.slice(i, j + e.length) + '\nreturn CDN;')();
 const d = JSON.parse(fs.readFileSync(src, 'utf8'));
 for (const x of d.ev) {
-  if (x.sum != null) { const c = CDN.parse({co: x.co, sum: x.sum}), t = CDN.todo({sum: x.sum}); x.cdn = c.map(({k, since, n, alt}) => ({k, since, n, alt})); x.todo = t; }
+  if (x.sum != null) { const c = CDN.parse({co: x.co, sum: x.sum}), t = CDN.todo({sum: x.sum}); x.cdn = c.map(({k, since, n, alt, one}) => ({k, since, n, alt, one})); x.todo = t; }
   delete x.sum; delete x.cond;
 }
 for (const x of d.cev || []) delete x.cond;

@@ -307,6 +307,7 @@ input[type=datetime-local]{width:100%;font:500 14px var(--mono);color:var(--ink)
 .cv-o{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}.cv-o a{position:relative;overflow:hidden;display:block;text-decoration:none;color:var(--bt,#fff);border-radius:20px;padding:15px;background:radial-gradient(110% 80% at 110% -8%,var(--g3) 0,transparent 60%),linear-gradient(140deg,var(--g1),var(--g2));box-shadow:0 8px 20px color-mix(in srgb,var(--g2) 32%,transparent)}.cv-o b{display:block;font:800 15.5px/1.35 var(--font)}.cv-o small{display:block;font-size:12.5px;opacity:.94}.cv-o strong{display:block;font:800 29px/1.2 var(--font);letter-spacing:-.03em;margin-top:16px}.cv-o strong span{font-size:17px}.cv-o .b{height:8px;border-radius:8px;background:color-mix(in srgb,currentColor 26%,transparent);margin:10px 0 5px;overflow:hidden}.cv-o .b i{display:block;height:100%;border-radius:8px;background:currentColor}.cv-o em{font-style:normal;font-size:12px}
 .cv-s{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.cv-s>div{display:flex;gap:14px;align-items:center;border-radius:18px;padding:12px 14px;--c1:#4a78f5;--c2:#b25cf0;background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 15%,var(--panel)),color-mix(in srgb,var(--c2) 17%,var(--panel)))}.cv-s>div:nth-child(3n+2){--c1:#c0479b;--c2:#f2895c}.cv-s>div:nth-child(3n){--c1:#0e8578;--c2:#4a9be8}.cv-cal{flex:none;width:58px;border-radius:13px;overflow:hidden;text-align:center;background:var(--panel);box-shadow:0 2px 8px rgba(40,20,80,.12)}.cv-cal small{display:block;background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 88%,#000),color-mix(in srgb,var(--c2) 72%,#000));color:#fff;font:700 11.5px/1.8 var(--font)}.cv-cal b{display:block;font:800 20px/1.75 var(--font);color:var(--ink)}
 .cv-l{display:flex;flex-wrap:wrap;gap:6px}.cv-l .ec-t{background:linear-gradient(135deg,color-mix(in srgb,var(--bc) 100%,#000),color-mix(in srgb,var(--bc) 82%,#fff));width:44px;height:30px;border-radius:9px;font-size:12px}.cv-s p{margin:7px 0 0;font-size:13px;color:var(--muted);line-height:1.45}.cv-s p b{color:var(--ink)}
+.cl-old{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,186px),1fr));gap:9px;margin:0 0 14px}.cl-old>div{display:flex;gap:10px;align-items:center;border-radius:15px;padding:10px 12px;background:linear-gradient(120deg,color-mix(in srgb,#4a78f5 13%,var(--panel)),color-mix(in srgb,#b25cf0 15%,var(--panel)))}.cl-old>div>:first-child{flex:none}.cl-old b{display:block;font:800 17px/1.35 var(--font);color:var(--ink)}.cl-old small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
 .cl-t td{padding:5px 6px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}.cl-t{width:100%;border-collapse:collapse}@media (max-width:640px){.cl-t td{white-space:normal!important}.cl-t td:last-child button{display:block;margin-left:auto;padding:4px 0}}
 .btn{font:600 14px var(--font);background:var(--ink);color:var(--panel);border:0;border-radius:7px;padding:9px 12px;cursor:pointer}
 .pf-del{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px}
@@ -2289,7 +2290,7 @@ window.PLANP = PLANP;
   try { const r = await fetch(PROXY + '/plan/' + sid, {cache:'no-store'});
     if (r.status === 403) { PLANP = null; localStorage.removeItem('plan-last'); }
     else if (r.ok) { PLANP = await r.json(); localStorage.setItem('plan-last', JSON.stringify(PLANP)); } } catch(e){}
-  window.PLANP = PLANP; pfRender(); if (window.todayRender) window.todayRender();
+  window.PLANP = PLANP; if (window.cardRe) window.cardRe(); pfRender(); if (window.todayRender) window.todayRender();
 })();
 // 달러선물 만기 = 결제월 셋째 월요일. 이번 달 만기까지 남은 날(지났으면 null)
 function rollLeft(){
@@ -5203,7 +5204,13 @@ const net = x => got(x) - (fee(x) || 0);
 const LK = 'card-log1';
 let LOG = []; try { LOG = JSON.parse(localStorage.getItem(LK) || '[]'); } catch(e){}
 let canOnly = true; try { canOnly = localStorage.getItem('cd-can') !== '0'; } catch(e){}
-const saveLog = () => { try { localStorage.setItem(LK, JSON.stringify(LOG)); } catch(e){} };
+const saveLog = () => { try { localStorage.setItem(LK, JSON.stringify(LOG.filter(r => !r.h))); } catch(e){} };
+// 예전에 받은 카드 이벤트(주인 자료 plan:ev의 cardbase.hist, 표시 h). 화면에서만 합치고 기기 기록(연동)에는 저장하지 않는다: 오래 안 연 기기가 새 기록을 덮어쓰지 않게
+const addHist = () => { const own = LOG.filter(r => !r.h), B = ((window.PLANP && window.PLANP.ev) || []).find(p => p.id === 'cardbase');
+  LOG = own.concat(((B && B.hist) || []).filter(q => !own.some(r => r.co === q.co && (r.paid || '').slice(0, 7) === q.paid.slice(0, 7))).map(q => ({...q, id: 'h:' + q.co + q.paid, kind: 'ben', h: 1})),
+    KEEP().filter(q => q.k === 'loan' || !own.some(r => r.co === q.co && r.kind !== 'ben' && !r.last && !r.close)).map(q => ({...q, id: 'u:' + q.co, kind: q.k === 'loan' ? 'loan' : 'card', h: 1}))); };
+// 계속 쓰기로 한 카드(k: card)와 카드사 할부(k: loan). 끝나는 달(until)이 지나면 저절로 빠진다
+const KEEP = () => { const B = ((window.PLANP && window.PLANP.ev) || []).find(p => p.id === 'cardbase'); return ((B && B.use) || []).filter(q => q.until >= today().slice(0, 7)); };
 const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 // 카드 발급 이벤트 원문(sum)에서 '대상 제외 조건'을 문장 단위로 뽑아 판정한다. template.html에 그대로 붙인다
 const CDN = (() => {
@@ -5242,7 +5249,7 @@ function parse(x){
       const since = firstDate(t), n = months(t);
       const key = k + '|' + (since || n || '');
       if (seen.has(key)) return; seen.add(key);
-      out.push({k, since, n, t: t.slice(0, 160), alt: !!alt});
+      out.push({k, since, n, t: t.slice(0, 160), alt: !!alt, ...(k === 'close' && /해지 ?이력/.test(t) ? {one: true} : {})});   // one: 카드 한 장 해지도 걸리는 행사(현대 아멕스)
     };
     if (/다른 신용카드 발급 이력/.test(t)) { add('anyNew', nhAlt); continue; }
     if (/(?:혜택|수혜|캐시백|프로모션)/.test(t) && /(?:받은|제공받은|제공 ?이력|수령 ?이력|수혜 ?이력|수혜이력|받은 이력|혜택을 받은)/.test(t) && /다른|이용 ?유도|이벤트 대상자|이벤트 혜택을 받은 회원|이벤트에 응모하여/.test(t)) { add('ev'); continue; }
@@ -5262,17 +5269,22 @@ const paidOn = (r, now) => r.paid || (r.got && !r.due && (r.kind === 'ben' || r.
 // L: 이 카드사 기록, A: 전체 기록, now: 오늘 → 조건 하나 판정 {s:'ok'|'no'|'chk', why}
 function judge(c, L, A, now){
   const since = c.since || (c.n ? addM(now, -c.n) : null);
-  const cards = L.filter(r => r.kind !== 'ben');
-  const inUse = cards.filter(r => !r.last && !r.close);
+  const cards = L.filter(r => r.kind !== 'ben' && r.kind !== 'loan'), loan = L.find(r => r.kind === 'loan');
+  const inUse = cards.filter(r => !r.last && !r.close), old = L.some(r => r.h && r.kind === 'ben');
   const per = c.since ? dot(c.since) + ' 이후' : c.n ? '최근 ' + c.n + '개월' : '기간 안 적힘(전체 기간)';
   switch (c.k){
     case 'use': {
       if (inUse.length) return {s: 'no', why: '지금 결제 중'};
+      if (loan) return {s: 'chk', why: loan.name + ' ' + dot(loan.until) + '까지 — 매달 내는 할부금도 결제 이력으로 치는지 카드사에 확인'};
       const d = cards.map(r => r.last || r.close).filter(Boolean).sort().pop();
       if (!d) return {s: 'ok', why: '결제 기록 없음'};
       return !since || d >= since ? {s: since ? 'no' : 'chk', why: '마지막 결제 ' + dot(d) + ' · 조건 ' + per} : {s: 'ok', why: '마지막 결제 ' + dot(d) + ' < ' + per};
     }
     case 'close': {
+      // 탈회 = 그 카드사에 유효한 카드가 하나도 없는 상태(표준약관 제15조, 금융위 2015). 다른 카드가 남아 있으면 한 장 해지는 탈회가 아니다
+      const gone = cards.map(r => r.close).filter(Boolean).sort().pop(), left = cards.filter(r => !r.close);
+      if (!c.one && gone && left.length && !left.every(r => r.got && r.got > gone)) return left.some(r => r.got && r.got <= gone) || left.some(r => r.h) ? {s: 'ok', why: '한 장은 없앴지만 이 카드사 다른 카드가 남아 있어 탈회가 아님(남은 게 체크카드뿐이면 카드사에 확인)'} : {s: 'chk', why: '남은 카드의 발급일이 기록에 없음 — 한 장을 없앤 날에 다른 카드가 있었으면 탈회가 아님'};
+      if (!cards.length && old) return {s: 'chk', soft: 1, why: '예전 카드를 탈회한 날이 기록에 없음 — 신청 전에 카드사에 탈회일 확인 · 조건 ' + per};
       const d = cards.filter(r => !r.exp).map(r => r.close).filter(Boolean).sort().pop();
       if (!d) return cards.some(r => r.exp) ? {s: 'chk', why: '만료된 카드가 있음 — 회원 탈회로 처리됐는지 카드사에 확인'} : {s: 'ok', why: '해지 기록 없음'};
       return !since || d >= since ? {s: since ? 'no' : 'chk', why: '해지 ' + dot(d) + ' · 조건 ' + per} : {s: 'ok', why: '해지 ' + dot(d) + ' < ' + per};
@@ -5280,11 +5292,12 @@ function judge(c, L, A, now){
     case 'hold': {
       if (inUse.length || cards.some(r => !r.close)) return {s: 'no', why: '지금 카드를 갖고 있음'};
       const d = cards.map(r => r.close).sort().pop();
+      if (!d && old) return {s: 'chk', soft: 1, why: '예전에 카드를 가졌던 기록 있음 — 언제까지 가졌는지 카드사에 확인 · 조건 ' + per};
       if (!d) return {s: 'ok', why: '보유 기록 없음'};
       return !since || d >= since ? {s: since ? 'no' : 'chk', why: '보유 끝 ' + dot(d) + ' · 조건 ' + per} : {s: 'ok', why: '해지 ' + dot(d) + ' < ' + per};
     }
     case 'rejoin': {
-      if (!cards.length) return {s: 'ok', why: '처음 발급'};
+      if (!cards.length) return old ? {s: 'chk', soft: 1, why: '예전 카드를 탈회한 날이 기록에 없음 — 카드사에 탈회일 확인'} : {s: 'ok', why: '처음 발급'};
       if (cards.some(r => !r.close)) return {s: 'no', why: '아직 해지 안 한 카드가 있음'};
       if (cards.some(r => r.exp)) return {s: 'chk', why: '만료된 카드가 있음 — 회원 탈회로 처리됐는지 카드사에 확인'};
       const d = cards.map(r => r.close).sort().pop(), need = c.n || 12, from = addM(d, need);
@@ -5319,7 +5332,7 @@ function elig(x, LOG, now){
   const chk = must.find(o => o.r.s === 'chk');
   if (!C.length) return {s: L.length ? 'chk' : 'ok', t: L.length ? '대상 조건을 원문에서 못 읽음 — 원문 확인' : '기록 없음 → 참여 가능', list};
   if (bad) return {s: 'no', t: NAME[bad.c.k] + ' — ' + bad.r.why, list};
-  if (chk) return {s: 'chk', t: NAME[chk.c.k] + ' — ' + chk.r.why, list};
+  if (chk) return {s: 'chk', soft: must.every(o => o.r.s !== 'chk' || o.r.soft), t: NAME[chk.c.k] + ' — ' + chk.r.why, list};
   return {s: 'ok', t: L.length ? '조건 ' + C.length + '개 모두 통과' : '기록 없음 → 참여 가능', list};
 }
 // 꼭 해야 할 일(동의·신청·응모) → [{id, t, opt 추가혜택용, keep 혜택 받을 때까지 유지}]
@@ -5381,12 +5394,13 @@ function freeOn(r){ const b = r.paid || r.due; return b && r.claw !== 0 ? addM(m
 // 그 카드사 발급 이벤트에 다시 참여할 수 있는 날(예상). 이벤트는 매달 새로 나오고 기간 조건은 '직전 N개월'이 같이 밀린다고 본다.
 // 행사마다 기간이 달라(현대: 대부분 12개월, 일부 6개월) 조건 종류별로 가장 많은 행사가 쓰는 날을 고르고(같으면 늦은 날), 그중 가장 늦은 날을 쓴다
 function plan(co){
-  const T = today(), L = LOG.filter(r => r.co === co), cards = L.filter(r => r.kind !== 'ben'), inUse = cards.some(r => !r.last && !r.close);
+  const T = today(), L = LOG.filter(r => r.co === co), cards = L.filter(r => r.kind !== 'ben' && r.kind !== 'loan'), inUse = cards.some(r => !r.last && !r.close), kp = KEEP().find(q => q.co === co);
   const evs = D.ev.filter(x => x.co === co && (x.cash || 0) >= 7 && x.spend > 0 && x.cash <= x.spend * 1.3 && !x.refund && (fee(x) ?? 0) < 10);
   if (!evs.length) return null;
   const E = evs.map(x => ({x, e: elig(x)})).sort((a, b) => (a.x.official ? 1 : 0) - (b.x.official ? 1 : 0) || net(b.x) - net(a.x) || a.x.spend - b.x.spend), pick = s => E.find(o => o.e.s === s);
-  const best = pick('ok') || pick('chk') || E[0], res = {co, s: best.e.s, t: best.e.t, x: best.x, top: E[0].x, date: null, stop: false, never: null};
+  const best = E.find(o => o.e.s === 'ok' || o.e.soft) || pick('chk') || E[0], res = {co, s: best.e.s, t: best.e.t, x: best.x, top: E[0].x, date: null, stop: false, never: null};
   if (!L.length) return res;
+  if (kp && res.s !== 'ok') { res.never = kp.k === 'loan' ? kp.name + ' ' + dot(kp.until) + '까지' : kp.name + ' 계속 쓰기로 함'; return res; }
   const K = {}, NEVER = '9999-12-31', md = d => (+T.slice(0, 4) - +d.slice(0, 4)) * 12 + (+T.slice(5, 7) - +d.slice(5, 7));
   const maxD = a => a.filter(Boolean).sort().pop();
   for (const {x} of E) { const M = {};
@@ -5394,7 +5408,7 @@ function plan(co){
     const far = c.since && md(c.since) > 15, w = c.n || (c.since && !far ? (md(c.since) <= 7 ? 6 : 12) : null);
     let d = '0', why = '';
     if (c.k === 'use') { const u = maxD(cards.map(r => r.last || r.close)); if (inUse) { res.stop = true; res.sw = Math.min(res.sw || 99, w || 6); } else if (u) d = addM(mon1(u), (w || 6) + 1); }
-    else if (c.k === 'close') { const u = maxD(cards.filter(r => !r.exp).map(r => r.close)); if (u) d = addM(mon1(u), (w || 6) + 1); }
+    else if (c.k === 'close') { const q0 = maxD(cards.map(r => r.close)), u = !c.one && cards.some(r => !r.close && !(r.got && r.got > q0)) ? null : maxD(cards.filter(r => !r.exp).map(r => r.close)); if (u) d = addM(mon1(u), (w || 6) + 1); }
     else if (c.k === 'first') { if (L.length) { d = NEVER; why = '처음 발급하는 사람만'; } }
     else if (c.k === 'hold') { if (cards.length) { const u = maxD(cards.map(r => r.close)); d = w && u && !cards.some(r => !r.close) ? addM(mon1(u), w + 1) : NEVER; why = '이 카드사 카드를 가진 적 없어야'; } }
     else if (c.k === 'rejoin') { const q = cards.filter(r => !r.exp); if (q.length) { const u = maxD(q.map(r => r.close)); d = u && !q.some(r => !r.close) ? addM(u, c.n || 12) : NEVER; why = '해지하고 ' + (c.n || 12) + '개월 지나야'; } }
@@ -5413,7 +5427,7 @@ function plan(co){
   return res;
 }
 const nextTxt = p => !p ? '' : p.never ? '지금 조건으로는 어려워요(' + p.never + ')' : p.s === 'ok' ? '지금 참여 가능' : p.date && p.date > today() ? dot(p.date) + '부터' : '원문 확인';
-const resetE = () => { if (D) for (const x of D.ev) delete x._e; };
+const resetE = () => { addHist(); if (D) for (const x of D.ev) delete x._e; };
 function ok(x){ return x.cash != null && !(hiOut && (fee(x) ?? 0) >= 10) && !(canOnly && LOG.length && elig(x).s === 'no'); }
 function row(x, i, k, others){
   const f = fee(x), o = open === k;
@@ -5530,10 +5544,10 @@ function renderLog(){
   const cos = [...new Set([...(D ? D.ev.map(x => x.co) : []), ...LOG.map(r => r.co), '신한카드','KB국민카드','삼성카드','현대카드','롯데카드','우리카드','하나카드','NH농협카드','IBK기업은행','BC 바로카드'])].sort();
   const cur = $('clCo').value; $('clCo').innerHTML = cos.map(c => '<option>' + esc(c) + '</option>').join(''); if (cur) $('clCo').value = cur;
   const now = today(), yr = now.slice(0, 4);
-  const L = LOG.filter(r => !actOn(r)).sort((a, b) => (b.got || '').localeCompare(a.got || ''));
+  const L = LOG.filter(r => !r.h && !actOn(r)).sort((a, b) => (b.got || '').localeCompare(a.got || ''));
   const got = LOG.filter(r => r.paid && r.paid.slice(0, 4) === yr).reduce((a, r) => a + (+r.amt || 0), 0);
   const wait = LOG.filter(r => r.amt && !r.paid);
-  const CARDS = LOG.filter(r => r.kind !== 'ben');
+  const CARDS = LOG.filter(r => r.kind !== 'ben' && r.kind !== 'loan');
   $('clSum').textContent = LOG.length ? '· 카드 ' + CARDS.length + '장 · 사용 중 ' + CARDS.filter(r => !r.last && !r.close).length + ' · ' + yr + '년 받은 돈 ' + m(got) + (wait.length ? ' · 보상 기다리는 것 ' + wait.length : '') : '· 아직 없음(적어 두면 참여 가능한 이벤트만 골라 보여요)';
   $('clRows').innerHTML = L.length ? '<table class="cl-t">' + L.map(r => {
     const st = r.kind === 'ben' ? '이벤트 혜택' : r.close ? (r.exp ? '만료 ' : '해지 ') + dot(r.close) + (r.last ? '<br>마지막 결제 ' + dot(r.last) : '') : r.last ? '안 씀(마지막 결제 ' + dot(r.last) + ')' : '사용 중';
@@ -5546,6 +5560,9 @@ function renderLog(){
       + '<td style="white-space:nowrap">' + st + (st === '사용 중' ? '<br><button type="button" class="cl-stop" data-stop="' + r.id + '">이제 안 써요</button>' : '') + '</td>'
       + '<td style="white-space:nowrap;text-align:right"><button type="button" class="linkbtn" data-ed="' + r.id + '" style="border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit">고치기</button> <button type="button" data-del="' + r.id + '" style="border:0;background:none;color:var(--muted);cursor:pointer;font:inherit" aria-label="삭제">✕</button></td></tr>';
   }).join('') + '</table>' : '';
+  const O = LOG.filter(r => r.h && r.kind === 'ben').sort((a, b) => b.paid.localeCompare(a.paid));
+  const U = KEEP(); if (U.length) $('clRows').innerHTML += '<h3 class="cv-h">계속 가져가는 것</h3><div class="cl-old">' + U.map(r => '<div>' + window.EVU.tile(r.co) + '<span><small>' + esc(r.co) + '</small><b>' + esc(r.name) + '</b><small>' + (r.k === 'loan' ? '' : '해지하지 않기 · ') + r.until.slice(0, 4) + '년 ' + (+r.until.slice(5, 7)) + '월까지</small></span></div>').join('') + '</div>';
+  if (O.length) $('clRows').innerHTML += '<h3 class="cv-h">예전에 받은 카드 이벤트 <span style="font-weight:500;color:var(--muted)">모두 ' + m(O.reduce((a, r) => a + r.amt, 0)) + '</span></h3><div class="cl-old">' + O.map(r => '<div>' + window.EVU.tile(r.co) + '<span><small>' + esc(r.co) + '</small><b>' + m(r.amt) + '</b><small>' + dot(r.paid) + ' 받음</small></span></div>').join('') + '</div>';
   $('clBtn').textContent = editId ? '고친 내용 저장' : '기록 추가';
 }
 let pend = null;   // "참여 기록하기"로 가져온 필수 할 일·원문 주소
@@ -5604,6 +5621,7 @@ $('cdRows').addEventListener('click', e => {
 });
 $('cdCan').addEventListener('change', e => { canOnly = e.target.checked; try { localStorage.setItem('cd-can', canOnly ? '1' : '0'); } catch(e){} render(); });
 window.cardShow = load;
+window.cardRe = () => { if (D && !$('tab-card').hidden) render(); };   // 주인 자료가 늦게 오면 다시 그림
 // 오늘 탭: 참여한 이벤트의 남은 일 · 이제 참여할 수 있는 카드사 · 다음에 풀리는 카드사. 카드 기록이 있는 기기에서만
 let tdAt = 0;
 // 평소보다 좋은 카드만(2027-01-02 사용자 요청). 달마다의 금액은 주인 자료(plan:ev의 cardbase)에만 있다.
@@ -5617,6 +5635,7 @@ function usual(co, site, sp){
   const med = q(.5); return {...now, lk, med, top: now.g > v[v.length - 1], good: lk ? now.g > q(.75) && now.g > med : now.g >= med};
 }
 window.cardToday = () => {
+  addHist();
   if (!LOG.length) return null;
   if (!D) { if (Date.now() - tdAt > 6e5) { tdAt = Date.now(); fetch('card.json?t=' + Math.floor(Date.now() / 600000)).then(r => r.json()).then(j => { if (j && j.ev) { D = D || j; window.todayRender && window.todayRender(); } }).catch(() => {}); } return null; }
   resetE();
