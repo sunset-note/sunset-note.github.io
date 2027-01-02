@@ -168,11 +168,23 @@ _AMT_BAD_AFTER = re.compile(r"^\s*(이상|이하|미만|초과|까지|한도|당
 _AMT_GOOD = re.compile(r"쿠폰|상품권|캐시|지원금|상금|현상금|리워드|현금|증정|지급|입금|혜택|페이|Npay|N페이|포인트|기프티|받|드려|드립|최대|추첨|선착순")
 
 
+def _won_norm(t):
+    """'1천5백만원'·'1억 5천만원'·'1만 5천원'처럼 단위가 겹친 금액을 숫자 하나로 바꾼다(1500만원·15000만원·15000원).
+    '1억 40만원'(1억 넣으면 40만원)처럼 두 금액을 나란히 쓴 표는 합치지 않는다. 수집 파일은 하나씩 따로 받아 쓰므로 ev_a·ev_b·ev_c·ev_coin·ev_sum에 같은 함수를 둔다"""
+    f = lambda v: float((v or "0").replace(",", ""))
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*억\s*(?:(\d)\s*천\s*(?:(\d)\s*백)?\s*(?:(\d)\s*십)?|(\d{1,2},?\d{3}|\d{3}))\s*만(?=\s*원)",
+               lambda m: "%d만" % round(f(m[1]) * 10000 + f(m[2]) * 1000 + f(m[3]) * 100 + f(m[4]) * 10 + f(m[5])), t or "")
+    t = re.sub(r"(?<![\d.,])(?:(\d)\s*천\s*(\d)\s*백\s*(?:(\d)\s*십\s*)?|(\d)\s*백\s*(\d)\s*십\s*)만(?=\s*원)",
+               lambda m: "%d만" % (f(m[1]) * 1000 + (f(m[2]) + f(m[4])) * 100 + (f(m[3]) + f(m[5])) * 10), t)
+    return re.sub(r"(?<![\d.,])(\d[\d,]*)\s*만\s*(\d)\s*천(?:\s*(\d)\s*백)?(?=\s*원)", lambda m: "%d" % (f(m[1]) * 10000 + f(m[2]) * 1000 + f(m[3]) * 100), t)
+
+
 def _amt(*chunks):
     best = 0
     for chunk in chunks:
         if not chunk:
             continue
+        chunk = _won_norm(chunk)
         for m in _AMT.finditer(chunk):
             try:
                 v = float(m.group(1).replace(",", "")) * _UNIT[m.group(2)]

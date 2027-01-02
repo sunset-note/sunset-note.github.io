@@ -199,9 +199,21 @@ def _won(s):
 _AMT = re.compile(r"(\d[\d,]*(?:\.\d+)?\s*(?:억|천만|백만|만|천)?(?:\s*\d[\d,]*\s*(?:천|백)?)?)\s*원")
 
 
+def _won_norm(t):
+    """'1천5백만원'·'1억 5천만원'·'1만 5천원'처럼 단위가 겹친 금액을 숫자 하나로 바꾼다(1500만원·15000만원·15000원).
+    '1억 40만원'(1억 넣으면 40만원)처럼 두 금액을 나란히 쓴 표는 합치지 않는다. 수집 파일은 하나씩 따로 받아 쓰므로 ev_a·ev_b·ev_c·ev_coin·ev_sum에 같은 함수를 둔다"""
+    f = lambda v: float((v or "0").replace(",", ""))
+    t = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s*억\s*(?:(\d)\s*천\s*(?:(\d)\s*백)?\s*(?:(\d)\s*십)?|(\d{1,2},?\d{3}|\d{3}))\s*만(?=\s*원)",
+               lambda m: "%d만" % round(f(m[1]) * 10000 + f(m[2]) * 1000 + f(m[3]) * 100 + f(m[4]) * 10 + f(m[5])), t or "")
+    t = re.sub(r"(?<![\d.,])(?:(\d)\s*천\s*(\d)\s*백\s*(?:(\d)\s*십\s*)?|(\d)\s*백\s*(\d)\s*십\s*)만(?=\s*원)",
+               lambda m: "%d만" % (f(m[1]) * 1000 + (f(m[2]) + f(m[4])) * 100 + (f(m[3]) + f(m[5])) * 10), t)
+    return re.sub(r"(?<![\d.,])(\d[\d,]*)\s*만\s*(\d)\s*천(?:\s*(\d)\s*백)?(?=\s*원)", lambda m: "%d" % (f(m[1]) * 10000 + f(m[2]) * 1000 + f(m[3]) * 100), t)
+
+
 def _amt(t):
     best = 0
-    for m in _AMT.finditer(t or ""):
+    t = _won_norm(t)
+    for m in _AMT.finditer(t):
         before = t[max(0, m.start() - 14):m.start()]
         after = t[m.end():m.end() + 6]
         if not (re.search(r"최대|현금|지급|상품권|쿠폰|리워드|캐시백|페이백|지원금|포인트|경품|증정|상금|혜택", before)

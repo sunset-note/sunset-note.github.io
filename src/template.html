@@ -658,6 +658,8 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 .seg .xd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--xc);margin-right:5px;vertical-align:1px}
 .td-dusk .td-hi small{color:rgba(255,236,220,.85)}
 .td-dusk .td-hi b{color:#fff;font-size:27px;text-shadow:0 2px 12px rgba(40,10,60,.25)}
+.td-hi p{margin:7px 0 0;font:600 15px/1.5 var(--font);color:var(--ink);word-break:keep-all}
+.td-dusk .td-hi p{color:rgba(255,244,234,.95)}
 .td-dusk .td-hi{margin:2px 2px 18px}
 .td-dusk .td-sch{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(255,255,255,.6)}
 .td-dusk .td-sum{background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.6);margin-bottom:0;box-shadow:0 10px 30px rgba(40,10,70,.25)}
@@ -1008,7 +1010,7 @@ input[type=text]{width:100%;font:600 15px var(--font);color:var(--ink);backgroun
 
 <div class="wrap" id="tab-today" hidden>
   <div class="td-dusk">
-  <div class="td-hi"><small id="tdHi">안녕하세요</small><b id="tdHead">오늘 챙길 것을 모았어요</b></div>
+  <div class="td-hi"><small id="tdHi">안녕하세요</small><b id="tdHead">오늘 챙길 것을 모았어요</b><p id="tdOne" hidden></p></div>
   <div class="td-sch" id="tdSch" hidden role="button" tabindex="0"></div>
   <div class="td-sum" id="tdSum"></div>
   </div>
@@ -4294,7 +4296,7 @@ function renderTop(T, k, L, A, CT){
   schShow(); if (!schT) schT = setInterval(() => { if (!$('tab-today').hidden && SCH.length > 1) { schI++; schShow(); } }, 4000);
   // 요약 줄
   const R = [], row = (href, sm, b, rb, rs, cls) => `<a href="${href}"><span class="l"><small>${sm}</small><b>${b}</b></span><span class="r"><b class="${cls || ''}">${rb}</b>${rs ? `<small>${rs}</small>` : ''}</span><span class="ch">›</span></a>`;
-  let todo = 0; const TD = [];
+  let todo = 0; const TD = [];   // TD: [급한 순서(작을수록 먼저), 한마디]. 할 일 이름은 아래 칸에 있으니 맨 위에는 개수와 가장 급한 것 한마디만(2027-01-02 사용자 요청)
   const hu = (() => { try { const pf = JSON.parse(localStorage.getItem('kimp-pf1') || 'null'), pos = {};   // 테더 매매 기록에서 지금 들고 있는 수량
     for (const t of ((pf && pf.trades) || []).slice().sort((a, b) => a.t - b.t)) { if (t.side !== 'buy' && t.side !== 'sell') continue; const q = t.ex + '|' + t.fund; pos[q] = Math.max(0, (pos[q] || 0) + (t.side === 'buy' ? 1 : -1) * (+t.qty || 0)); }
     return Math.floor(Object.values(pos).reduce((a, b) => a + b, 0)); } catch(e) { return 0; } })();
@@ -4303,18 +4305,19 @@ function renderTop(T, k, L, A, CT){
   const BL = !L ? null : XS ? (XS.stage === 3 ? null : XS.stage === 1 ? L[0] : L[2]) : L[0];
   const kz = k == null ? '시세 연결 중' : !L ? '' : BL != null && k <= BL ? '매수 구간' : k >= L[1] ? (hu > 0 ? '매도선 위' : '매도선 위 · 보유 없음') : BL == null ? '다 산 상태 · 매도선 대기' : `매수선까지 ${(k - BL).toFixed(2)}%p`;
   // 할 일은 내 테더 매매 기록(kimp-pf1)으로 판단: 매도선은 보유가 있을 때만, 매수선은 언제나(대기 현금으로 살 수 있으니)
-  if (k != null && L && ((BL != null && k <= BL) || (k >= L[1] && hu > 0))) { todo++; TD.push(BL != null && k <= BL ? '김프 매수선 아래' + (hu > 0 ? ` (보유 ${hu.toLocaleString('ko-KR')} USDT)` : '') : `김프 매도선 위 · 보유 ${hu.toLocaleString('ko-KR')} USDT 매도 점검`); }
+  if (k != null && L && ((BL != null && k <= BL) || (k >= L[1] && hu > 0))) { todo++; TD.push([0, BL != null && k <= BL ? '김프가 매수선 아래예요. 살 수 있는지 점검하세요' : `김프가 매도선 위예요. 보유한 ${hu.toLocaleString('ko-KR')} USDT 매도를 점검하세요`]); }
   const LVk = window.LIVE, pk0 = LVk && LVk.tick.bithumb, fx0 = LVk && LVk.fx;
   R.push(row('#kimp', '빗썸 테더 김프', kz || (pk0 && fx0 ? `USDT ${pk0.toLocaleString('ko-KR')}원 · 환율 ${fx0.toFixed(1)}` : '실시간'), k == null ? '–' : (k >= 0 ? '+' : '') + k.toFixed(2) + '%', '', k == null ? '' : k > 0 ? 'up' : 'down'));
   const td = E.filter(e => e[0] === T && e[2] && !/마감됨$/.test(e[1]));   // 할 일은 청약할 종목(등급 l·p·e)이나 ☆로 고른 종목만. 패스·결과 대기는 일정 줄에만
-  todo += td.length; for (const e of td) TD.push(e[1]);
-  if (CT) for (const a of CT.heads) { todo++; TD.push(a); }
-  for (const o of evToday(window.PLANP, T)) if (!o.on) { todo++; TD.push(esc(o.s.q)); }
+  todo += td.length; for (const e of td) TD.push(/마감/.test(e[1]) ? [1, e[1].replace(/ 마감 16시$/, '은 오늘 오후 4시에 끝나요')] : [4, e[1]]);
+  if (CT) for (const a of CT.heads) { todo++; TD.push([5, a]); }
+  for (const o of evToday(window.PLANP, T)) if (!o.on) { todo++; const e = o.s.e, m = String(o.s.m || '').split('. ')[0]; TD.push([e === T ? 2 : e && e < T ? 6 : 3, (e === T ? o.s.q + ', 오늘 마감이에요. ' : e && e < T ? o.s.q + ', 기한이 지났어요. ' : o.s.q + '부터. ') + m]); }
   const tdA = E.filter(e => e[0] === T);
   const nx = E.find(e => e[0] > T);
   R.push(row('#ipo', '공모주 · 오늘', tdA.length ? esc(tdA.map(e => e[1] + (e[2] ? '' : e[3] === 'w' ? '(결과 대기)' : '(패스)')).join(' · ')) : '오늘은 일정 없음', tdA.length ? tdA.length + '건' : '0건', nx ? '다음 ' + esc(dl(nx[0])) : '7일 안 일정 없음'));
   $('tdSum').innerHTML = R.join('');
-  $('tdHead').textContent = todo ? `오늘 챙길 일 ${todo}개 · ${TD.join(' · ')}` : '오늘은 급한 일이 없어요';
+  $('tdHead').textContent = todo ? `오늘 챙길 일 ${todo}개` : '오늘은 급한 일이 없어요';
+  const one = TD.sort((a, b) => a[0] - b[0])[0]; $('tdOne').hidden = !one; $('tdOne').textContent = one ? one[1] : '';
 }
 $('tdSch').addEventListener('click', () => { location.hash = '#ipo'; });
 $('tdSch').addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#ipo'; });
